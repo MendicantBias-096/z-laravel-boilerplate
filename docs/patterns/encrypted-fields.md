@@ -17,7 +17,7 @@ financieros que no deben quedar en claro en la base ni en backups.
 
 ## Cuándo NO usarlo
 
-- Datos que necesitas **filtrar/ordenar con SQL** (`where`, `ilike`, `orderBy`,
+- Datos que necesitas **filtrar/ordenar con SQL** (`where`, `like`, `orderBy`,
   rangos). Un campo cifrado **no** se puede buscar con `HasTable` ni comparar en SQL;
   solo igualdad exacta vía blind index.
 - Apps sin PII: el overhead de gestión de llave no se justifica.
@@ -71,7 +71,7 @@ CreditAccount::whereBlind('clabe', 'clabe_index', $clabe)->first();
 - **Columnas:** los campos cifrados deben ser `TEXT`/`BLOB` en la migración (el
   ciphertext es más largo que el claro). El blind index vive en su **propia columna**.
 - **No filtrable con `HasTable`:** un campo cifrado no entra en `searchable()`/`filterable()`
-  (usan `ilike`/SQL). Si necesitas búsqueda parcial, no lo cifres o guarda un derivado.
+  (usan `like`/SQL). Si necesitas búsqueda parcial, no lo cifres o guarda un derivado.
 - **Rotación de llave:** cambiar `CIPHERSWEET_KEY` invalida todo lo cifrado; requiere
   re-cifrar con `artisan ciphersweet:encrypt` / comando de rotación. Respalda la llave.
 - **Cifrar existentes:** al agregar cifrado a datos ya guardados, corre
