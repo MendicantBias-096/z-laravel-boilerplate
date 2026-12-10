@@ -53,23 +53,48 @@ jobs:
       - name: Arch check (needs the code)
         run: php artisan arch:check
 
+  # Un check por motor: «Tests (Postgres 16)» y «Tests (MySQL 8.4)». El
+  # boilerplate corre en los dos, y que la suite pase en uno no dice nada del
+  # otro: cada afirmación falla con su propio nombre (R56).
   test:
-    name: Tests
+    name: Tests (${{ matrix.name }})
     runs-on: ubuntu-latest
+    strategy:
+      # Sin fail-fast: si un motor falla, el resultado del otro sigue siendo
+      # información, y cancelarlo la esconde.
+      fail-fast: false
+      matrix:
+        include:
+          - name: Postgres 16
+            connection: pgsql
+            image: postgres:16
+            port: 5432
+            health: pg_isready
+          - name: MySQL 8.4
+            connection: mysql
+            image: mysql:8.4
+            port: 3306
+            health: mysqladmin ping -h 127.0.0.1 -utesting -ptesting
     services:
-      postgres:
-        image: postgres:16
+      db:
+        image: ${{ matrix.image }}
+        # Las dos familias de variables a la vez: cada imagen lee las suyas e
+        # ignora las de la otra.
         env:
           POSTGRES_USER: testing
           POSTGRES_PASSWORD: testing
           POSTGRES_DB: laravel_testing
+          MYSQL_USER: testing
+          MYSQL_PASSWORD: testing
+          MYSQL_DATABASE: laravel_testing
+          MYSQL_ROOT_PASSWORD: testing
         ports:
-          - 5432:5432
+          - "${{ matrix.port }}:${{ matrix.port }}"
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "${{ matrix.health }}"
           --health-interval 10s
           --health-timeout 5s
-          --health-retries 5
+          --health-retries 10
 
     steps:
       # fetch-depth: 0 trae los tags. Sin ellos `git describe` falla aunque el
@@ -83,7 +108,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: "8.5"
-          extensions: pgsql, pdo_pgsql, zip, gd, bcmath
+          extensions: pgsql, pdo_pgsql, pdo_mysql, zip, gd, bcmath
           coverage: none
 
       - name: Install dependencies
@@ -96,9 +121,9 @@ jobs:
 
       - name: Run tests
         env:
-          DB_CONNECTION: pgsql
+          DB_CONNECTION: ${{ matrix.connection }}
           DB_HOST: 127.0.0.1
-          DB_PORT: 5432
+          DB_PORT: ${{ matrix.port }}
           DB_DATABASE: laravel_testing
           DB_USERNAME: testing
           DB_PASSWORD: testing
