@@ -16,6 +16,8 @@ use Livewire\WithPagination;
  *       ['username', 'name', 'email']
  *   filterable(): array   — filtro => operador SQL
  *       ['email' => 'like', 'status' => '=']
+ *       `like` busca «contiene» sin distinguir mayúsculas, igual en Postgres
+ *       y en MySQL. `ilike` se acepta como sinónimo; no se pasa a la consulta.
  *   defaultSort(): array  — orden inicial
  *       ['column' => 'username', 'direction' => 'asc']
  *
@@ -107,12 +109,13 @@ trait HasTable
     {
         $searchable = $this->searchable();
 
-        // ponytail: `ilike` es de Postgres y hace la búsqueda insensible a
-        // mayúsculas; en MySQL o SQLite hay que cambiarlo por `like`.
+        // `whereLike` y no un operador escrito a mano: compila a `ilike` en
+        // Postgres y a `like` en MySQL, así que la búsqueda no distingue
+        // mayúsculas en ninguno de los dos motores.
         if ($this->search !== '' && $searchable !== []) {
             $query->where(function (Builder $q) use ($searchable) {
                 foreach ($searchable as $column) {
-                    $q->orWhere($column, 'ilike', "%{$this->search}%");
+                    $q->orWhereLike($column, "%{$this->search}%");
                 }
             });
         }
@@ -125,7 +128,7 @@ trait HasTable
             }
 
             in_array($operator, ['like', 'ilike'], true)
-                ? $query->where($column, $operator, "%{$value}%")
+                ? $query->whereLike($column, "%{$value}%")
                 : $query->where($column, $operator, $value);
         }
 

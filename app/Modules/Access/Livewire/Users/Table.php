@@ -33,7 +33,7 @@ class Table extends Component
      */
     protected function filterable(): array
     {
-        return ['email' => 'ilike'];
+        return ['email' => 'like'];
     }
 
     /** @return array{column: string, direction: string} */
@@ -92,11 +92,11 @@ class Table extends Component
             ->with(['roles', 'profile.media'])
             ->withCount('permissions')
             ->when($this->search, fn ($q) => $q->where(function ($q): void {
-                $q->where('username', 'ilike', "%{$this->search}%")
-                    ->orWhere('email', 'ilike', "%{$this->search}%")
+                $q->whereLike('username', "%{$this->search}%")
+                    ->orWhereLike('email', "%{$this->search}%")
                     ->orWhereHas('profile', fn ($q) => $q
-                        ->where('first_name', 'ilike', "%{$this->search}%")
-                        ->orWhere('last_name', 'ilike', "%{$this->search}%")
+                        ->whereLike('first_name', "%{$this->search}%")
+                        ->orWhereLike('last_name', "%{$this->search}%")
                     );
             }));
 

@@ -56,7 +56,12 @@ return [
             'password' => env('DB_PASSWORD', ''),
             'unix_socket' => env('DB_SOCKET', ''),
             'charset' => env('DB_CHARSET', 'utf8mb4'),
-            'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
+            // `as_ci`: distingue acentos y no mayúsculas, que es como compara
+            // `ilike` en Postgres. Con `unicode_ci` —el valor de fábrica de
+            // Laravel— MySQL da «jose» y «José» por iguales, y `ñ` por `n`:
+            // la búsqueda y los índices únicos se portarían distinto en cada
+            // motor. La cubre BusquedaEnTablasTest.
+            'collation' => env('DB_COLLATION', 'utf8mb4_0900_as_ci'),
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
