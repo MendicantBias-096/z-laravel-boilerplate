@@ -1,0 +1,34 @@
+# ── El otro motor, solo para la suite — NO commitear la copia activa ─────────
+# El boilerplate corre en Postgres 16 y en MySQL 8.4, pero un proyecto DDEV
+# levanta un solo motor (`database:` en config.yaml). Este servicio levanta
+# MySQL 8.4 al lado, para ver la suite en verde en los dos antes del push:
+#
+#   cp .ddev/docker-compose.mysql.yaml.example .ddev/docker-compose.mysql.yaml
+#   ddev restart
+#   ddev exec 'DB_CONNECTION=mysql DB_HOST=mysql DB_PORT=3306 DB_USERNAME=testing DB_PASSWORD=testing php artisan test --compact'
+#
+# Mismas credenciales que el servicio `mysql` de .github/workflows/ci.yml.
+# No publica puertos en el host: solo lo alcanza el contenedor `web`.
+
+services:
+  mysql:
+    container_name: ddev-${DDEV_SITENAME}-mysql
+    image: mysql:8.4
+    restart: "no"
+    labels:
+      com.ddev.site-name: ${DDEV_SITENAME}
+      com.ddev.approot: ${DDEV_APPROOT}
+    environment:
+      - MYSQL_ROOT_PASSWORD=testing
+      - MYSQL_DATABASE=laravel_testing
+      - MYSQL_USER=testing
+      - MYSQL_PASSWORD=testing
+    # En memoria: la suite rehace el esquema en cada corrida, y así un
+    # `ddev restart` devuelve una base vacía sin volumen que limpiar.
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-utesting", "-ptesting"]
+      interval: 2s
+      timeout: 5s
+      retries: 30

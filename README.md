@@ -2,7 +2,7 @@
 
 > **TALL Stack:** Laravel 13 · Livewire 4 · TallStackUI v3 · Alpine.js 3 · Tailwind CSS 4
 >
-> **Entorno:** PHP 8.5 · PostgreSQL 16 · Bun · Vite HMR · DDEV
+> **Entorno:** PHP 8.5 · PostgreSQL 16 o MySQL 8.4 · Bun · Vite HMR · DDEV
 
 Boilerplate completo para aplicaciones Laravel empresariales. Incluye autenticación con 2FA, roles y permisos, auditoría, gestión de medios, notificaciones en tiempo real, localización multi-idioma y una arquitectura modular por dominios.
 
@@ -351,53 +351,24 @@ ddev launch
 
 ## Configurar la base de datos
 
-### PostgreSQL (por defecto)
+El boilerplate corre en PostgreSQL 16 y en MySQL 8.4, y el CI corre la suite en los dos. El motor se elige una vez, al instanciar el proyecto.
 
-`.ddev/config.yaml` ya configura PostgreSQL 16. Las credenciales dentro de DDEV son siempre:
+### PostgreSQL 16 (por defecto)
 
-```env
-DB_CONNECTION=pgsql
-DB_HOST=db
-DB_PORT=5432
-DB_DATABASE=db
-DB_USERNAME=db
-DB_PASSWORD=db
-```
+`.ddev/config.yaml` ya lo configura. La base, el usuario y la clave salen de `web_environment` en ese archivo, y dentro de DDEV ganan sobre el `.env`.
 
-### Cambiar a MySQL
+### MySQL 8.4
 
-**1. Editar `.ddev/config.yaml`:**
-
-```yaml
-database:
-  type: mysql
-  version: "8"
-```
-
-**2. Reiniciar DDEV:**
+Antes del primer `ddev start`:
 
 ```bash
-ddev restart
+cp .ddev/config.mysql.yaml.example .ddev/config.mysql.yaml
+rm .ddev/docker-compose.db.yaml
 ```
 
-> Los datos existentes se pierden al cambiar el tipo de base de datos.
+Ese archivo cambia el motor y apunta las variables `DB_*` a lo que DDEV crea solo en MySQL: base, usuario y clave `db`. Los pasos completos de los dos motores, con la base `laravel_testing` que usa la suite, están en `AGENTS.md`, sección «Instantiating this boilerplate as a new project».
 
-**3. Actualizar `.env`:**
-
-```env
-DB_CONNECTION=mysql
-DB_HOST=db
-DB_PORT=3306
-DB_DATABASE=db
-DB_USERNAME=db
-DB_PASSWORD=db
-```
-
-**4. Migrar:**
-
-```bash
-ddev artisan migrate --seed
-```
+> Cambiar de motor en un proyecto que ya arrancó borra su base de datos: `ddev delete -O` antes de volver a `ddev start`.
 
 ---
 

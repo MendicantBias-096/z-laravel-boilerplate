@@ -30,6 +30,8 @@ Thumbs.db
 # ── Testing ───────────────────────────────────────────────────────────────────
 .phpunit.result.cache
 /.phpunit.cache
+# El MySQL opcional para la suite: copia activa de su .example, por máquina.
+/.ddev/docker-compose.mysql.yaml
 
 # ── Node / Frontend ───────────────────────────────────────────────────────────
 /node_modules

@@ -59,16 +59,49 @@ If the user doesn't see frontend changes, they may need to run `ddev bun run bui
 
 The project is available at the DDEV-configured URL. Check `.ddev/config.yaml` for the exact domain.
 
+## Database engines: Postgres 16 and MySQL 8.4
+
+The boilerplate runs on both, and CI runs the suite on each
+(`Tests (Postgres 16)`, `Tests (MySQL 8.4)`). `trunk` ships Postgres; a project
+picks its engine once, when it is instantiated (step 5 below). MariaDB is out:
+the MySQL collation below does not exist there.
+
+Code that reaches `trunk` behaves the same on both engines:
+
+- **Search with `whereLike` / `orWhereLike`.** It compiles to `ilike` on
+  Postgres and `like` on MySQL, and on both it ignores case and distinguishes
+  accents: `jose` finds `JOSE`, not `José`. A hand-written `ilike` is a SQL
+  error on MySQL. A `HasTable` filter declared as `'like'` goes through it too.
+- **The MySQL collation is `utf8mb4_0900_as_ci`** (`config/database.php`); the
+  accent half of that contract depends on it. Laravel's stock
+  `utf8mb4_unicode_ci` makes `jose` = `José` and `ñ` = `n`.
+  `BusquedaEnTablasTest` goes red on MySQL if it changes.
+- **`=` and unique indexes still differ by engine**: MySQL ignores case
+  (`Ana` = `ana`), Postgres does not. Write code that is correct under either.
+
+To see the suite on MySQL from a Postgres checkout, before pushing:
+
+```bash
+cp .ddev/docker-compose.mysql.yaml.example .ddev/docker-compose.mysql.yaml   # once
+ddev restart                                                                 # once
+ddev exec 'DB_CONNECTION=mysql DB_HOST=mysql DB_PORT=3306 DB_USERNAME=testing DB_PASSWORD=testing php artisan test --compact'
+```
+
+`ddev exec php artisan test --compact` keeps running it on the project's own
+engine: `phpunit.xml` fixes the database (`laravel_testing`), never the engine.
+
 ## Instantiating this boilerplate as a new project
 
 Copying the folder is not enough — these values stay pointed at the boilerplate
-and cause silent breakage. Do all of it before the first `ddev start`:
+and cause silent breakage. Do steps 1 to 4 before the first `ddev start`; step
+5 is that first start:
 
 1. **`.ddev/config.yaml`** — `name:` _and_ every value under `web_environment`
    (`APP_URL`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `REVERB_HOST`,
    `VITE_*`). DDEV exports these as real container env vars and **they win over
    `.env`**, so a stale `APP_URL` here silently poisons every generated URL
-   while `.env` looks correct.
+   while `.env` looks correct. On MySQL the three `DB_*` names come from the
+   overlay of step 5 and need no renaming.
 2. **`.ddev/traefik`** — delete it, and reassign the ports in
    `config.local.yaml`, or `ddev-router` fails against the other projects.
 3. **`hooks.post-stop`** — rewrites `.env` with Herd values on every
@@ -76,8 +109,38 @@ and cause silent breakage. Do all of it before the first `ddev start`:
 4. **`.env`** — copy from `.env.example` (not from another project) so keys like
    `TALLSTACKUI_PREFIX=ts-` are present; without it every `x-ts-*` component
    throws `Unable to locate a class or view for component`.
-5. **Postgres** — create the renamed database and role, plus `laravel_testing`
-   for the suite.
+5. **Database engine** — Postgres 16 or MySQL 8.4. Run one block, in order.
+   Both end with the schema migrated and with `laravel_testing`, the database
+   the suite uses.
+
+   Postgres (what `trunk` ships). First rename the database and role in
+   `.ddev/docker-compose.db.yaml` to match `web_environment`: the `db`
+   container creates them on its first start.
+
+   ```bash
+   ddev start
+   ddev composer install
+   ddev exec php artisan key:generate
+   ddev exec -s db 'PGPASSWORD="$POSTGRES_PASSWORD" psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "CREATE DATABASE laravel_testing"'
+   ddev exec php artisan migrate --seed
+   ```
+
+   MySQL. The overlay switches the engine and points `DB_*` at what DDEV
+   creates by itself on MySQL (database, user and password `db`). Commit
+   `.ddev/config.mysql.yaml`.
+
+   ```bash
+   cp .ddev/config.mysql.yaml.example .ddev/config.mysql.yaml
+   rm .ddev/docker-compose.db.yaml
+   ddev start
+   ddev composer install
+   ddev exec php artisan key:generate
+   ddev mysql -uroot -proot -e "CREATE DATABASE IF NOT EXISTS laravel_testing; GRANT ALL ON laravel_testing.* TO 'db'@'%';"
+   ddev exec php artisan migrate --seed
+   ```
+
+   Changing engine after that first start destroys the database:
+   `ddev delete -O`, swap the files, and run the block again.
 
 === laravel/core rules ===
 
@@ -258,6 +321,10 @@ Five rules have no automatic check, declared in `ArchCheck::PENDING`: R4 (asks
 to *generate* the README section, not verify it), R7, R10, R12 and R20 — all of
 which need an AST or an import graph. Everything else is enforced by
 `scripts/arch-lint.sh`, `php artisan arch:check`, PHPat or PHPStan level 8.
+
+On MySQL, `arch:check` skips R27, R30 and R32: its schema queries are
+Postgres-only, and it reports the skip as `sin base de datos` with exit code 0
+(ZBLP-30). Until that lands, those three are checked on Postgres only.
 
 === crud generation ===
 
