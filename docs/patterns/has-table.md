@@ -37,7 +37,7 @@ class Table extends Component
 
     protected function filterable(): array
     {
-        return ['email' => 'ilike', 'status' => '='];
+        return ['email' => 'like', 'status' => '='];
     }
 
     protected function defaultSort(): array
@@ -66,14 +66,16 @@ inicializa el orden por defecto y las llaves de `filters`.
 
 ## Gotchas
 
-- **Postgres:** la búsqueda usa `ilike %valor%` (case-insensitive). Si migras a
-  MySQL/SQLite cambia `ilike` por `like` en el trait (marcado con `ponytail:`).
+- **Postgres y MySQL:** la búsqueda y los filtros `like` pasan por `whereLike`,
+  que compila a `ilike` en Postgres y a `like` en MySQL. En los dos motores no
+  distingue mayúsculas y sí acentos: `jose` encuentra `JOSE`, no `José`. En MySQL
+  eso depende de la colación `utf8mb4_0900_as_ci` de `config/database.php`.
 - `search` cubre las columnas de `searchable()` en un `orWhere` agrupado. Para
   buscar sobre relaciones (ej. `profile.first_name`) deja `searchable()` vacío y
   arma el `->when($this->search, ...)` en `render()`, luego encadena
   `applyTableQuery()` para filtros + orden (ver `User/Table`).
-- Operadores de `filterable()`: `like`/`ilike` envuelven en `%valor%`; cualquier
-  otro (`=`, `>=`, …) compara exacto.
+- Operadores de `filterable()`: `like` envuelve en `%valor%` (`ilike` se acepta
+  como sinónimo); cualquier otro (`=`, `>=`, …) compara exacto.
 - `filters.<campo>` se autoinicializa desde `filterable()`; `clearFilters()` limpia
   solo los filtros, no la búsqueda.
 - Convive con `HasSoftDeletes`: ese trait aporta las acciones de borrado/restore.
