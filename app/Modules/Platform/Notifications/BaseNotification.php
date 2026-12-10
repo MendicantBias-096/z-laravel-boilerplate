@@ -18,6 +18,7 @@ abstract class BaseNotification extends Notification
      */
     protected ?string $event = null;
 
+    /** @return list<string> */
     public function via(object $notifiable): array
     {
         if ($this->event) {
@@ -27,5 +28,6 @@ abstract class BaseNotification extends Notification
         return ['database'];
     }
 
+    /** @return array<string, mixed> */
     abstract public function toDatabase(object $notifiable): array;
 }

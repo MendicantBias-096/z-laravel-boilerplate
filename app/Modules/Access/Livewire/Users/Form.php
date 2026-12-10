@@ -35,8 +35,10 @@ class Form extends Component
     /** @var TemporaryUploadedFile|null */
     public $photo;
 
+    /** @var array<int, string> */
     public array $permissionList = [];
 
+    /** @var array<int, string> */
     public array $originalPermissions = [];
 
     /**

@@ -15,6 +15,7 @@ class NewNotification implements ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
+    /** @param array<string, mixed> $notification */
     public function __construct(
         private int $userId,
         public array $notification,

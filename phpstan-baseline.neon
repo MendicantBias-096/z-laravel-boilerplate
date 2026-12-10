@@ -1,17 +1,33 @@
-# arch-baseline: vence 2026-11-30 · @arturo
+# arch-baseline: vence 2027-02-28 · @arturo
 #
 # Deuda congelada, no deuda olvidada (R55). Al vencer, el build falla:
 # o se corrigen las entradas, o se renueva la fecha con una razón.
-# Casi todo es PHPDoc de arrays sin tipar, que es lo que `level: 8`
-# (R54) va a exigir de todas formas.
+#
+# Renovado el 2026-12-09 (ZBLP-28). Venció el 2026-11-30 con 127 entradas:
+# 47 ya no aplicaban y se quitaron, 30 se saldaron con PHPDoc y quedan 50.
+# Ninguna de las que quedan se salda anotando tipos: cada grupo pide una
+# decisión o un cambio de código, y ese trabajo es de ZBLP-29.
+#
+# - app/Mcp/Tools (9): cinco las salda la PR #40; las otras cuatro esperan a
+#   que entre, para no tocar los mismos archivos.
+# - R21 en Actions/Fortify (8): Fortify fija el nombre de los métodos
+#   (`create`, `reset`, `update`). Falta decidir si R21 exceptúa esa carpeta.
+# - `Notifiable` usado como tipo (8: NotificationAudience, UserAudience y
+#   NotificationsService): es un trait, no un tipo. Pide cambiar el contrato.
+# - argument.templateType (8): `config('roles…')` devuelve mixed en el comando
+#   y en el seeder de roles. Pide un lector tipado, no un `@var`.
+# - nullsafe.neverNull (7): `?->` a la izquierda de `??`. Quitarlo es cambiar
+#   código, no anotarlo; va con su prueba.
+# - property.notFound (7): atributos que `Users\Table` cuelga del modelo para
+#   la vista (`role`, `status`), roles de Spatie tipados como `Model`,
+#   `created_at`, que el `DatabaseNotification` del framework no declara, y
+#   `Users\Form::$selectedTemplate`, que no existe y es un defecto.
+# - Sueltas (3): instanceof.alwaysTrue en UpdateUserProfileInformation,
+#   `performOnCollections()`, que Spatie no declara en `ImageDriver`, y el
+#   genérico de `NotificationsBell::getGroupedNotifications()`, que Larastan
+#   no deja declarar sobre el `groupBy()` de una colección Eloquent.
 parameters:
 	ignoreErrors:
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$locale\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Middleware/SetLocale.php
-
 		-
 			message: '#^Using nullsafe property access "\?\-\>locale" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
@@ -109,12 +125,6 @@ parameters:
 			path: app/Modules/Access/Actions/Fortify/UpdateUserPassword.php
 
 		-
-			message: '#^Access to an undefined property App\\Modules\\Access\\Models\\User\:\:\$email\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Access/Actions/Fortify/UpdateUserProfileInformation.php
-
-		-
 			message: '#^App\\Modules\\Access\\Actions\\Fortify\\UpdateUserProfileInformation should be final$#'
 			identifier: phpat.testR21ActionsSonFinal
 			count: 1
@@ -132,19 +142,6 @@ parameters:
 			count: 1
 			path: app/Modules/Access/Actions/Fortify/UpdateUserProfileInformation.php
 
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Access\\Models\\User\:\:\$email\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Access/Console/SyncRolesAndPermissions.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Access\\Models\\User\:\:\$username\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Access/Console/SyncRolesAndPermissions.php
-
 		-
 			message: '#^Unable to resolve the template type TFlatMapKey in call to method Illuminate\\Support\\Collection\<\(int\|string\),mixed\>\:\:flatMap\(\)$#'
 			identifier: argument.templateType
@@ -170,43 +167,6 @@ parameters:
 			path: app/Modules/Access/Console/SyncRolesAndPermissions.php
 
 		-
-			message: '#^App\\Modules\\Access\\Database\\Factories\\ProfileFactory should be final$#'
-			identifier: phpat.testR24LosDtosSonFinal
-			count: 1
-			path: app/Modules/Access/Database/Factories/ProfileFactory.php
-
-		-
-			message: '#^App\\Modules\\Access\\Database\\Factories\\ProfileFactory should be readonly$#'
-			identifier: phpat.testR24LosDtosSonReadonly
-			count: 1
-			path: app/Modules/Access/Database/Factories/ProfileFactory.php
-
-		-
-			message: '#^App\\Modules\\Access\\Database\\Factories\\UserFactory should be final$#'
-			identifier: phpat.testR24LosDtosSonFinal
-			count: 1
-			path: app/Modules/Access/Database/Factories/UserFactory.php
-
-		-
-			message: '#^App\\Modules\\Access\\Database\\Factories\\UserFactory should be readonly$#'
-			identifier: phpat.testR24LosDtosSonReadonly
-			count: 1
-			path: app/Modules/Access/Database/Factories/UserFactory.php
-
-
-		-
-			message: '#^App\\Modules\\Access\\Database\\Seeders\\RolesAndPermissionsSeeder should be final$#'
-			identifier: phpat.testR24LosDtosSonFinal
-			count: 1
-			path: app/Modules/Access/Database/Seeders/RolesAndPermissionsSeeder.php
-
-		-
-			message: '#^App\\Modules\\Access\\Database\\Seeders\\RolesAndPermissionsSeeder should be readonly$#'
-			identifier: phpat.testR24LosDtosSonReadonly
-			count: 1
-			path: app/Modules/Access/Database/Seeders/RolesAndPermissionsSeeder.php
-
-		-
 			message: '#^Unable to resolve the template type TFlatMapKey in call to method Illuminate\\Support\\Collection\<\(int\|string\),mixed\>\:\:flatMap\(\)$#'
 			identifier: argument.templateType
 			count: 1
@@ -229,71 +189,6 @@ parameters:
 			identifier: argument.templateType
 			count: 1
 			path: app/Modules/Access/Database/Seeders/RolesAndPermissionsSeeder.php
-
-		-
-			message: '#^App\\Modules\\Access\\Database\\Seeders\\UsersTableSeeder should be final$#'
-			identifier: phpat.testR24LosDtosSonFinal
-			count: 1
-			path: app/Modules/Access/Database/Seeders/UsersTableSeeder.php
-
-		-
-			message: '#^App\\Modules\\Access\\Database\\Seeders\\UsersTableSeeder should be readonly$#'
-			identifier: phpat.testR24LosDtosSonReadonly
-			count: 1
-			path: app/Modules/Access/Database/Seeders/UsersTableSeeder.php
-
-		-
-			message: '#^Method App\\Modules\\Access\\Enums\\Roles\:\:asOptions\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Modules/Access/Enums/Roles.php
-
-		-
-			message: '#^Method App\\Modules\\Access\\Enums\\Roles\:\:values\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Modules/Access/Enums/Roles.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Access\\Models\\User\:\:\$is_active\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Access/Http/Middleware/EnsureUserIsActive.php
-
-		-
-			message: '#^Method App\\Modules\\Access\\Livewire\\Forms\\UserForm\:\:rules\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Modules/Access/Livewire/Forms/UserForm.php
-
-		-
-			message: '#^Property App\\Modules\\Access\\Livewire\\Roles\\Form\:\:\$permissionList type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Modules/Access/Livewire/Roles/Form.php
-
-
-
-
-		-
-			message: '#^Method App\\Modules\\Access\\Livewire\\Roles\\Table\:\:defaultSort\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Modules/Access/Livewire/Roles/Table.php
-
-		-
-			message: '#^Method App\\Modules\\Access\\Livewire\\Roles\\Table\:\:filterable\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Modules/Access/Livewire/Roles/Table.php
-
-		-
-			message: '#^Method App\\Modules\\Access\\Livewire\\Roles\\Table\:\:searchable\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Modules/Access/Livewire/Roles/Table.php
-
-
 
 		-
 			message: '#^Access to an undefined property App\\Modules\\Access\\Livewire\\Users\\Form\:\:\$selectedTemplate\.$#'
@@ -302,56 +197,8 @@ parameters:
 			path: app/Modules/Access/Livewire/Users/Form.php
 
 		-
-			message: '#^Access to an undefined property App\\Modules\\Access\\Models\\User\:\:\$email\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Access/Livewire/Users/Form.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Access\\Models\\User\:\:\$is_active\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Access/Livewire/Users/Form.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Access\\Models\\User\:\:\$username\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Access/Livewire/Users/Form.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$first_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Access/Livewire/Users/Form.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$last_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Access/Livewire/Users/Form.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
-			count: 1
-			path: app/Modules/Access/Livewire/Users/Form.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:addMedia\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Modules/Access/Livewire/Users/Form.php
-
-		-
-			message: '#^Property App\\Modules\\Access\\Livewire\\Users\\Form\:\:\$originalPermissions type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Modules/Access/Livewire/Users/Form.php
-
-		-
-			message: '#^Property App\\Modules\\Access\\Livewire\\Users\\Form\:\:\$permissionList type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
 			count: 1
 			path: app/Modules/Access/Livewire/Users/Form.php
 
@@ -366,18 +213,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Modules/Access/Livewire/Users/Form.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Access\\Models\\User\:\:\$is_active\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Access/Livewire/Users/Table.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Access\\Models\\User\:\:\$is_protected\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Access/Livewire/Users/Table.php
 
 		-
 			message: '#^Access to an undefined property App\\Modules\\Access\\Models\\User\:\:\$role\.$#'
@@ -403,34 +238,6 @@ parameters:
 			count: 1
 			path: app/Modules/Access/Livewire/Users/Table.php
 
-
-
-		-
-			message: '#^Method App\\Modules\\Access\\Livewire\\Users\\Table\:\:defaultSort\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Modules/Access/Livewire/Users/Table.php
-
-		-
-			message: '#^Method App\\Modules\\Access\\Livewire\\Users\\Table\:\:filterable\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Modules/Access/Livewire/Users/Table.php
-
-		-
-			message: '#^Method App\\Modules\\Access\\Livewire\\Users\\Table\:\:searchable\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Modules/Access/Livewire/Users/Table.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:transform\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: App\\Modules\\Access\\Models\\User, Closure\(App\\Modules\\Access\\Models\\User\)\: App\\Modules\\Access\\Models\\User given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Modules/Access/Livewire/Users/Table.php
-
-
-
 		-
 			message: '#^Using nullsafe property access "\?\-\>display_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
@@ -450,48 +257,6 @@ parameters:
 			path: app/Modules/Access/Models/Profile.php
 
 		-
-			message: '#^Method App\\Modules\\Access\\Models\\Profile\:\:user\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Modules/Access/Models/Profile.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Access\\Models\\User\:\:\$is_protected\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Access/Models/User.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Access\\Models\\User\:\:\$username\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Access/Models/User.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$first_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Access/Models/User.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$last_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Access/Models/User.php
-
-		-
-			message: '#^Method App\\Modules\\Access\\Models\\User\:\:notifications\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\MorphMany does not specify its types\: TRelatedModel, TDeclaringModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Modules/Access/Models/User.php
-
-		-
-			message: '#^Method App\\Modules\\Access\\Models\\User\:\:profile\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\HasOne does not specify its types\: TRelatedModel, TDeclaringModel$#'
-			identifier: missingType.generics
-			count: 1
-			path: app/Modules/Access/Models/User.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>first_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
@@ -502,24 +267,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Modules/Access/Models/User.php
-
-		-
-			message: '#^Method App\\Modules\\Access\\Notifications\\RoleCreatedNotification\:\:toDatabase\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Modules/Access/Notifications/RoleCreatedNotification.php
-
-		-
-			message: '#^Method App\\Modules\\Access\\Notifications\\RoleDeletedNotification\:\:toDatabase\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Modules/Access/Notifications/RoleDeletedNotification.php
-
-		-
-			message: '#^Method App\\Modules\\Access\\Notifications\\RoleUpdatedNotification\:\:toDatabase\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Modules/Access/Notifications/RoleUpdatedNotification.php
 
 		-
 			message: '#^Method App\\Modules\\Access\\Notifications\\UserAudience\:\:withPermission\(\) has invalid return type Illuminate\\Notifications\\Notifiable\.$#'
@@ -546,30 +293,6 @@ parameters:
 			path: app/Modules/Access/Notifications/UserAudience.php
 
 		-
-			message: '#^Method App\\Modules\\Access\\Notifications\\UserCreatedNotification\:\:toDatabase\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Modules/Access/Notifications/UserCreatedNotification.php
-
-		-
-			message: '#^Method App\\Modules\\Access\\Notifications\\UserDeletedNotification\:\:toDatabase\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Modules/Access/Notifications/UserDeletedNotification.php
-
-		-
-			message: '#^Method App\\Modules\\Access\\Notifications\\UserUpdatedNotification\:\:toDatabase\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Modules/Access/Notifications/UserUpdatedNotification.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Access\\Models\\User\:\:\$is_protected\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Access/Routes/web.php
-
-		-
 			message: '#^Method App\\Modules\\Platform\\Contracts\\NotificationAudience\:\:withPermission\(\) has invalid return type Illuminate\\Notifications\\Notifiable\.$#'
 			identifier: return.trait
 			count: 1
@@ -582,160 +305,10 @@ parameters:
 			path: app/Modules/Platform/Contracts/NotificationAudience.php
 
 		-
-			message: '#^App\\Modules\\Platform\\Events\\NewNotification should implement Illuminate\\Contracts\\Events\\ShouldDispatchAfterCommit$#'
-			identifier: phpat.testR14LosEventosSeDespachanTrasElCommit
-			count: 1
-			path: app/Modules/Platform/Events/NewNotification.php
-
-		-
-			message: '#^Method App\\Modules\\Platform\\Events\\NewNotification\:\:__construct\(\) has parameter \$notification with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Modules/Platform/Events/NewNotification.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:markAsRead\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Modules/Platform/Livewire/Notifications/Index.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Platform/Livewire/Notifications/NotificationsBell.php
-
-		-
-			message: '#^Anonymous function never returns null so it can be removed from the return type\.$#'
-			identifier: return.unusedType
-			count: 1
-			path: app/Modules/Platform/Livewire/Notifications/NotificationsBell.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:markAsRead\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Modules/Platform/Livewire/Notifications/NotificationsBell.php
-
-		-
 			message: '#^Method App\\Modules\\Platform\\Livewire\\Notifications\\NotificationsBell\:\:getGroupedNotifications\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
 			identifier: missingType.generics
 			count: 1
 			path: app/Modules/Platform/Livewire/Notifications/NotificationsBell.php
-
-		-
-			message: '#^Method App\\Modules\\Platform\\Livewire\\Public\\Home\\Index\:\:getInstalledPackages\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Modules/Platform/Livewire/Public/Home/Index.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Access\\Models\\User\:\:\$email\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Modules/Platform/Livewire/Settings/AccountForm.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Access\\Models\\User\:\:\$email_verified_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Platform/Livewire/Settings/AccountForm.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Access\\Models\\User\:\:\$username\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Platform/Livewire/Settings/AccountForm.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$locale\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Platform/Livewire/Settings/LanguageForm.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>locale" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Platform/Livewire/Settings/LanguageForm.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$first_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Platform/Livewire/Settings/ProfileForm.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$last_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Platform/Livewire/Settings/ProfileForm.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:addMedia\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Modules/Platform/Livewire/Settings/ProfileForm.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>first_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Platform/Livewire/Settings/ProfileForm.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>last_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Platform/Livewire/Settings/ProfileForm.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Access\\Models\\User\:\:\$two_factor_confirmed_at\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Modules/Platform/Livewire/Settings/TwoFactorForm.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Access\\Models\\User\:\:\$two_factor_recovery_codes\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Platform/Livewire/Settings/TwoFactorForm.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Access\\Models\\User\:\:\$two_factor_secret\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Modules/Platform/Livewire/Settings/TwoFactorForm.php
-
-		-
-			message: '#^Method App\\Modules\\Platform\\Notifications\\BaseNotification\:\:toDatabase\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Modules/Platform/Notifications/BaseNotification.php
-
-		-
-			message: '#^Method App\\Modules\\Platform\\Notifications\\BaseNotification\:\:via\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Modules/Platform/Notifications/BaseNotification.php
-
-		-
-			message: '#^Method App\\Modules\\Platform\\Notifications\\TestNotification\:\:toDatabase\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Modules/Platform/Notifications/TestNotification.php
-
-		-
-			message: '#^Array has 2 duplicate keys with value ''back_home'' \(''back_home'', ''back_home''\)\.$#'
-			identifier: array.duplicateKey
-			count: 1
-			path: app/Modules/Platform/Resources/lang/en/public.php
-
-		-
-			message: '#^Array has 2 duplicate keys with value ''back_home'' \(''back_home'', ''back_home''\)\.$#'
-			identifier: array.duplicateKey
-			count: 1
-			path: app/Modules/Platform/Resources/lang/es/public.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Notifications\\DatabaseNotification\:\:\$created_at\.$#'
@@ -754,27 +327,3 @@ parameters:
 			identifier: class.notFound
 			count: 1
 			path: app/Modules/Platform/Services/NotificationsService.php
-
-		-
-			message: '#^Method App\\Modules\\Platform\\Services\\NotificationsService\:\:channelsFor\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Modules/Platform/Services/NotificationsService.php
-
-		-
-			message: '#^Method App\\Modules\\Platform\\Services\\NotificationsService\:\:sendToUsers\(\) has parameter \$users with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: app/Modules/Platform/Services/NotificationsService.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Access\\Models\\User\:\:\$is_active\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Providers/FortifyServiceProvider.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Access\\Models\\User\:\:\$password\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Providers/FortifyServiceProvider.php

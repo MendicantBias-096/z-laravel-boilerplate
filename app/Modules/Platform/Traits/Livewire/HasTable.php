@@ -141,19 +141,31 @@ trait HasTable
         return $query;
     }
 
-    /** Columnas donde busca $search. Sobrescribir en el componente. */
+    /**
+     * Columnas donde busca $search. Sobrescribir en el componente.
+     *
+     * @return list<string>
+     */
     protected function searchable(): array
     {
         return [];
     }
 
-    /** Filtros disponibles => operador SQL. Sobrescribir en el componente. */
+    /**
+     * Filtros disponibles => operador SQL. Sobrescribir en el componente.
+     *
+     * @return array<string, string>
+     */
     protected function filterable(): array
     {
         return [];
     }
 
-    /** Orden inicial. Sobrescribir si aplica. */
+    /**
+     * Orden inicial. Sobrescribir si aplica.
+     *
+     * @return array{column: string, direction: string}
+     */
     protected function defaultSort(): array
     {
         return ['column' => 'id', 'direction' => 'desc'];

@@ -45,6 +45,7 @@ class Profile extends Model implements AuditableContract, HasMedia
         'locale',
     ];
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

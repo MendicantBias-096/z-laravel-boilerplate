@@ -36,6 +36,7 @@ class UserForm extends Form
 
     public bool $is_active = true;
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         return [

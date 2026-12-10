@@ -57,6 +57,8 @@ class Index extends Component
 
     /**
      * Lee los paquetes instalados desde composer.
+     *
+     * @return array<string, array<string, mixed>>
      */
     private function getInstalledPackages(): array
     {

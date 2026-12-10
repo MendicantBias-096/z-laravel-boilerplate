@@ -27,6 +27,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property int $id
  * @property string $username
  * @property string $email
+ * @property string $password
  * @property bool $is_active
  * @property bool $is_protected
  * @property Carbon|null $email_verified_at
@@ -98,14 +99,15 @@ class User extends Authenticatable implements AuditableContract, MustVerifyEmail
         return $this->hasOne(Profile::class);
     }
 
-    /**
-     * Accessor para compatibilidad con partes del sistema que usan $user->name.
-     */
+    /** @return MorphMany<DatabaseNotification, $this> */
     public function notifications(): MorphMany
     {
         return $this->morphMany(DatabaseNotification::class, 'notifiable')->latest();
     }
 
+    /**
+     * Accessor para compatibilidad con partes del sistema que usan $user->name.
+     */
     public function getNameAttribute(): string
     {
         return trim(($this->profile?->first_name ?? '').' '.($this->profile?->last_name ?? ''))
