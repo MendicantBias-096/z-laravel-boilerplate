@@ -13,7 +13,6 @@ return [
     'verifying' => 'Verificando...',
     'no_account' => '¿No tienes cuenta?',
     'create_account' => 'Crear cuenta nueva',
-    'back_home' => 'Volver al inicio',
 
     // Register
     // Resumen del sitio para `/llms.txt`. Lo lee un agente, no una persona:

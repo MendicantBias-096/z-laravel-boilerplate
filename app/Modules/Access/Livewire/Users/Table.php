@@ -28,12 +28,15 @@ class Table extends Component
     /**
      * Búsqueda manual en render(), porque incluye la relación `profile` y
      * el trait no generaliza ese caso.
+     *
+     * @return array<string, string>
      */
     protected function filterable(): array
     {
         return ['email' => 'ilike'];
     }
 
+    /** @return array{column: string, direction: string} */
     protected function defaultSort(): array
     {
         return ['column' => 'username', 'direction' => 'asc'];

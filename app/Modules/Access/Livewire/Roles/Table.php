@@ -15,11 +15,13 @@ class Table extends Component
 {
     use HasTable, Interactions;
 
+    /** @return list<string> */
     protected function searchable(): array
     {
         return ['name', 'display_name'];
     }
 
+    /** @return array{column: string, direction: string} */
     protected function defaultSort(): array
     {
         return ['column' => 'name', 'direction' => 'asc'];

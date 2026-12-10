@@ -54,6 +54,8 @@ class NotificationsService
 
     /**
      * Obtener los canales configurados para un evento.
+     *
+     * @return list<string>
      */
     public static function channelsFor(string $event): array
     {
@@ -94,6 +96,8 @@ class NotificationsService
 
     /**
      * Enviar notificación a usuarios específicos.
+     *
+     * @param  iterable<int, object>|object  $users  Lo mismo que acepta Notification::send().
      */
     public static function sendToUsers($users, Notification $notification): void
     {

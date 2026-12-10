@@ -29,6 +29,7 @@ class Form extends Component
 
     public string $name = '';   // slug — identificador, se fija al crear
 
+    /** @var array<int, string> */
     public array $permissionList = [];
 
     public function mount(): void
