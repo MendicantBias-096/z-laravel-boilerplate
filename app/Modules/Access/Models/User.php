@@ -69,6 +69,20 @@ class User extends Authenticatable implements AuditableContract, MustVerifyEmail
         'two_factor_recovery_codes',
     ];
 
+    /**
+     * owen-it no mira `$hidden` fuera del modo estricto: sin esta lista, cada
+     * login recordado y cada paso del 2FA dejan el secreto en `audits`. El
+     * rastro sigue: `audit.empty_values` guarda la fila aunque quede vacía, y
+     * `two_factor_confirmed_at`, que no es secreto, marca el alta y la baja.
+     *
+     * @var list<string>
+     */
+    protected $auditExclude = [
+        'remember_token',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
+    ];
+
     #[\Override]
     protected function casts(): array
     {
