@@ -28,6 +28,7 @@ Boilerplate completo para aplicaciones Laravel empresariales. Incluye autenticac
 ### Auditoría (owen-it/laravel-auditing)
 - Registro automático de cambios en modelos `User`, `Profile` y `Role`
 - Historial completo de creación, edición y eliminación
+- Sin secretos: `remember_token` y los secretos del 2FA no entran a `audits` (`$auditExclude` en `User`)
 
 ### Gestión de medios (Spatie Media Library)
 - Fotos de perfil de usuario
