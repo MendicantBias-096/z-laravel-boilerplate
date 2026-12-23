@@ -14,7 +14,7 @@
         "laravel/fortify": "^1.38",
         "laravel/framework": "^13.0",
         "laravel/mcp": "^1.0",
-        "laravel/passkeys": "^0.2",
+        "laravel/passkeys": "^0.3",
         "laravel/reverb": "^1.8",
         "laravel/sanctum": "^4.3",
         "laravel/tinker": "^3.0",
