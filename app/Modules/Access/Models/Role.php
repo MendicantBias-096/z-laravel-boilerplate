@@ -9,7 +9,7 @@ use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 use Spatie\Permission\Models\Role as SpatieRole;
 
 /**
- * @property string $display_name
+ * @property string|null $display_name
  * @property bool $is_protected
  */
 class Role extends SpatieRole implements AuditableContract

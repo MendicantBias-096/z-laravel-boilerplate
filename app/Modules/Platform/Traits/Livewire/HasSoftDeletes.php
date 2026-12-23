@@ -5,6 +5,7 @@ namespace App\Modules\Platform\Traits\Livewire;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Zygma\Tables\Concerns\HasSelection;
 
 /**
  * Eliminar, restaurar y elegir qué se lista —vigentes, eliminados o todos— en
@@ -122,6 +123,14 @@ trait HasSoftDeletes
             ->send();
     }
 
+    /** Fuera de la selección, si la tabla la tiene: su marca seguiría contando. */
+    private function forgetSelected(string|int $id): void
+    {
+        if (in_array(HasSelection::class, class_uses_recursive($this), true)) {
+            $this->deselect($id);
+        }
+    }
+
     /** Lo que pasa al eliminar, dicho a quien lo hace: no todos pueden restaurar. */
     protected function deleteWarning(): string
     {
@@ -148,6 +157,7 @@ trait HasSoftDeletes
 
         $model->delete();
         $this->afterSoftDelete($model);
+        $this->forgetSelected($id);
 
         $this->toast()->success(__('platform::app.success'), __('platform::app.soft_deleted', ['model' => __($this->modelLabel)]))->send();
     }
@@ -180,6 +190,7 @@ trait HasSoftDeletes
 
         assert(method_exists($model, 'restore'));
         $model->restore();
+        $this->forgetSelected($id);
 
         $this->toast()->success(__('platform::app.success'), __('platform::app.restored', ['model' => __($this->modelLabel)]))->send();
     }

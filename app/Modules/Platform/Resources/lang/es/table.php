@@ -67,6 +67,22 @@ return [
         'status_active' => 'Activo',
         'status_inactive' => 'Desactivado',
         'status_deleted' => 'Eliminado',
+        'bulk' => [
+            'activate' => 'Activar',
+            'deactivate' => 'Desactivar',
+            'change_role' => 'Cambiar rol',
+            'change_role_scope' => 'Vas a cambiar el rol de :count usuario. Pierde los permisos que tenga aparte.|Vas a cambiar el rol de :count usuarios. Pierden los permisos que tengan aparte.',
+            'change_role_placeholder' => 'Elige un rol',
+            'restore' => 'Restaurar',
+            'delete' => 'Eliminar',
+            'delete_title' => '¿Eliminar :count usuario?|¿Eliminar :count usuarios?',
+            'activated' => ':count usuario activado.|:count usuarios activados.',
+            'deactivated' => ':count usuario desactivado.|:count usuarios desactivados.',
+            'role_changed' => 'Rol cambiado a :count usuario.|Rol cambiado a :count usuarios.',
+            'deleted' => ':count usuario eliminado.|:count usuarios eliminados.',
+            'restored' => ':count usuario restaurado.|:count usuarios restaurados.',
+            'nothing' => 'Ninguno de los seleccionados admite esa acción.',
+        ],
     ],
 
     // Roles
