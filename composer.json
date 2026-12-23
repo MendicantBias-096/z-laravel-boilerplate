@@ -26,7 +26,9 @@
         "spatie/laravel-backup": "^10.3",
         "spatie/laravel-medialibrary": "^11.21",
         "spatie/laravel-permission": "^8.0",
-        "tallstackui/tallstackui": "^4.0"
+        "tallstackui/tallstackui": "^4.0",
+        "zygma/tables": "^0.2",
+        "zygma/ui": "^0.3"
     },
     "require-dev": {
         "barryvdh/laravel-debugbar": "^4.0",
@@ -102,5 +104,14 @@
         }
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "repositories": [{
+        "name": "zygma-tables",
+        "type": "vcs",
+        "url": "https://github.com/Zagashi-SS/zygma-tables"
+    },{
+        "name": "zygma-ui",
+        "type": "vcs",
+        "url": "https://github.com/Zagashi-SS/zygma-ui"
+    }]
 }

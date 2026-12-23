@@ -30,6 +30,21 @@
  *   text-warning / bg-warning
  *   text-danger  / bg-danger
  *   text-info    / bg-info
+ *
+ * Tokens de los paquetes (sin utilidad Tailwind; los leen zygma/ui y
+ * zygma/tables, que no traen paleta). Salen de la escala primary, así que
+ * cambiar la marca en _scales.css los cambia también:
+ *   --ui-primary          → resaltado de filas
+ *   --ui-primary-500      → acentos y opción elegida
+ *   --ui-chrome, -sheen   → cristal de diálogos, paneles y desplegables
+ *   --ui-option-active    → fila bajo el puntero en un desplegable
+ *   --ui-panel-grad-amber → brillo de esquina de campos y paneles
+ *   --ui-relief           → relieve de distintivos: 1 en claro, 0 en oscuro
+ *   --ui-dialog-backdrop  → telón de los diálogos
+ *   --ui-btn-*            → rampa del botón
+ *
+ * Cada pieza trae un color de respaldo pensado para el tema claro. Por eso en
+ * :root falta alguno y en .dark van todos: TemaDePaquetesTest lo comprueba.
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
@@ -52,6 +67,25 @@
     --ui-info:    #0EA5E9;
 
     --ui-divider-tint: color-mix(in oklch, var(--color-primary-500) 45%, transparent);
+
+    /* Paquetes */
+    --ui-primary:          var(--color-primary-500);
+    --ui-primary-500:      var(--color-primary-500);
+    --ui-chrome:           color-mix(in srgb, var(--ui-panel) 85%, transparent);
+    --ui-chrome-sheen:     rgb(255 255 255 / 0.5);
+    --ui-option-active:    color-mix(in srgb, var(--color-primary-500) 10%, transparent);
+    --ui-panel-grad-amber: color-mix(in srgb, var(--color-primary-500) 6%, transparent);
+    --ui-relief:           1;
+    --ui-dialog-backdrop:  rgb(0 0 0 / 0.45);
+
+    --ui-btn-primary-from:       var(--color-primary-600);
+    --ui-btn-primary-to:         var(--color-primary-700);
+    --ui-btn-primary-hover-from: var(--color-primary-700);
+    --ui-btn-primary-hover-to:   var(--color-primary-800);
+    --ui-btn-primary-press-from: var(--color-primary-800);
+    --ui-btn-primary-press-to:   var(--color-primary-900);
+    --ui-btn-primary-shade:      var(--color-primary-950);
+    --ui-btn-primary-glow:       var(--color-primary-600);
 
     /* Auth */
     --auth-input-bg:          rgba(0,0,0,0.04);
@@ -90,6 +124,65 @@
     --ui-info:    #38BDF8;
 
     --ui-divider-tint: color-mix(in oklch, var(--color-primary-400) 35%, transparent);
+
+    /* Paquetes. En oscuro el botón lleva texto oscuro: la rampa sube. */
+    --ui-primary:          var(--color-primary-400);
+    --ui-primary-500:      var(--color-primary-400);
+    --ui-chrome:           color-mix(in srgb, var(--ui-panel) 88%, transparent);
+    --ui-chrome-sheen:     rgb(255 255 255 / 0.055);
+    --ui-dot-grid:         rgb(255 255 255 / 0.08);
+    --ui-option-active:    color-mix(in srgb, var(--color-primary-400) 14%, transparent);
+    --ui-panel-grad-amber: color-mix(in srgb, var(--color-primary-400) 8%, transparent);
+    --ui-relief:           0;
+    --ui-dialog-backdrop:  rgb(0 0 0 / 0.65);
+
+    --ui-btn-sheen:       rgb(255 255 255 / 0.24);
+    --ui-btn-sheen-hover: rgb(255 255 255 / 0.3);
+
+    --ui-btn-primary-from:       var(--color-primary-400);
+    --ui-btn-primary-to:         var(--color-primary-500);
+    --ui-btn-primary-hover-from: var(--color-primary-300);
+    --ui-btn-primary-hover-to:   var(--color-primary-400);
+    --ui-btn-primary-press-from: var(--color-primary-500);
+    --ui-btn-primary-press-to:   var(--color-primary-600);
+    --ui-btn-primary-shade:      #000000;
+    --ui-btn-primary-glow:       var(--color-primary-500);
+
+    --ui-btn-danger-from:       #f87171;
+    --ui-btn-danger-to:         #dc4c4c;
+    --ui-btn-danger-hover-from: #fb8c8c;
+    --ui-btn-danger-hover-to:   #e45a5a;
+    --ui-btn-danger-press-from: #dc4c4c;
+    --ui-btn-danger-press-to:   #c23e3e;
+    --ui-btn-danger-shade:      #000000;
+    --ui-btn-danger-glow:       #fa5757;
+
+    --ui-btn-success-from:       #4ade80;
+    --ui-btn-success-to:         #22a85a;
+    --ui-btn-success-hover-from: #6ee7a0;
+    --ui-btn-success-hover-to:   #2fbd6a;
+    --ui-btn-success-press-from: #22a85a;
+    --ui-btn-success-press-to:   #1d9450;
+    --ui-btn-success-shade:      #000000;
+    --ui-btn-success-glow:       #4ade80;
+
+    --ui-btn-info-from:          #7cc4f5;
+    --ui-btn-info-to:            #3b94d0;
+    --ui-btn-info-hover-from:    #9ad3f8;
+    --ui-btn-info-hover-to:      #4fa5de;
+    --ui-btn-info-press-from:    #3b94d0;
+    --ui-btn-info-press-to:      #3282ba;
+    --ui-btn-info-shade:         #000000;
+    --ui-btn-info-glow:          #7cc4f5;
+
+    --ui-btn-warning-from:       #fbbf24;
+    --ui-btn-warning-to:         #f59e0b;
+    --ui-btn-warning-hover-from: #fcc94a;
+    --ui-btn-warning-hover-to:   #f8ab25;
+    --ui-btn-warning-press-from: #f59e0b;
+    --ui-btn-warning-press-to:   #d98a06;
+    --ui-btn-warning-shade:      #000000;
+    --ui-btn-warning-glow:       #fbbf24;
 
     /* Auth */
     --auth-input-bg:          rgba(255,255,255,0.06);

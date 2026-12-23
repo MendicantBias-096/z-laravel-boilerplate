@@ -16,6 +16,14 @@
 @import "./theme/_tokens.css";
 @import "./theme/_docs.css";
 
+/* ── Paquetes de la casa ──
+ * Van después del tema: pintan con sus tokens. zygma/ui inyecta casi todas sus
+ * hojas sola; el botón y el diálogo no. `x-zygma-iso` tampoco: importa
+ * zygma-iso.css el día que lo uses. */
+@import "../../vendor/zygma/tables/resources/css/zygma-tables.css";
+@import "../../vendor/zygma/ui/resources/css/zygma-btn.css";
+@import "../../vendor/zygma/ui/resources/css/zygma-dialog.css";
+
 @plugin '@tailwindcss/forms' {
     strategy: "class";
 }
@@ -25,5 +33,7 @@
 @source '../../storage/framework/views/*.php';
 @source '../../vendor/tallstackui/tallstackui/src/**/*.php';
 @source '../../vendor/tallstackui/tallstackui/js/**/*.js';
+@source '../../vendor/zygma/tables/resources/views';
+@source '../../vendor/zygma/ui/resources/views';
 @source '../**/*.blade.php';
 @source '../**/*.js';
