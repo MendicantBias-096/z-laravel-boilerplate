@@ -8,8 +8,8 @@
 # What it does:
 #   1. Asks for your DDEV project name (→ subdomain: <name>.ddev.site)
 #   2. Updates .ddev/config.yaml with that name
-#   3. Creates .env from .env.ddev.example
-#   4. Starts DDEV and installs all dependencies
+#   3. Creates .env from .env.example
+#   4. Starts DDEV, installs all dependencies and builds the assets
 #   5. Runs migrations and opens the browser
 # =============================================================================
 set -euo pipefail
@@ -116,9 +116,9 @@ sed_inplace "s|https://[a-z0-9-]*\.ddev\.site|https://${PROJECT_NAME}.ddev.site|
 ok "config.yaml y config.local.yaml actualizados"
 
 # ── 2. Create .env ────────────────────────────────────────────────────────────
-step "Creating .env from .env.ddev.example"
-cp .env.ddev.example .env
-sed_inplace "s/<project-name>/${PROJECT_NAME}/g" .env
+step "Creating .env from .env.example"
+cp .env.example .env
+sed_inplace "s|https://[a-z0-9-]*\.ddev\.site|https://${PROJECT_NAME}.ddev.site|g" .env
 ok ".env created"
 
 # ── 3. Start DDEV ─────────────────────────────────────────────────────────────
@@ -140,6 +140,11 @@ ok "APP_KEY generated"
 step "Installing JS dependencies (bun install)"
 ddev bun install
 ok "JS dependencies installed (Alpine.js · Tailwind v4 · Vite)"
+
+# Sin compilar, la primera pantalla es un error: falta el manifiesto de Vite.
+step "Building assets (bun run build)"
+ddev bun run build
+ok "Assets built"
 
 # ── 7. Migrations ─────────────────────────────────────────────────────────────
 step "Running database migrations and seeders"
