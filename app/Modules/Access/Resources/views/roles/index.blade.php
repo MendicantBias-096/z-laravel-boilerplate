@@ -1,4 +1,3 @@
-<x-layouts.app icon="lucide-shield-check" parent="Accesos" title="Roles">
-    {{ Breadcrumbs::render('access.roles.index') }}
+<x-layouts.app title="Roles">
     @livewire('access::roles.table')
 </x-layouts.app>

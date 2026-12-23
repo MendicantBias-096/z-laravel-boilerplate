@@ -135,9 +135,19 @@
 .markdown h1,
 .markdown h2,
 .markdown h3 {
-    scroll-margin-top: 9rem;
+    /* El alto de la barra superior y 16px de aire. Por debajo de `sm` la barra
+       suma la línea del rastro. */
+    scroll-margin-top: 8.5rem;
     color: var(--ui-content);
     text-wrap: balance;
+}
+
+@media (width >= 40rem) {
+    .markdown h1,
+    .markdown h2,
+    .markdown h3 {
+        scroll-margin-top: 5rem;
+    }
 }
 
 /* ── Regla: etiqueta del ID + enunciado ───────────────────────────────── */

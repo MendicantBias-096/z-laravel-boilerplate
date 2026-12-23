@@ -28,7 +28,7 @@ return [
     |
     */
 
-    'view' => 'breadcrumbs::tailwind',
+    'view' => 'breadcrumbs::navbar',
 
     /*
     |--------------------------------------------------------------------------

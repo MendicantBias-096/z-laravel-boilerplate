@@ -1,3 +1,3 @@
-<x-layouts.app icon="lucide-settings" title="Configuración">
+<x-layouts.app title="Configuración">
     @livewire('access::settings.index')
 </x-layouts.app>
