@@ -30,6 +30,10 @@ return [
         'trashed' => 'Deleted',
         'all' => 'All',
     ],
+    // What can be done with the selected rows.
+    'bulk' => [
+        'export_csv' => 'Download as CSV',
+    ],
     'showing' => 'Showing',
     'results' => 'results of',
 
