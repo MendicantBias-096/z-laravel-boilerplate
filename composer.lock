@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "cac6c1a1dca7b13087ed3848e79c5cf2",
+    "content-hash": "fd9c41d46ac8fc351e56bb361eda4ec7",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -1343,6 +1343,84 @@
                 }
             ],
             "time": "2025-12-03T09:33:47+00:00"
+        },
+        {
+            "name": "giggsey/libphonenumber-for-php-lite",
+            "version": "9.0.46",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/giggsey/libphonenumber-for-php-lite.git",
+                "reference": "2d5ff4124ea36eb0e73bd92db03ba8cfa851a290"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/giggsey/libphonenumber-for-php-lite/zipball/2d5ff4124ea36eb0e73bd92db03ba8cfa851a290",
+                "reference": "2d5ff4124ea36eb0e73bd92db03ba8cfa851a290",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.1",
+                "symfony/polyfill-mbstring": "^1.17"
+            },
+            "conflict": {
+                "giggsey/libphonenumber-for-php": "*"
+            },
+            "require-dev": {
+                "ext-dom": "*",
+                "friendsofphp/php-cs-fixer": "^3.71",
+                "infection/infection": "^0.29|^0.31.0",
+                "nette/php-generator": "^4.1",
+                "php-coveralls/php-coveralls": "^2.7",
+                "phpstan/extension-installer": "^1.4.3",
+                "phpstan/phpstan": "^2.1.7",
+                "phpstan/phpstan-deprecation-rules": "^2.0.1",
+                "phpstan/phpstan-phpunit": "^2.0.4",
+                "phpstan/phpstan-strict-rules": "^2.0.3",
+                "phpunit/phpunit": "^10.5.45",
+                "symfony/console": "^6.4",
+                "symfony/filesystem": "^6.4",
+                "symfony/process": "^6.4"
+            },
+            "suggest": {
+                "giggsey/libphonenumber-for-php": "Use libphonenumber-for-php for geocoding, carriers, timezones and matching"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "9.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "libphonenumber\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "Apache-2.0"
+            ],
+            "authors": [
+                {
+                    "name": "Joshua Gigg",
+                    "email": "giggsey@gmail.com",
+                    "homepage": "https://giggsey.com/"
+                }
+            ],
+            "description": "A lite version of giggsey/libphonenumber-for-php, which is a PHP Port of Google's libphonenumber",
+            "homepage": "https://github.com/giggsey/libphonenumber-for-php-lite",
+            "keywords": [
+                "geocoding",
+                "geolocation",
+                "libphonenumber",
+                "mobile",
+                "phonenumber",
+                "validation"
+            ],
+            "support": {
+                "issues": "https://github.com/giggsey/libphonenumber-for-php-lite/issues",
+                "source": "https://github.com/giggsey/libphonenumber-for-php-lite"
+            },
+            "time": "2026-12-21T13:58:59+00:00"
         },
         {
             "name": "graham-campbell/result-type",
@@ -11062,6 +11140,125 @@
                 "source": "https://github.com/webmozarts/assert/tree/2.6.0"
             },
             "time": "2026-12-09T11:00:09+00:00"
+        },
+        {
+            "name": "zygma/tables",
+            "version": "v0.2.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/Zagashi-SS/zygma-tables.git",
+                "reference": "7c108cd3cab5e2cf9ee2cb4c6853016ad782ad31"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/Zagashi-SS/zygma-tables/zipball/7c108cd3cab5e2cf9ee2cb4c6853016ad782ad31",
+                "reference": "7c108cd3cab5e2cf9ee2cb4c6853016ad782ad31",
+                "shasum": ""
+            },
+            "require": {
+                "illuminate/database": "^13.0",
+                "illuminate/support": "^13.0",
+                "livewire/livewire": "^4.0",
+                "mallardduck/blade-lucide-icons": "^2.0",
+                "php": "^8.5"
+            },
+            "require-dev": {
+                "laravel/pint": "^1.0",
+                "orchestra/testbench": "^11.0",
+                "phpunit/phpunit": "^12.0"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Zygma\\Tables\\TablesServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Zygma\\Tables\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Zygma\\Tables\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Declarative tables for Livewire 4: the component declares the columns, the view decides how they look.",
+            "homepage": "https://github.com/ZygmaSoftwareSolutions/zygma-tables",
+            "keywords": [
+                "blade",
+                "datatable",
+                "laravel",
+                "livewire",
+                "table"
+            ],
+            "support": {
+                "issues": "https://github.com/ZygmaSoftwareSolutions/zygma-tables/issues",
+                "source": "https://github.com/Zagashi-SS/zygma-tables/tree/v0.2.0"
+            },
+            "time": "2026-12-10T00:05:09+00:00"
+        },
+        {
+            "name": "zygma/ui",
+            "version": "v0.3.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/Zagashi-SS/zygma-ui.git",
+                "reference": "c24ad89f42ad7fe4d30565b8e41c1636b74bb769"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/Zagashi-SS/zygma-ui/zipball/c24ad89f42ad7fe4d30565b8e41c1636b74bb769",
+                "reference": "c24ad89f42ad7fe4d30565b8e41c1636b74bb769",
+                "shasum": ""
+            },
+            "require": {
+                "giggsey/libphonenumber-for-php-lite": "^9.0",
+                "illuminate/support": "^13.0",
+                "league/commonmark": "^2.7",
+                "php": "^8.5"
+            },
+            "require-dev": {
+                "bacon/bacon-qr-code": "^3.0",
+                "laravel/pint": "^1.0",
+                "orchestra/testbench": "^11.0",
+                "phpunit/phpunit": "^12.0"
+            },
+            "suggest": {
+                "bacon/bacon-qr-code": "Para que <x-zygma-card qr=\"...\"> pinte el código QR (^3.0)."
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Zygma\\Ui\\UiServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Zygma\\Ui\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Zygma\\Ui\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Native Blade UI components for the TALL stack, by Zygma. They replace TallStackUI.",
+            "support": {
+                "source": "https://github.com/Zagashi-SS/zygma-ui/tree/v0.3.0",
+                "issues": "https://github.com/Zagashi-SS/zygma-ui/issues"
+            },
+            "time": "2026-12-08T22:36:48+00:00"
         }
     ],
     "packages-dev": [

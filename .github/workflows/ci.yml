@@ -137,6 +137,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # `app.css` importa hojas de `vendor/zygma`: sin Composer no compila.
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          extensions: zip, gd, bcmath
+          coverage: none
+
+      - name: Install Composer packages
+        run: composer install --no-interaction --prefer-dist --no-scripts
+
       - uses: oven-sh/setup-bun@v2
 
       - name: Install dependencies
