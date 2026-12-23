@@ -51,6 +51,7 @@ class ServeMarkdownTwin
             return $response;
         }
 
+        /** @var view-string $twin View::exists() lo acaba de comprobar. */
         return response(View::make($twin)->render(), $response->getStatusCode(), [
             'Content-Type' => 'text/markdown; charset=UTF-8',
         ]);
