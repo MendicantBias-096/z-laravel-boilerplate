@@ -3,6 +3,14 @@
 <div x-data="{ showFilters: false }">
 
     <x-ui.table.toolbar filters :active="$activeFilters">
+        <x-slot:status>
+            <x-ui.table.status :show="$this->canRestore()" :current="$status" :options="[
+                'activos' => __('platform::table.status.current'),
+                'eliminados' => __('platform::table.status.trashed'),
+                'todos' => __('platform::table.status.all'),
+            ]" />
+        </x-slot:status>
+
         <x-ui.table.new-button
             route="access.users.create"
             permission="access.users.create"
@@ -71,7 +79,7 @@
             @endcell
 
             <x-slot:empty>
-                <x-ui.table.empty :search="$search" :filters="$activeFilters" icon="lucide-users" />
+                <x-ui.table.empty :search="$search" :filters="$activeFilters" :status="$status" icon="lucide-users" />
             </x-slot:empty>
         </x-zygma-table>
     </div>

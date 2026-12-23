@@ -3,6 +3,7 @@
 namespace App\Modules\Access\Tests\Feature\Users;
 
 use App\Modules\Platform\Traits\Livewire\HasSoftDeletes;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -15,6 +16,8 @@ use Livewire\Component;
 use Livewire\Livewire;
 use TallStackUi\Traits\Interactions;
 use Tests\TestCase;
+use Zygma\Tables\Column;
+use Zygma\Tables\Concerns\HasTable;
 
 /**
  * `HasSoftDeletes` con una clave que no es un entero.
@@ -139,15 +142,29 @@ class RegistroDePrueba extends Model
 /** El componente mínimo que usa el trait bajo prueba. */
 class TablaDePrueba extends Component
 {
-    use HasSoftDeletes, Interactions;
-
-    protected string $modelClass = RegistroDePrueba::class;
+    use HasSoftDeletes, HasTable, Interactions;
 
     protected string $deletePermission = 'access.users.delete';
 
     protected string $restorePermission = 'access.users.restore';
 
     protected string $modelLabel = 'Registro';
+
+    /** @return Builder<RegistroDePrueba> */
+    protected function baseQuery(): Builder
+    {
+        return RegistroDePrueba::query();
+    }
+
+    protected function columns(): array
+    {
+        return [Column::make('Nombre', 'nombre')];
+    }
+
+    protected function defaultSort(): array
+    {
+        return ['column' => 'nombre', 'direction' => 'asc'];
+    }
 
     public function render(): string
     {

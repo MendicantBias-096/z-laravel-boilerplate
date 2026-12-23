@@ -13,7 +13,8 @@ return [
     'dialog' => [
         'delete' => [
             'title' => '¿Eliminar :model?',
-            'description' => 'Esta acción no se puede deshacer.',
+            'description' => 'Pasa a «Eliminados», y desde ahí se puede restaurar.',
+            'description_without_restore' => 'Deja de verse en la lista. Solo lo recupera alguien con permiso para restaurar.',
             'confirm' => 'Sí, eliminar',
         ],
         'restore' => [
@@ -22,6 +23,13 @@ return [
             'confirm' => 'Sí, restaurar',
         ],
         'cancel' => 'Cancelar',
+    ],
+    // Qué se lista. «Vigentes» y no «Activos»: un usuario desactivado también
+    // lo es, y su insignia diría lo contrario que el selector.
+    'status' => [
+        'current' => 'Vigentes',
+        'trashed' => 'Eliminados',
+        'all' => 'Todos',
     ],
     'showing' => 'Mostrando',
     'results' => 'resultados de',

@@ -2,7 +2,6 @@
 
 namespace App\Modules\Access\Livewire\Users;
 
-use App\Modules\Access\Livewire\Concerns\InteractsWithCurrentUser;
 use App\Modules\Access\Models\User;
 use App\Modules\Access\Notifications\UserDeletedNotification;
 use App\Modules\Platform\Services\NotificationsService;
@@ -10,6 +9,7 @@ use App\Modules\Platform\Traits\Livewire\HasSoftDeletes;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Livewire\Component;
 use TallStackUi\Traits\Interactions;
 use Zygma\Tables\Column;
@@ -18,15 +18,13 @@ use Zygma\Tables\Filter;
 
 class Table extends Component
 {
-    use HasSoftDeletes, HasTable, Interactions, InteractsWithCurrentUser;
-
-    protected string $modelClass = User::class;
+    use HasSoftDeletes, HasTable, Interactions;
 
     protected string $deletePermission = 'access.users.delete';
 
     protected string $restorePermission = 'access.users.restore';
 
-    protected string $modelLabel = 'Usuario';
+    protected string $modelLabel = 'platform::table.users.model';
 
     public string $filterEmail = '';
 
@@ -75,44 +73,32 @@ class Table extends Component
         return 'users-page';
     }
 
-    public function softDelete(string|int $id): void
+    /**
+     * Ni tu propia cuenta ni las protegidas: no se listan y no se tocan.
+     *
+     * @return Builder<User>
+     */
+    protected function baseQuery(): Builder
     {
-        $this->authorize($this->deletePermission);
+        return User::query()
+            ->whereKeyNot(auth()->id())
+            ->where('is_protected', false);
+    }
 
-        $user = User::find($id);
+    protected function afterSoftDelete(Model $model): void
+    {
+        assert($model instanceof User);
 
-        // El `if` sin else escondía dos casos distintos —la fila ya no existe,
-        // o el usuario está protegido— bajo el mismo silencio. Sin cambio ni
-        // aviso, el usuario se va convencido de que borró.
-        if ($user === null) {
-            $this->toast()->error(__('platform::app.error'), __('platform::app.not_found', ['model' => $this->modelLabel]))->send();
-
-            return;
-        }
-
-        if ($user->is_protected) {
-            $this->toast()->error(__('platform::app.error'), __('platform::app.user_protected'))->send();
-
-            return;
-        }
-
-        $userName = $user->name;
-        $user->delete();
-        NotificationsService::fire('user_deleted', new UserDeletedNotification($userName));
-        $this->toast()->success(__('platform::app.success'), __('platform::app.soft_deleted', ['model' => $this->modelLabel]))->send();
+        NotificationsService::fire('user_deleted', new UserDeletedNotification($model->name));
     }
 
     public function render(): Factory|View
     {
-        $query = $this->currentUser()->can($this->restorePermission) ? User::withTrashed() : User::query();
-
-        $query->where('id', '!=', auth()->id())
-            ->where('is_protected', false)
-            ->with(['roles', 'profile.media']);
+        $query = $this->applyTable($this->applyStatus($this->baseQuery()));
 
         return view('access::users._index', [
             'headers' => $this->headers(),
-            'users' => $this->paginateTable($this->applyTable($query)),
+            'users' => $this->paginateTable($query->with(['roles', 'profile.media'])),
         ]);
     }
 }

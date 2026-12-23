@@ -13,7 +13,8 @@ return [
     'dialog' => [
         'delete' => [
             'title' => 'Delete :model?',
-            'description' => 'This action cannot be undone.',
+            'description' => 'It moves to “Deleted”, where it can be restored.',
+            'description_without_restore' => 'It leaves the list. Only someone allowed to restore can bring it back.',
             'confirm' => 'Yes, delete',
         ],
         'restore' => [
@@ -22,6 +23,12 @@ return [
             'confirm' => 'Yes, restore',
         ],
         'cancel' => 'Cancel',
+    ],
+    // What is listed.
+    'status' => [
+        'current' => 'Current',
+        'trashed' => 'Deleted',
+        'all' => 'All',
     ],
     'showing' => 'Showing',
     'results' => 'results of',
