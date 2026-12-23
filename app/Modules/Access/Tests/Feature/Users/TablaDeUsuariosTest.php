@@ -68,4 +68,28 @@ class TablaDeUsuariosTest extends TestCase
             ->call('resetTableView')
             ->assertSee('una@example.com');
     }
+
+    public function test_a_pinned_user_stays_while_the_search_hides_the_rest(): void
+    {
+        $this->actingAs($this->createAdmin());
+        $pinned = User::factory()->create(['username' => 'fijada']);
+        User::factory()->create(['username' => 'buscada']);
+
+        Livewire::test(Table::class)
+            ->assertSeeHtml("togglePinnedRow({$pinned->id})")
+            ->call('togglePinnedRow', $pinned->id)
+            ->set('search', 'buscada')
+            ->assertSee('fijada')
+            ->assertSee('buscada');
+    }
+
+    public function test_a_user_outside_the_table_cannot_be_pinned_into_view(): void
+    {
+        $this->actingAs($this->createAdmin());
+        $protected = User::factory()->create(['username' => 'protegida', 'is_protected' => true]);
+
+        Livewire::test(Table::class)
+            ->call('togglePinnedRow', $protected->id)
+            ->assertDontSee('protegida');
+    }
 }
