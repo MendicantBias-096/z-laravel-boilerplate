@@ -8,10 +8,16 @@ use App\Modules\Access\Database\Seeders\UsersTableSeeder;
 use App\Modules\Access\Models\User;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
+use Illuminate\Pipeline\Pipeline;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Session;
-use Illuminate\Support\Str;
+use Laravel\Fortify\Actions\AttemptToAuthenticate;
+use Laravel\Fortify\Actions\EnsureLoginIsNotThrottled;
+use Laravel\Fortify\Actions\PrepareAuthenticatedSession;
+use Laravel\Fortify\Contracts\LockoutResponse;
+use Laravel\Fortify\Contracts\RedirectsIfTwoFactorAuthenticatable;
+use Laravel\Fortify\Features;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
 
@@ -25,30 +31,47 @@ class Login extends Component
 
     public bool $remember = false;
 
+    /**
+     * Pasa por los pasos de Fortify, los mismos que usa `POST /login`.
+     *
+     * Autenticar aquí con `Auth::attempt()` se saltaba el segundo factor: quien
+     * lo tenía activo entraba solo con su contraseña.
+     *
+     * Falta a propósito `CanonicalizeUsername`: el alta guarda el correo como
+     * se escribe, y buscarlo en minúsculas dejaría fuera en Postgres a quien se
+     * registró con mayúsculas.
+     */
     public function login(): void
     {
         $this->validate();
 
-        $throttleKey = Str::lower($this->email).'|'.request()->ip();
+        // Los pasos leen un formulario de login; la petición de Livewire no lo es.
+        $request = Request::create('/login', 'POST', [
+            'email' => $this->email,
+            'password' => $this->password,
+            'remember' => $this->remember,
+        ], server: ['REMOTE_ADDR' => request()->ip()]);
+        $request->setLaravelSession(session()->driver());
 
-        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
-            $seconds = RateLimiter::availableIn($throttleKey);
-            $this->addError('email', "Too many login attempts. Please try again in {$seconds} seconds.");
+        // Cada paso que corta devuelve su respuesta; `null` es que entró. Los
+        // errores salen como ValidationException y Livewire los pinta en `email`.
+        $response = app(Pipeline::class)
+            ->send($request)
+            ->through(array_filter([
+                EnsureLoginIsNotThrottled::class,
+                Features::enabled(Features::twoFactorAuthentication()) ? RedirectsIfTwoFactorAuthenticatable::class : null,
+                AttemptToAuthenticate::class,
+                PrepareAuthenticatedSession::class,
+            ]))
+            ->then(fn (): null => null);
+
+        if ($response instanceof LockoutResponse) {
+            $response->toResponse($request);
 
             return;
         }
 
-        if (! Auth::attempt(['email' => $this->email, 'password' => $this->password], $this->remember)) {
-            RateLimiter::hit($throttleKey);
-            $this->addError('email', 'These credentials do not match our records.');
-
-            return;
-        }
-
-        RateLimiter::clear($throttleKey);
-        Session::regenerate();
-
-        $this->redirectRoute('dashboard', navigate: true);
+        $this->redirectRoute($response === null ? 'dashboard' : 'two-factor.login', navigate: true);
     }
 
     /**

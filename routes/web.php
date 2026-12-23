@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Modules\Platform\Enums\Language;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Laravel\Fortify\Features;
+use Laravel\Fortify\Http\Controllers\TwoFactorAuthenticatedSessionController;
 
 /**
  * Módulo público
@@ -42,6 +44,13 @@ Route::middleware('guest')->group(function (): void {
     Route::view('/register', 'access::auth.register')->name('register');
     Route::view('/forgot-password', 'access::auth.forgot-password')->name('password.request');
     Route::view('/reset-password/{token}', 'access::auth.reset-password')->name('password.reset');
+
+    // Fortify solo registra esta pantalla con `views => true`, y aquí va en
+    // false. Sin ella, quien tiene segundo factor no puede terminar de entrar.
+    if (Features::enabled(Features::twoFactorAuthentication())) {
+        Route::get('/two-factor-challenge', [TwoFactorAuthenticatedSessionController::class, 'create'])
+            ->name('two-factor.login');
+    }
 });
 
 Route::view('/email/verify', 'access::auth.verify-email')
