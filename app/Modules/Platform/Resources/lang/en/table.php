@@ -57,6 +57,8 @@ return [
         ],
         'filter_email' => 'Email',
         'filter_email_placeholder' => 'Filter by email...',
+        'filter_role_all' => 'All roles',
+        'filter_status_all' => 'Active and inactive',
         'status_active' => 'Active',
         'status_inactive' => 'Deactivated',
         'status_deleted' => 'Deleted',
