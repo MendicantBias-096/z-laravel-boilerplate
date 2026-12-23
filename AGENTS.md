@@ -109,9 +109,8 @@ and cause silent breakage. Do steps 1 to 4 before the first `ddev start`; step
    `config.local.yaml`, or `ddev-router` fails against the other projects.
 3. **`hooks.post-stop`** — rewrites `.env` with Herd values on every
    `ddev stop`. Drop it unless the project actually runs under Herd.
-4. **`.env`** — copy from `.env.example` (not from another project) so keys like
-   `TALLSTACKUI_PREFIX=ts-` are present; without it every `x-ts-*` component
-   throws `Unable to locate a class or view for component`.
+4. **`.env`** — copy from `.env.example`, the only template, not from another
+   project.
 5. **Database engine** — Postgres 16 or MySQL 8.4. Run one block, in order.
    Both end with the schema migrated and with `laravel_testing`, the database
    the suite uses.
@@ -123,6 +122,7 @@ and cause silent breakage. Do steps 1 to 4 before the first `ddev start`; step
    ```bash
    ddev start
    ddev composer install
+   ddev bun install && ddev bun run build
    ddev exec php artisan key:generate
    ddev exec -s db 'PGPASSWORD="$POSTGRES_PASSWORD" psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "CREATE DATABASE laravel_testing"'
    ddev exec php artisan migrate --seed
@@ -137,6 +137,7 @@ and cause silent breakage. Do steps 1 to 4 before the first `ddev start`; step
    rm .ddev/docker-compose.db.yaml
    ddev start
    ddev composer install
+   ddev bun install && ddev bun run build
    ddev exec php artisan key:generate
    ddev mysql -uroot -proot -e "CREATE DATABASE IF NOT EXISTS laravel_testing; GRANT ALL ON laravel_testing.* TO 'db'@'%';"
    ddev exec php artisan migrate --seed

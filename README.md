@@ -329,14 +329,13 @@ name: mi-proyecto       # ← cambia esto
 ### 3. Crear `.env`
 
 ```bash
-cp .env.ddev.example .env
+cp .env.example .env
 ```
 
-Edita `.env` y reemplaza **todas** las apariciones de `<project-name>`:
+Edita `.env` y pon el nombre de tu proyecto en la URL:
 
 ```env
 APP_URL=https://mi-proyecto.ddev.site
-VITE_DEV_SERVER_URL=https://mi-proyecto.ddev.site:5173
 ```
 
 ### 4. Iniciar y configurar
@@ -346,6 +345,7 @@ ddev start
 ddev composer install
 ddev artisan key:generate
 ddev bun install
+ddev bun run build
 ddev artisan migrate --seed
 ddev launch
 ```
@@ -469,7 +469,6 @@ Verifica en `.env`:
 
 ```env
 APP_URL=https://<proyecto>.ddev.site          # ← debe ser https
-VITE_DEV_SERVER_URL=https://<proyecto>.ddev.site:5173
 ```
 
 Luego:

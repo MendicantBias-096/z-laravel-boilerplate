@@ -9,7 +9,6 @@ Thumbs.db
 .env
 .env.*
 !.env.example
-!.env.ddev.example
 /auth.json
 
 # ── IDEs y editores ───────────────────────────────────────────────────────────

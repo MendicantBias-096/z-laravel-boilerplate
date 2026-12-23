@@ -7,6 +7,8 @@ namespace Tests\Feature;
 use App\Modules\Access\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Process;
 use Tests\TestCase;
 
 /**
@@ -52,6 +54,46 @@ class CleanInstallTest extends TestCase
             (string) file_get_contents(base_path('setup.sh')),
             'setup.sh debe enlazar public/storage o la primera foto subida dará 403.'
         );
+    }
+
+    /**
+     * `setup.sh` sale de la plantilla `.env.example` y deja la app compilada.
+     *
+     * Corre el guion de verdad en una carpeta aparte, con un `ddev` que solo
+     * apunta cómo lo llaman. Copiaba otra plantilla, sin las claves que piden las
+     * vistas, y no compilaba los estilos: las dos dejan un error en la primera
+     * pantalla de quien acaba de clonar.
+     */
+    public function test_setup_leaves_an_app_that_opens(): void
+    {
+        $dir = storage_path('framework/testing/setup');
+        File::deleteDirectory($dir);
+        File::makeDirectory($dir.'/bin', recursive: true);
+        File::makeDirectory($dir.'/.ddev');
+
+        foreach (['setup.sh', '.env.example', '.ddev/config.yaml', '.ddev/config.local.yaml.example'] as $file) {
+            File::copy(base_path($file), $dir.'/'.$file);
+        }
+
+        File::put($dir.'/bin/ddev', "#!/bin/sh\necho \"\$*\" >> ddev.log\n");
+        File::chmod($dir.'/bin/ddev', 0755);
+
+        $setup = Process::path($dir)
+            ->env(['PATH' => $dir.'/bin:'.getenv('PATH')])
+            ->input("tienda\nY\n")
+            ->run('bash setup.sh');
+
+        $this->assertTrue($setup->successful(), $setup->output().$setup->errorOutput());
+        $this->assertStringContainsString("APP_URL=https://tienda.ddev.site\n", File::get($dir.'/.env'));
+
+        $steps = ['composer install --no-interaction', 'bun install', 'bun run build'];
+        $this->assertSame(
+            $steps,
+            array_values(array_intersect(explode("\n", File::get($dir.'/ddev.log')), $steps)),
+            'Los estilos importan hojas de vendor/zygma: se compila después de Composer.'
+        );
+
+        File::deleteDirectory($dir);
     }
 
     /**
