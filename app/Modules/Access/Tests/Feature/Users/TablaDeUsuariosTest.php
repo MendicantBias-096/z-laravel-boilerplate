@@ -42,6 +42,8 @@ class TablaDeUsuariosTest extends TestCase
         $inactive = User::factory()->create(['is_active' => false]);
 
         Livewire::test(Table::class)
+            ->assertSeeHtml("entangle('filterRole')")
+            ->assertSeeHtml("entangle('filterActive')")
             ->set('filterRole', 'admin')
             ->assertSee($admin->email)
             ->assertDontSee($member->email)
@@ -79,6 +81,7 @@ class TablaDeUsuariosTest extends TestCase
             ->assertSeeHtml("togglePinnedRow({$pinned->id})")
             ->call('togglePinnedRow', $pinned->id)
             ->set('search', 'buscada')
+            ->assertSeeHtml('<tbody data-banda>')
             ->assertSee('fijada')
             ->assertSee('buscada');
     }
@@ -101,6 +104,7 @@ class TablaDeUsuariosTest extends TestCase
         $other = User::factory()->create();
 
         $csv = Livewire::test(Table::class)
+            ->assertSeeHtml('wire:model.live="selected"')
             ->set('selected', [(string) $member->id])
             ->call('exportSelected')
             ->effects['download']['content'];
