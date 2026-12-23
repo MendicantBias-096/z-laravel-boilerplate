@@ -24,6 +24,45 @@
 @import "../../vendor/zygma/ui/resources/css/zygma-btn.css";
 @import "../../vendor/zygma/ui/resources/css/zygma-dialog.css";
 
+/* ── Un solo scroll en los listados ──
+ * La tabla con `zygma-table-fit` ocupa lo que quede de pantalla, y al abrir un
+ * panel se encoge ella en vez de crecer la página. El paquete lo resuelve con un
+ * alto fijo, que solo acierta con todo cerrado. Vale para la forma de siempre:
+ * layout > componente > `zygma-table-fit`. Se quita cuando lo traiga (LDT-155). */
+#page-content > :has(> * > .zygma-table-fit),
+#page-content > * > :has(> .zygma-table-fit),
+#page-content > * > * > .zygma-table-fit,
+#page-content > * > * > .zygma-table-fit > .zygma-table-caja {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+}
+
+/* `height: 0` y no `flex-basis`: en fichas el paquete devuelve el alto a `auto`,
+ * y ahí se desplaza la página y no la tabla. */
+#page-content > * > * > .zygma-table-fit .zygma-table-scroll {
+    flex: 1 1 auto;
+    height: 0;
+    min-height: 14rem;
+    /* Al llegar a la última fila, la rueda no sigue con la página. */
+    overscroll-behavior: contain;
+}
+
+/* En fichas no hay columna fijada, pero su sombra se queda (LDT-156). */
+@container zygma-table (max-width: 40rem) {
+    [data-movil='cards'] td {
+        box-shadow: none !important;
+    }
+}
+
+/* La barra de depuración añade su alto al final de la página y le saca scroll a
+ * una que cabía. Desde `lg` sobra: mide menos que el pie, que ya tiene su hueco. */
+@media (width >= 64rem) {
+    body {
+        padding-bottom: 0 !important;
+    }
+}
+
 @plugin '@tailwindcss/forms' {
     strategy: "class";
 }

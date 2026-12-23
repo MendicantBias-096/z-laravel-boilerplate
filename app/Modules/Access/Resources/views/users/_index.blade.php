@@ -11,6 +11,16 @@
             ]" />
         </x-slot:status>
 
+        <x-slot:columns>
+            <x-ui.table.columns :headers="$headers" />
+        </x-slot:columns>
+
+        <x-slot:sort>
+            <x-ui.table.sort-active :headers="$headers" :show="$this->sortIsCustomized()" />
+        </x-slot:sort>
+
+        <x-ui.table.reset-view :show="$this->tableViewIsCustomized()" />
+
         <x-ui.table.new-button
             route="access.users.create"
             permission="access.users.create"
@@ -32,24 +42,26 @@
         @endforeach
     </x-ui.table.filters>
 
-    <div wire:loading.class="opacity-60" class="transition-opacity duration-150">
-        <x-zygma-table :headers="$headers" :rows="$users" :sort="$sort" striped>
-            @cell('photo', $row)
-                <div class="flex justify-center">
+    {{-- Solo se atenúa con lo que cambia las filas, y solo se desplaza el cuerpo
+         de la tabla: el paginador queda siempre a la vista. --}}
+    <div
+        wire:loading.class="opacity-60"
+        wire:target="{{ $this->tableLoadingTarget('status') }}"
+        class="zygma-table-fit transition-opacity duration-150"
+    >
+        <x-zygma-table :headers="$headers" :rows="$users" :sort="$sort" mobile="cards" striped>
+            @cell('username', $row)
+                <div class="flex min-w-0 items-center gap-3">
                     @if ($row->profile?->photo_url)
-                        <img
-                            src="{{ $row->profile->photo_url }}"
-                            alt="{{ $row->username }}"
-                            class="h-8 w-8 flex-shrink-0 rounded-full object-cover"
-                        >
+                        <img src="{{ $row->profile->photo_url }}" alt="" class="size-8 shrink-0 rounded-full object-cover">
                     @else
-                        <div
-                            class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
+                        <span
+                            aria-hidden="true"
+                            class="flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
                             style="background: linear-gradient(135deg, #f53003 0%, #c0392b 100%);"
-                        >
-                            {{ mb_strtoupper(mb_substr($row->username, 0, 1)) }}
-                        </div>
+                        >{{ mb_strtoupper(mb_substr($row->username, 0, 1)) }}</span>
                     @endif
+                    <span class="truncate">{{ $row->username }}</span>
                 </div>
             @endcell
 

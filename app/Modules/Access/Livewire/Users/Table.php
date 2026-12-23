@@ -37,23 +37,26 @@ class Table extends Component
     protected function columns(): array
     {
         return [
-            Column::make('', 'photo')->cell(),
-            Column::make(__('platform::table.users.headers.username'), 'username')->sortable()->searchable(),
+            // Todas declaran ancho: sin él, el motor no sabe dónde acaba una
+            // columna y no deja fijarla ni estirarla.
+            Column::make(__('platform::table.users.headers.username'), 'username')->sortable()->searchable()
+                ->cell()->width('11rem')->pinned(),
             // El nombre vive en el perfil, otra tabla: por eso la búsqueda se
             // escribe aquí y la columna no se puede ordenar.
-            Column::make(__('platform::table.users.headers.name'), 'name')->searchable(
+            Column::make(__('platform::table.users.headers.name'), 'name')->width('9.5rem')->searchable(
                 fn (Builder $query, string $term) => $query->orWhereHas('profile', fn (Builder $profile) => $profile
                     ->whereLike('first_name', "%{$term}%")
                     ->orWhereLike('last_name', "%{$term}%")
                 ),
             ),
-            Column::make(__('platform::table.users.headers.email'), 'email')->sortable()->searchable(),
-            Column::make(__('platform::table.users.headers.role'), 'role')->cell(),
+            Column::make(__('platform::table.users.headers.email'), 'email')->sortable()->searchable()->width('14.5rem'),
+            Column::make(__('platform::table.users.headers.role'), 'role')->cell()->width('8rem'),
             // `permissions_count` y no `permissions`: con ese nombre el conteo
             // taparía la relación que lee Spatie.
-            Column::make(__('platform::table.users.headers.permissions'), 'permissions_count')->counts('permissions')->cell(),
-            Column::make(__('platform::table.users.headers.status'), 'status')->cell(),
-            Column::action(__('platform::table.users.headers.actions')),
+            Column::make(__('platform::table.users.headers.permissions'), 'permissions_count')->counts('permissions')
+                ->cell()->width('7.5rem'),
+            Column::make(__('platform::table.users.headers.status'), 'status')->cell()->width('7.75rem'),
+            Column::action(__('platform::table.users.headers.actions'))->width('6.25rem'),
         ];
     }
 
