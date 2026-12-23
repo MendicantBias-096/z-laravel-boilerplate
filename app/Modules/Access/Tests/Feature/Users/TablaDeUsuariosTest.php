@@ -51,4 +51,21 @@ class TablaDeUsuariosTest extends TestCase
             ->assertSee($inactive->email)
             ->assertDontSee($admin->email);
     }
+
+    /** Fijar y estirar solo se ofrecen en columnas con ancho declarado. */
+    public function test_every_column_can_be_arranged_and_the_view_put_back(): void
+    {
+        $this->actingAs($this->createAdmin());
+        User::factory()->create(['email' => 'una@example.com']);
+
+        Livewire::test(Table::class)
+            ->assertViewHas('headers', fn (array $headers): bool => collect($headers)->every(fn (array $header): bool => filled($header['width'])))
+            ->assertSee('una@example.com')
+            ->assertDontSeeHtml('wire:click="resetTableView"')
+            ->call('toggleColumn', 'email')
+            ->assertDontSee('una@example.com')
+            ->assertSeeHtml('wire:click="resetTableView"')
+            ->call('resetTableView')
+            ->assertSee('una@example.com');
+    }
 }
