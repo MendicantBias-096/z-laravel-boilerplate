@@ -5,12 +5,16 @@ namespace App\Modules\Access\Livewire\Users;
 use App\Modules\Access\Models\Role;
 use App\Modules\Access\Models\User;
 use App\Modules\Access\Notifications\UserDeletedNotification;
+use App\Modules\Access\Notifications\UsersChangedNotification;
+use App\Modules\Access\Rules\GrantableRole;
 use App\Modules\Platform\Services\NotificationsService;
 use App\Modules\Platform\Traits\Livewire\HasSoftDeletes;
+use Closure;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use TallStackUi\Traits\Interactions;
@@ -30,6 +34,9 @@ class Table extends Component
     protected string $restorePermission = 'access.users.restore';
 
     protected string $modelLabel = 'platform::table.users.model';
+
+    /** El argumento de «cambiar rol»: llega del navegador y se valida al usarlo. */
+    public string $bulkRole = '';
 
     public string $filterEmail = '';
 
@@ -53,13 +60,13 @@ class Table extends Component
                     ->orWhereLike('last_name', "%{$term}%")
                 ),
             ),
-            Column::make(__('platform::table.users.headers.email'), 'email')->sortable()->searchable()->width('14.5rem'),
+            Column::make(__('platform::table.users.headers.email'), 'email')->sortable()->searchable()->width('15rem'),
             Column::make(__('platform::table.users.headers.role'), 'role')->cell()->width('8rem')
-                ->exportUsing(fn (User $user): string => $user->roles->first()->display_name ?? ''),
+                ->exportUsing(fn (User $user): string => $this->roleLabel($user->roles->first())),
             // `permissions_count` y no `permissions`: con ese nombre el conteo
             // taparía la relación que lee Spatie.
             Column::make(__('platform::table.users.headers.permissions'), 'permissions_count')->counts('permissions')
-                ->cell()->width('7.5rem'),
+                ->cell()->width('8.25rem'),
             Column::make(__('platform::table.users.headers.status'), 'status')->cell()->width('7.75rem')
                 ->exportUsing(fn (User $user): string => $this->statusLabel($user)),
             Column::action(__('platform::table.users.headers.actions'))->width('6.25rem'),
@@ -89,7 +96,14 @@ class Table extends Component
     /** @return array<string, string> nombre => rótulo */
     protected function roleOptions(): array
     {
-        return Role::query()->orderBy('display_name')->pluck('display_name', 'name')->all();
+        return Role::query()->orderBy('display_name')->get()
+            ->mapWithKeys(fn (Role $role): array => [$role->name => $this->roleLabel($role)])->all();
+    }
+
+    /** El rótulo es opcional: un rol creado por comando o por un seeder no lo trae. */
+    public function roleLabel(?Model $role): string
+    {
+        return $role?->getAttribute('display_name') ?? $role?->getAttribute('name') ?? '';
     }
 
     /** @return array{column: string, direction: string} */
@@ -148,6 +162,126 @@ class Table extends Component
         return $this->exportCsv($this->selectedQuery($this->listedQuery()), __('platform::table.users.entity'));
     }
 
+    public function activateSelected(): void
+    {
+        $this->setActiveSelected(true);
+    }
+
+    public function deactivateSelected(): void
+    {
+        $this->setActiveSelected(false);
+    }
+
+    private function setActiveSelected(bool $active): void
+    {
+        $this->authorize('access.users.update');
+
+        $this->applyToSelected(
+            fn (User $user): bool => $user->update(['is_active' => $active]),
+            $active ? 'activated' : 'deactivated',
+            'user_updated',
+        );
+    }
+
+    /**
+     * Quedan con los permisos del rol y nada más, igual que al cambiarlo en la
+     * ficha: guardar un usuario le copia los de su rol. Dejar los de antes sería
+     * cambiarle el nombre al rol y no lo que puede hacer.
+     */
+    public function changeRoleSelected(): void
+    {
+        $this->authorize('access.users.update');
+
+        $this->validate(
+            ['bulkRole' => ['required', 'string', 'exists:roles,name', new GrantableRole(auth()->user())]],
+            attributes: ['bulkRole' => __('platform::table.users.headers.role')],
+        );
+
+        $role = Role::findByName($this->bulkRole);
+
+        $this->applyToSelected(
+            fn (User $user): User => $user->syncRoles([$role])->syncPermissions($role->permissions),
+            'role_changed',
+            'user_updated',
+        );
+
+        $this->bulkRole = '';
+    }
+
+    public function confirmDeleteSelected(): void
+    {
+        $this->authorize($this->deletePermission);
+
+        $this->dialog()
+            ->question(
+                trans_choice('platform::table.users.bulk.delete_title', $this->currentSelectedCount()),
+                $this->deleteWarning(),
+            )
+            ->confirm(__('platform::table.dialog.delete.confirm'), 'deleteSelected')
+            ->cancel(__('platform::table.dialog.cancel'))
+            ->send();
+    }
+
+    /** En «Todos» también se puede marcar a un eliminado, y ese no cambia. */
+    private function currentSelectedCount(): int
+    {
+        return $this->hasSelection()
+            ? $this->selectedQuery($this->listedQuery())->whereNull('users.deleted_at')->count()
+            : 0;
+    }
+
+    public function deleteSelected(): void
+    {
+        $this->authorize($this->deletePermission);
+
+        $this->applyToSelected(fn (User $user): ?bool => $user->delete(), 'deleted', 'user_deleted');
+    }
+
+    public function restoreSelected(): void
+    {
+        $this->authorize($this->restorePermission);
+
+        $this->applyToSelected(fn (User $user): bool => $user->restore(), 'restored', trashed: true);
+    }
+
+    /**
+     * De uno en uno y no con un `update` sobre la consulta: así cada cambio
+     * deja su rastro en `audits` y respeta lo que impida el modelo.
+     *
+     * ponytail: corre dentro de la petición. Con miles de usuarios, a una cola.
+     *
+     * @param  Closure(User): mixed  $change
+     * @param  string  $done  Clave de `platform::table.users.bulk`.
+     * @param  'user_updated'|'user_deleted'|null  $event
+     */
+    private function applyToSelected(Closure $change, string $done, ?string $event = null, bool $trashed = false): void
+    {
+        $users = $this->selectedModels($this->listedQuery())
+            ->filter(fn (Model $user): bool => $user instanceof User && $user->trashed() === $trashed);
+
+        DB::transaction(fn () => $users->each(function (User $user) use ($change): void {
+            $change($user);
+        }));
+
+        $this->clearSelection();
+        $this->resetPage($this->pageName());
+        $this->dispatch('bulk-done');
+
+        if ($users->isEmpty()) {
+            $this->toast()->warning(__('platform::app.error'), __('platform::table.users.bulk.nothing'))->send();
+
+            return;
+        }
+
+        if ($event !== null) {
+            NotificationsService::fire($event, new UsersChangedNotification($event, $users->count()));
+        }
+
+        $this->toast()
+            ->success(__('platform::app.success'), trans_choice("platform::table.users.bulk.{$done}", $users->count()))
+            ->send();
+    }
+
     /** La insignia en pantalla y la palabra en el archivo dicen lo mismo. */
     public function statusLabel(User $user): string
     {
@@ -167,6 +301,8 @@ class Table extends Component
             'headers' => $this->headers(),
             'users' => $users,
             'selectedCount' => $this->selectedCount($query),
+            'currentSelectedCount' => $this->currentSelectedCount(),
+            'roles' => $this->roleOptions(),
             // Sin búsqueda ni filtros: la fila fijada se queda aunque no los cumpla.
             'pinnedRow' => $this->resolvePinnedRow($this->applyStatus($this->baseQuery())),
         ]);

@@ -18,6 +18,31 @@
                         {{ __('platform::table.bulk.export_csv') }}
                     </x-ui.table.menu-item>
                 </x-slot:export>
+
+                @can('access.users.update')
+                    <x-ui.table.menu-item icon="lucide-circle-check" wire:click="activateSelected">
+                        {{ __('platform::table.users.bulk.activate') }}
+                    </x-ui.table.menu-item>
+                    <x-ui.table.menu-item icon="lucide-circle-slash" wire:click="deactivateSelected">
+                        {{ __('platform::table.users.bulk.deactivate') }}
+                    </x-ui.table.menu-item>
+                    {{-- Pide un valor: abre su panel en vez de ejecutar. --}}
+                    <x-ui.table.menu-item icon="lucide-shield" x-on:click="$dispatch('bulk-open', { panel: 'role' })">
+                        {{ __('platform::table.users.bulk.change_role') }}…
+                    </x-ui.table.menu-item>
+                @endcan
+
+                @if ($this->canRestore() && $status !== 'activos')
+                    <x-ui.table.menu-item icon="lucide-rotate-ccw" wire:click="restoreSelected">
+                        {{ __('platform::table.users.bulk.restore') }}
+                    </x-ui.table.menu-item>
+                @endif
+
+                @can('access.users.delete')
+                    <x-ui.table.menu-item icon="lucide-trash-2" danger wire:click="confirmDeleteSelected">
+                        {{ __('platform::table.users.bulk.delete') }}
+                    </x-ui.table.menu-item>
+                @endcan
             </x-ui.table.selection>
         </x-slot:bulk>
 
@@ -51,6 +76,26 @@
             <x-ui.table.filter :filter="$filter" />
         @endforeach
     </x-ui.table.filters>
+
+    @can('access.users.update')
+        <x-ui.table.bulk-form
+            name="role"
+            icon="lucide-shield"
+            action="changeRoleSelected"
+            :title="__('platform::table.users.bulk.change_role')"
+            :submit="__('platform::table.users.bulk.change_role')"
+            :scope="trans_choice('platform::table.users.bulk.change_role_scope', $currentSelectedCount)"
+        >
+            <x-zygma-select
+                class="w-64"
+                size="sm"
+                :label="__('platform::table.users.headers.role')"
+                :placeholder="__('platform::table.users.bulk.change_role_placeholder')"
+                :options="collect($roles)->map(fn (string $label, string $name): array => ['value' => $name, 'label' => $label])->values()->all()"
+                wire:model="bulkRole"
+            />
+        </x-ui.table.bulk-form>
+    @endcan
 
     {{-- Solo se atenúa con lo que cambia las filas, y solo se desplaza el cuerpo
          de la tabla: el paginador queda siempre a la vista. --}}
@@ -86,8 +131,7 @@
             @endcell
 
             @cell('role', $row)
-                @php $role = $row->roles->first(); @endphp
-                {{ $role?->display_name ?? $role?->name ?? '—' }}
+                {{ $this->roleLabel($row->roles->first()) ?: '—' }}
             @endcell
 
             @cell('permissions_count', $row)

@@ -66,6 +66,22 @@ return [
         'status_active' => 'Active',
         'status_inactive' => 'Deactivated',
         'status_deleted' => 'Deleted',
+        'bulk' => [
+            'activate' => 'Activate',
+            'deactivate' => 'Deactivate',
+            'change_role' => 'Change role',
+            'change_role_scope' => 'You are about to change the role of :count user. Any extra permissions are removed.|You are about to change the role of :count users. Any extra permissions are removed.',
+            'change_role_placeholder' => 'Choose a role',
+            'restore' => 'Restore',
+            'delete' => 'Delete',
+            'delete_title' => 'Delete :count user?|Delete :count users?',
+            'activated' => ':count user activated.|:count users activated.',
+            'deactivated' => ':count user deactivated.|:count users deactivated.',
+            'role_changed' => 'Role changed for :count user.|Role changed for :count users.',
+            'deleted' => ':count user deleted.|:count users deleted.',
+            'restored' => ':count user restored.|:count users restored.',
+            'nothing' => 'None of the selected users allows that action.',
+        ],
     ],
 
     // Roles
