@@ -117,6 +117,24 @@ class TablaDeUsuariosTest extends TestCase
         $this->assertStringNotContainsString($other->email, $csv);
     }
 
+    /** El nombre lo escribe quien se registra, y Excel ejecuta lo que empieza por `=`. */
+    public function test_a_name_does_not_become_a_formula_in_the_file(): void
+    {
+        $this->actingAs($this->createAdmin());
+        $user = User::factory()->create(['username' => '+suma', 'email' => '-resta@example.com']);
+        $user->profile()->updateOrCreate([], ['first_name' => '=HYPERLINK("https://example.com")', 'last_name' => 'Pérez']);
+
+        $csv = Livewire::test(Table::class)
+            ->set('selected', [(string) $user->id])
+            ->call('exportSelected')
+            ->effects['download']['content'];
+
+        $lines = array_filter(explode("\n", (string) base64_decode((string) $csv, true)));
+        $cells = str_getcsv((string) end($lines), escape: '');
+
+        $this->assertSame(["'+suma", "'=HYPERLINK(\"https://example.com\") Pérez", "'-resta@example.com"], array_slice($cells, 0, 3));
+    }
+
     /** La selección llega del navegador: lo que la tabla no lista no sale. */
     public function test_a_protected_account_cannot_be_exported_from_the_payload(): void
     {

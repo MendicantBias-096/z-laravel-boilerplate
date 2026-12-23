@@ -51,7 +51,8 @@ class Table extends Component
             // Todas declaran ancho: sin él, el motor no sabe dónde acaba una
             // columna y no deja fijarla ni estirarla.
             Column::make(__('platform::table.users.headers.username'), 'username')->sortable()->searchable()
-                ->cell()->width('11rem')->pinned(),
+                ->cell()->width('11rem')->pinned()
+                ->exportUsing(fn (User $user): string => $this->plainText($user->username)),
             // El nombre vive en el perfil, otra tabla: por eso la búsqueda se
             // escribe aquí y la columna no se puede ordenar.
             Column::make(__('platform::table.users.headers.name'), 'name')->width('9.5rem')->searchable(
@@ -59,10 +60,11 @@ class Table extends Component
                     ->whereLike('first_name', "%{$term}%")
                     ->orWhereLike('last_name', "%{$term}%")
                 ),
-            ),
-            Column::make(__('platform::table.users.headers.email'), 'email')->sortable()->searchable()->width('15rem'),
+            )->exportUsing(fn (User $user): string => $this->plainText($user->name)),
+            Column::make(__('platform::table.users.headers.email'), 'email')->sortable()->searchable()->width('15rem')
+                ->exportUsing(fn (User $user): string => $this->plainText($user->email)),
             Column::make(__('platform::table.users.headers.role'), 'role')->cell()->width('8rem')
-                ->exportUsing(fn (User $user): string => $this->roleLabel($user->roles->first())),
+                ->exportUsing(fn (User $user): string => $this->plainText($this->roleLabel($user->roles->first()))),
             // `permissions_count` y no `permissions`: con ese nombre el conteo
             // taparía la relación que lee Spatie.
             Column::make(__('platform::table.users.headers.permissions'), 'permissions_count')->counts('permissions')
@@ -160,6 +162,17 @@ class Table extends Component
         $this->authorize('access.users.view');
 
         return $this->exportCsv($this->selectedQuery($this->listedQuery()), __('platform::table.users.entity'));
+    }
+
+    /**
+     * Excel ejecuta como fórmula lo que empieza así, y el nombre lo escribe
+     * cualquiera que se registre.
+     *
+     * ponytail: se quita cuando lo haga `zygma/tables` para todas (LDT-153).
+     */
+    private function plainText(string $value): string
+    {
+        return preg_match('/^\s*[=+\-@]/', $value) === 1 ? "'{$value}" : $value;
     }
 
     public function activateSelected(): void
