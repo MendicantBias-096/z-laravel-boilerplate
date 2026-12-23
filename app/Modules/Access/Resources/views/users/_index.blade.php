@@ -25,6 +25,11 @@
             wire:model.live.debounce.400ms="filterEmail"
             :placeholder="__('platform::table.users.filter_email_placeholder')"
         />
+
+        {{-- Los que declaran su control en `filters()` se pintan solos. --}}
+        @foreach ($this->tableFilters() as $filter)
+            <x-ui.table.filter :filter="$filter" />
+        @endforeach
     </x-ui.table.filters>
 
     <div wire:loading.class="opacity-60" class="transition-opacity duration-150">

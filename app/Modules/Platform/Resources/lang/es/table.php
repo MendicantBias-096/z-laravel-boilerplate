@@ -58,6 +58,8 @@ return [
         ],
         'filter_email' => 'Correo',
         'filter_email_placeholder' => 'Filtrar por correo...',
+        'filter_role_all' => 'Todos los roles',
+        'filter_status_all' => 'Activos y desactivados',
         'status_active' => 'Activo',
         'status_inactive' => 'Desactivado',
         'status_deleted' => 'Eliminado',

@@ -33,4 +33,22 @@ class TablaDeUsuariosTest extends TestCase
             ->assertSee('una@example.com')
             ->assertDontSee('sofia@example.com');
     }
+
+    public function test_the_filters_narrow_by_role_and_by_status(): void
+    {
+        $this->actingAs($this->createAdmin());
+        $member = $this->createUser();
+        $admin = $this->createAdmin();
+        $inactive = User::factory()->create(['is_active' => false]);
+
+        Livewire::test(Table::class)
+            ->set('filterRole', 'admin')
+            ->assertSee($admin->email)
+            ->assertDontSee($member->email)
+            ->assertDontSee($inactive->email)
+            ->set('filterRole', '')
+            ->set('filterActive', 'inactivo')
+            ->assertSee($inactive->email)
+            ->assertDontSee($admin->email);
+    }
 }

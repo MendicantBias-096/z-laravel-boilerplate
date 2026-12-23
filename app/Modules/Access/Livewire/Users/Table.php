@@ -2,6 +2,7 @@
 
 namespace App\Modules\Access\Livewire\Users;
 
+use App\Modules\Access\Models\Role;
 use App\Modules\Access\Models\User;
 use App\Modules\Access\Notifications\UserDeletedNotification;
 use App\Modules\Platform\Services\NotificationsService;
@@ -27,6 +28,10 @@ class Table extends Component
     protected string $modelLabel = 'platform::table.users.model';
 
     public string $filterEmail = '';
+
+    public string $filterRole = '';
+
+    public string $filterActive = '';
 
     /** @return list<Column> */
     protected function columns(): array
@@ -58,7 +63,24 @@ class Table extends Component
         return [
             Filter::make(__('platform::table.users.filter_email'), 'email')
                 ->using(fn (Builder $query, string $email) => $query->whereLike('email', "%{$email}%")),
+            Filter::make(__('platform::table.users.headers.role'), 'role')
+                ->select($this->roleOptions(...), __('platform::table.users.filter_role_all'))
+                ->using(fn (Builder $query, string $role) => $query->whereRelation('roles', 'name', $role)),
+            // Palabras y no `1`/`0`: un número vuelve del navegador como número
+            // y la propiedad es `string`.
+            Filter::make(__('platform::table.users.headers.status'), 'active')
+                ->select([
+                    'activo' => __('platform::table.users.status_active'),
+                    'inactivo' => __('platform::table.users.status_inactive'),
+                ], __('platform::table.users.filter_status_all'))
+                ->using(fn (Builder $query, string $value) => $query->where('is_active', $value === 'activo')),
         ];
+    }
+
+    /** @return array<string, string> nombre => rótulo */
+    protected function roleOptions(): array
+    {
+        return Role::query()->orderBy('display_name')->pluck('display_name', 'name')->all();
     }
 
     /** @return array{column: string, direction: string} */
