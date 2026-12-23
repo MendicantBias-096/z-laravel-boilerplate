@@ -90,6 +90,7 @@ class TablasDeZygmaTest extends TestCase
         $trashed->delete();
 
         Livewire::test(UsersTable::class)
+            ->set('status', 'todos')
             ->assertSeeHtml(route('access.users.edit', $active))
             ->assertSeeHtml("confirmDelete({$active->id})")
             ->assertSeeHtml("confirmRestore({$trashed->id})")

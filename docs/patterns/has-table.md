@@ -113,7 +113,12 @@ El resto de la API (edición en celda, selección, exportar, totales) está en
 - **Los colores salen de `resources/css/theme/_tokens.css`.** Si una versión
   nueva pide un token que falta en el tema, o que en oscuro pintaría el color
   del claro, `TemaDePaquetesTest` falla y dice cuál.
-- Convive con `HasSoftDeletes`, que aporta las acciones de eliminar y restaurar.
+- **Con `HasSoftDeletes`, lo que la tabla lista y lo que sus acciones alcanzan
+  salen del mismo sitio: `baseQuery()`.** `render()` pagina
+  `applyTable(applyStatus($this->baseQuery()))`, y eliminar o restaurar buscan el
+  registro ahí dentro. Una acción propia hace lo mismo con `findInScope($id)`: un
+  `Modelo::find($id)` alcanza filas que la tabla no enseña, porque el id llega
+  del navegador. Lo propio de la tabla al eliminar va en `afterSoftDelete()`.
 
 ## Mejorar cuando
 
