@@ -8,9 +8,10 @@ use Diglactic\Breadcrumbs\Generator as BreadcrumbTrail;
 use Spatie\Permission\Models\Role;
 
 // El nodo raíz no tiene URL: es solo la etiqueta del grupo en la navegación,
-// y lleva el nombre que ve un humano, no el del módulo.
+// y lleva el nombre que ve un humano, no el del módulo. Su icono es el que
+// pinta la barra superior, el mismo de `config/menu.php`.
 Breadcrumbs::for('access', function (BreadcrumbTrail $trail): void {
-    $trail->push(__('platform::menu.access'));
+    $trail->push(__('platform::menu.access'), null, ['icon' => 'lucide-users']);
 });
 
 Breadcrumbs::for('access.roles.index', function (BreadcrumbTrail $trail): void {

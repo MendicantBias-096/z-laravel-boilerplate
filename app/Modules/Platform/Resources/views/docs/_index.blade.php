@@ -2,7 +2,7 @@
 
     {{-- Índice de documentos --}}
     <aside class="hidden lg:block">
-        <div class="sticky top-32 max-h-[calc(100vh-11rem)] overflow-y-auto pb-8">
+        <div class="sticky top-16 max-h-[calc(100vh-7rem)] overflow-y-auto pb-8">
             @foreach ($this->grouped as $group => $documents)
                 <p @class([
                     'px-3 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-content-subtle',
@@ -70,7 +70,7 @@
                         entries.forEach((entry) => {
                             if (entry.isIntersecting) this.active = entry.target.id;
                         });
-                    }, { rootMargin: '-144px 0px -70% 0px' });
+                    }, { rootMargin: '-80px 0px -70% 0px' });
 
                     headings.forEach((heading) => observer.observe(heading));
 
@@ -85,7 +85,7 @@
                 },
             }"
         >
-            <div class="sticky top-32 max-h-[calc(100vh-11rem)] overflow-y-auto pb-8">
+            <div class="sticky top-16 max-h-[calc(100vh-7rem)] overflow-y-auto pb-8">
                 <p class="text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-content-subtle">
                     {{ __('platform::docs.on_this_page') }}
                 </p>

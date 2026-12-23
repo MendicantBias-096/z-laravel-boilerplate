@@ -1,19 +1,31 @@
 @php
     $user  ??= auth()->user()->load('profile');
     $role = $user->getRoleNames()->first() ?? null;
+
+    // Subir un nivel es ir al tramo anterior del rastro, no al historial: el
+    // historial vuelve a donde estabas, y en una entrada por enlace directo
+    // saca de la app. La raíz de un módulo no lleva URL, y ahí no hay botón.
+    $trail = Breadcrumbs::exists() ? Breadcrumbs::generate() : collect();
+    $parentUrl = $trail->count() > 1 ? ($trail[$trail->count() - 2]->url ?? null) : null;
 @endphp
 
 <header
     id="page-header"
-    class="fixed start-0 end-0 top-0 z-30 flex h-16 flex-none items-center border-b border-line bg-panel transition-all duration-300 ease-out"
+    {{-- El alto lo fija cada tamaño de pantalla y no el contenido: es el mismo
+         hueco que reserva `<main>` en el layout. --}}
+    class="fixed start-0 end-0 top-0 z-30 h-[7.5rem] flex-none border-b border-line bg-panel transition-all duration-300 ease-out sm:h-16"
 >
-    <div class="flex w-full items-center justify-between px-4 lg:px-8">
+    {{-- Por debajo de `sm` la fila envuelve y el rastro cae a su propia línea.
+         A la izquierda, 16px en todos los tamaños: el botón que pliega el menú
+         va pegado al menú, no alineado con el contenido. --}}
+    <div class="flex w-full flex-wrap items-center gap-x-3 px-4 sm:flex-nowrap lg:pe-8">
 
-        {{-- Toggle sidebar --}}
-        <div class="flex items-center gap-2">
+        {{-- Menú --}}
+        <div class="flex h-16 shrink-0 items-center gap-3 sm:h-[calc(4rem-1px)]">
             <button
                 type="button"
                 @click="$store.sidebar.mobileOpen = true"
+                aria-label="{{ __('platform::menu.open') }}"
                 class="inline-flex cursor-pointer items-center justify-center rounded-md border border-line bg-panel p-2 text-content-subtle hover:bg-panel-alt hover:text-content focus:outline-none lg:hidden"
             >
                 @svg('lucide-menu', 'size-5')
@@ -22,24 +34,50 @@
             <button
                 type="button"
                 @click="$store.sidebar.desktopOpen = !$store.sidebar.desktopOpen"
+                aria-label="{{ __('platform::menu.toggle') }}"
+                :aria-expanded="$store.sidebar.desktopOpen"
+                aria-controls="page-sidebar"
                 class="hidden cursor-pointer items-center justify-center rounded-md border border-line bg-panel p-2 text-content-subtle hover:bg-panel-alt hover:text-content focus:outline-none lg:inline-flex"
             >
                 @svg('lucide-menu', 'size-5')
             </button>
+
+            {{-- La marca, mientras el menú que la lleva está escondido. Sin el
+                 nombre: el sitio es del rastro. --}}
+            <a href="{{ route('dashboard') }}" wire:navigate aria-label="{{ config('app.name') }}" class="inline-flex lg:hidden">
+                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
+                      style="background: linear-gradient(135deg, #f53003 0%, #c0392b 100%);
+                             box-shadow: 0 0 10px rgba(245,48,3,0.4);">
+                    @svg('lucide-zap', 'size-4 text-white')
+                </span>
+            </a>
         </div>
 
-        {{-- Marca (solo móvil) --}}
-        <a href="{{ route('dashboard') }}" wire:navigate class="inline-flex items-center gap-2 font-semibold text-content lg:hidden">
-            <div class="flex h-7 w-7 items-center justify-center rounded-lg shrink-0"
-                 style="background: linear-gradient(135deg, #f53003 0%, #c0392b 100%);
-                        box-shadow: 0 0 10px rgba(245,48,3,0.4);">
-                @svg('lucide-zap', 'size-4 text-white')
-            </div>
-            <span class="text-sm">{{ config('app.name') }}</span>
-        </a>
+        {{-- Dónde estás. La línea se pinta aunque la ruta no tenga rastro, para
+             que la barra mida siempre lo mismo.
+
+             `wire:ignore`: la barra se repinta sola al guardar el perfil, en una
+             petición que ya no sabe qué ruta se está viendo, y sin esto se
+             llevaba el rastro por delante. --}}
+        <div wire:ignore class="order-last -mx-4 flex h-[calc(3.5rem-1px)] w-[calc(100%+2rem)] min-w-0 items-center gap-3 border-t border-line px-4 sm:order-none sm:mx-0 sm:h-auto sm:w-auto sm:border-t-0 sm:px-0">
+            @if ($parentUrl)
+                <a
+                    href="{{ $parentUrl }}"
+                    wire:navigate
+                    aria-label="{{ __('platform::menu.up') }}"
+                    class="inline-flex size-9 shrink-0 items-center justify-center rounded-md border border-line bg-panel text-content-subtle transition-colors hover:bg-panel-alt hover:text-content lg:hidden"
+                >
+                    @svg('lucide-arrow-left', 'size-5')
+                </a>
+            @endif
+
+            @if ($trail->isNotEmpty())
+                {{ Breadcrumbs::render() }}
+            @endif
+        </div>
 
         {{-- Derecha: notificaciones + usuario --}}
-        <div class="flex items-center gap-2">
+        <div class="ms-auto flex h-16 shrink-0 items-center gap-2 sm:h-[calc(4rem-1px)]">
 
         @livewire('platform::notifications.notifications-bell')
 

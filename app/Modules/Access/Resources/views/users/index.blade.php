@@ -1,4 +1,3 @@
-<x-layouts.app icon="lucide-users" parent="Accesos" title="Usuarios">
-    {{ Breadcrumbs::render('access.users.index') }}
+<x-layouts.app title="Usuarios">
     @livewire('access::users.table')
 </x-layouts.app>

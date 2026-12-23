@@ -287,6 +287,13 @@ Component    →  Resources/views/users/_index.blade.php         actual HTML, no
 Livewire     →  Livewire/Users/Table.php                       returns view('access::users._index')
 ```
 
+The top bar says where you are, and it reads it from the trail: **every screen
+declares its own in `Routes/breadcrumbs.php`**, and the root of the trail
+carries the icon (`['icon' => 'lucide-users']`, the same as in
+`config/menu.php`). The wrapper passes only `title`, for the browser tab, and
+never renders the trail itself. `BarraSuperiorTest` walks the routes and names
+the screen that forgot it.
+
 ## Naming Conventions
 
 | Element | Convention | Example |

@@ -1,7 +1,5 @@
 @props([
-    'icon' => null,
     'title' => null,
-    'parent' => null,
     // Pantalla de altura fija: la página no se desplaza y el scroll vive
     // dentro del contenido. Es lo que necesitan los formularios con chasis
     // —form-shell—, donde el pie con «Guardar» tiene que estar siempre a la
@@ -43,7 +41,6 @@
         @media (min-width: 1024px) {
             #page-container  { padding-left: var(--sidebar-w, 16rem); }
             #page-header     { padding-left: var(--sidebar-w, 16rem); }
-            #page-subheader  { padding-left: var(--sidebar-w, 16rem); }
             #page-footer     { padding-left: var(--sidebar-w, 16rem); }
         }
     </style>
@@ -71,47 +68,28 @@
         <x-layouts.sidebar />
         @livewire('platform::layouts.navbar')
 
-        {{-- Page subheader: fijo debajo del navbar --}}
-        @if ($icon || $title)
-            <div
-                id="page-subheader"
-                class="fixed start-0 end-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-canvas px-4 transition-all duration-300 ease-out lg:px-8" style="top: 4rem;"
-            >
-                @if ($icon)
-                    <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 dark:bg-primary-950" style="margin-left: 2rem;">
-                        @svg($icon, 'size-5 text-primary-600 dark:text-primary-400')
-                    </div>
-                @endif
-                <h1 class="text-lg font-semibold text-content">
-                    @if ($parent)
-                        <span class="font-normal text-content-muted">{{ $parent }}</span>
-                        <span class="mx-1.5 font-normal text-content-subtle">|</span>
-                    @endif
-                    {{ $title }}
-                </h1>
-            </div>
-        @endif
-
-        {{-- Contenido scrollable --}}
+        {{-- Contenido scrollable. El hueco de arriba es el alto de la barra: 64px,
+             más los 56 de la línea del rastro por debajo de `sm`. --}}
         <main
             id="page-content"
             @class([
-                'flex max-w-full flex-auto flex-col',
+                'flex max-w-full flex-auto flex-col pt-[7.5rem] pb-14 sm:pt-16',
                 // `min-h-0` es lo que deja que el contenido se encoja hasta
                 // caber; sin él un hijo flexible crece con su contenido y el
                 // scroll interno no llega a activarse nunca.
                 'min-h-0 overflow-hidden' => $fixed,
             ])
-            style="padding-top: {{ ($icon || $title) ? '8rem' : '4rem' }}; padding-bottom: 3.5rem;"
         >
-            <div @class(['w-full p-4 lg:p-8', 'flex min-h-0 flex-1 flex-col' => $fixed])>
+            {{-- A la izquierda, los mismos 16px que la barra: el contenido empieza
+                 donde el botón que pliega el menú. --}}
+            <div @class(['w-full p-4 lg:py-8 lg:pe-8', 'flex min-h-0 flex-1 flex-col' => $fixed])>
                 {{ $slot }}
             </div>
         </main>
 
         {{-- Footer fijo abajo --}}
         <footer id="page-footer" class="fixed start-0 end-0 bottom-0 z-20 flex flex-none items-center border-t border-line bg-canvas transition-all duration-300 ease-out">
-            <div class="flex w-full items-center justify-between px-4 py-4 lg:px-8">
+            <div class="flex w-full items-center justify-between px-4 py-4 lg:pe-8">
                 <span class="text-sm text-content-subtle">
                     © {{ date('Y') }} <span class="font-medium text-content-muted">{{ \App\Modules\Platform\Models\Setting::get('app_name', config('app.name')) }}</span>
                 </span>
