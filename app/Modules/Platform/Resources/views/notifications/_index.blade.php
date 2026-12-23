@@ -148,7 +148,7 @@
                     </select>
                     {{ __('platform::table.results') }} {{ $notifications->total() }}
                 </div>
-                {{ $notifications->links('tallstack-ui::components.table.paginators') }}
+                {{ $notifications->links('zygma-tables::pagination.zygma-table') }}
             </div>
         @endif
 
