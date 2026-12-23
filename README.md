@@ -1,6 +1,6 @@
 # Laravel 13 Boilerplate
 
-> **TALL Stack:** Laravel 13 · Livewire 4 · TallStackUI v3 · Alpine.js 3 · Tailwind CSS 4
+> **TALL Stack:** Laravel 13 · Livewire 4 · TallStackUI v4 · Alpine.js 3 · Tailwind CSS 4
 >
 > **Entorno:** PHP 8.5 · PostgreSQL 16 o MySQL 8.4 · Bun · Vite HMR · DDEV
 
@@ -48,7 +48,7 @@ Boilerplate completo para aplicaciones Laravel empresariales. Incluye autenticac
 - Cookie persistente de preferencia de idioma
 
 ### Interfaz de usuario
-- TallStackUI v2 como biblioteca de componentes (inputs, modals, toasts, tabs, badges, etc.)
+- `zygma/ui` y `zygma/tables` como base de componentes y listados, y TallStackUI v4 para lo que aún no cubren
 - Modo oscuro/claro con persistencia por cookie
 - Sidebar colapsable con menú configurable (`config/menu.php`)
 - Subheader con icono y título por página
@@ -74,7 +74,9 @@ Boilerplate completo para aplicaciones Laravel empresariales. Incluye autenticac
 | PHP | 8.5 | Runtime |
 | Laravel Framework | 12 | Framework backend |
 | Livewire | 4 | Componentes reactivos |
-| TallStackUI | 2 | Biblioteca de componentes Blade |
+| zygma/ui | 0.3 | Componentes de la casa (`x-zygma-*`) |
+| zygma/tables | 0.2 | Listados: búsqueda, orden, filtros y paginación |
+| TallStackUI | 4 | Biblioteca de componentes Blade |
 | Tailwind CSS | 4 | Framework CSS utility-first |
 | Alpine.js | 3 | Interactividad frontend |
 | Spatie Permission | 7 | Roles y permisos |

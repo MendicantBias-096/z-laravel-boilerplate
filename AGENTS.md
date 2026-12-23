@@ -10,6 +10,8 @@ This is a Laravel boilerplate project. These guidelines must be followed closely
 - **php** — 8.5+
 - **laravel/framework** — v13
 - **livewire/livewire** — v4
+- **zygma/ui** — v0.3 (house components, `x-zygma-*`)
+- **zygma/tables** — v0.2 (every listing)
 - **tallstackui/tallstackui** — v4
 - **spatie/laravel-permission** — v8
 - **spatie/laravel-medialibrary** — v11
@@ -71,7 +73,8 @@ Code that reaches `trunk` behaves the same on both engines:
 - **Search with `whereLike` / `orWhereLike`.** It compiles to `ilike` on
   Postgres and `like` on MySQL, and on both it ignores case and distinguishes
   accents: `jose` finds `JOSE`, not `José`. A hand-written `ilike` is a SQL
-  error on MySQL. A `HasTable` filter declared as `'like'` goes through it too.
+  error on MySQL. `zygma/tables` searches through it; inside a filter's
+  `->using()` you write it yourself.
 - **The MySQL collation is `utf8mb4_0900_as_ci`** (`config/database.php`); the
   accent half of that contract depends on it. Laravel's stock
   `utf8mb4_unicode_ci` makes `jose` = `José` and `ñ` = `n`.
@@ -196,7 +199,7 @@ logs and URLs, and slightly heavier indexes and joins.
 
 Integer, UUID (`HasUuids`) and ULID (`HasUlids`) all work with no configuration:
 the row actions in `App\Traits\Livewire\HasSoftDeletes` type the id as
-`string|int`, and `<x-ui.ts-table.actions>` sends it to the browser through
+`string|int`, and `<x-ui.table.actions>` sends it to the browser through
 `Js::from()`. Covered by `app/Modules/Access/Tests/Feature/Users/ClaveNoNumericaTest.php` —
 reverting either half turns it red, which is the point: it used to be possible
 to break both and keep the suite green.
@@ -375,11 +378,33 @@ class Index extends Component
 }
 ```
 
+=== components rules ===
+
+# Choosing a component
+
+Take the first one that covers the need:
+
+1. **`x-zygma-*`** (`zygma/ui`). The catalogue is
+   `vendor/zygma/ui/resources/boost/guidelines/core.blade.php`; the props are in
+   the `@props` block of each file in `vendor/zygma/ui/resources/views/components/`.
+2. **`x-ts-*`** (TallStackUI), for what `zygma/ui` does not have yet. Existing
+   screens keep theirs until someone works on them.
+3. **A component of your own** in the module.
+
+**Every listing uses `zygma/tables`**: read `docs/patterns/has-table.md` before
+writing one.
+
+Both packages paint with the `--ui-*` tokens of
+`resources/css/theme/_tokens.css`. `TemaDePaquetesTest` goes red when one with
+no fallback is missing, or when `.dark` lacks one whose fallback is a fixed
+colour: that fallback is the light theme's. A change to a package goes in its canon (`daya-ui`, `dayatables`) and comes
+back here as a new version.
+
 === tallstackui/core rules ===
 
 # TallStackUI v4
 
-TallStackUI provides pre-built Blade components for this project. Use them before building custom UI.
+TallStackUI covers what `zygma/ui` does not have yet (see Choosing a component).
 
 ## Available Components (prefix: x-ts-)
 

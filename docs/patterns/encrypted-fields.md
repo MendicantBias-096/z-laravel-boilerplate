@@ -70,8 +70,8 @@ CreditAccount::whereBlind('clabe', 'clabe_index', $clabe)->first();
 
 - **Columnas:** los campos cifrados deben ser `TEXT`/`BLOB` en la migración (el
   ciphertext es más largo que el claro). El blind index vive en su **propia columna**.
-- **No filtrable con `HasTable`:** un campo cifrado no entra en `searchable()`/`filterable()`
-  (usan `like`/SQL). Si necesitas búsqueda parcial, no lo cifres o guarda un derivado.
+- **No filtrable con `HasTable`:** la columna de un campo cifrado no lleva `searchable()`
+  ni filtro (usan `like`/SQL). Si necesitas búsqueda parcial, no lo cifres o guarda un derivado.
 - **Rotación de llave:** cambiar `CIPHERSWEET_KEY` invalida todo lo cifrado; requiere
   re-cifrar con `artisan ciphersweet:encrypt` / comando de rotación. Respalda la llave.
 - **Cifrar existentes:** al agregar cifrado a datos ya guardados, corre
