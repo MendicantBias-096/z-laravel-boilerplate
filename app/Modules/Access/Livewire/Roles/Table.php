@@ -5,26 +5,39 @@ namespace App\Modules\Access\Livewire\Roles;
 use App\Modules\Access\Models\Role;
 use App\Modules\Access\Notifications\RoleDeletedNotification;
 use App\Modules\Platform\Services\NotificationsService;
-use App\Modules\Platform\Traits\Livewire\HasTable;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
 use TallStackUi\Traits\Interactions;
+use Zygma\Tables\Column;
+use Zygma\Tables\Concerns\HasTable;
 
 class Table extends Component
 {
     use HasTable, Interactions;
 
-    /** @return list<string> */
-    protected function searchable(): array
+    /** @return list<Column> */
+    protected function columns(): array
     {
-        return ['name', 'display_name'];
+        return [
+            Column::make(__('platform::table.roles.headers.name'), 'display_name')->sortable()->searchable(),
+            Column::make(__('platform::table.roles.headers.identifier'), 'name')->searchable()->cell(),
+            Column::make(__('platform::table.roles.headers.permissions'), 'permissions_count')->counts('permissions')->cell(),
+            Column::make(__('platform::table.roles.headers.users'), 'users_count')->counts('users'),
+            Column::action(__('platform::table.roles.headers.actions')),
+        ];
     }
 
     /** @return array{column: string, direction: string} */
     protected function defaultSort(): array
     {
         return ['column' => 'name', 'direction' => 'asc'];
+    }
+
+    /** El paquete lo saca del nombre de la clase, y aquí todas se llaman `Table`. */
+    public function pageName(): string
+    {
+        return 'roles-page';
     }
 
     public function confirmDelete(string|int $id): void
@@ -90,17 +103,9 @@ class Table extends Component
 
     public function render(): Factory|View
     {
-        $headers = [
-            ['index' => 'display_name', 'label' => __('platform::table.roles.headers.name')],
-            ['index' => 'name',         'label' => __('platform::table.roles.headers.identifier'),  'sortable' => false],
-            ['index' => 'permissions',  'label' => __('platform::table.roles.headers.permissions'), 'sortable' => false],
-            ['index' => 'users',        'label' => __('platform::table.roles.headers.users'),       'sortable' => false],
-            ['index' => 'action',       'label' => __('platform::table.roles.headers.actions'),     'sortable' => false],
-        ];
-
-        $roles = $this->applyTableQuery(Role::withCount(['permissions', 'users']))
-            ->paginate($this->quantity);
-
-        return view('access::roles._index', ['headers' => $headers, 'roles' => $roles]);
+        return view('access::roles._index', [
+            'headers' => $this->headers(),
+            'roles' => $this->paginateTable($this->applyTable(Role::query())),
+        ]);
     }
 }

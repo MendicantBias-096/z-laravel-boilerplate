@@ -7,11 +7,14 @@ use App\Modules\Access\Models\User;
 use App\Modules\Access\Notifications\UserDeletedNotification;
 use App\Modules\Platform\Services\NotificationsService;
 use App\Modules\Platform\Traits\Livewire\HasSoftDeletes;
-use App\Modules\Platform\Traits\Livewire\HasTable;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Livewire\Component;
 use TallStackUi\Traits\Interactions;
+use Zygma\Tables\Column;
+use Zygma\Tables\Concerns\HasTable;
+use Zygma\Tables\Filter;
 
 class Table extends Component
 {
@@ -25,21 +28,51 @@ class Table extends Component
 
     protected string $modelLabel = 'Usuario';
 
-    /**
-     * Búsqueda manual en render(), porque incluye la relación `profile` y
-     * el trait no generaliza ese caso.
-     *
-     * @return array<string, string>
-     */
-    protected function filterable(): array
+    public string $filterEmail = '';
+
+    /** @return list<Column> */
+    protected function columns(): array
     {
-        return ['email' => 'like'];
+        return [
+            Column::make('', 'photo')->cell(),
+            Column::make(__('platform::table.users.headers.username'), 'username')->sortable()->searchable(),
+            // El nombre vive en el perfil, otra tabla: por eso la búsqueda se
+            // escribe aquí y la columna no se puede ordenar.
+            Column::make(__('platform::table.users.headers.name'), 'name')->searchable(
+                fn (Builder $query, string $term) => $query->orWhereHas('profile', fn (Builder $profile) => $profile
+                    ->whereLike('first_name', "%{$term}%")
+                    ->orWhereLike('last_name', "%{$term}%")
+                ),
+            ),
+            Column::make(__('platform::table.users.headers.email'), 'email')->sortable()->searchable(),
+            Column::make(__('platform::table.users.headers.role'), 'role')->cell(),
+            // `permissions_count` y no `permissions`: con ese nombre el conteo
+            // taparía la relación que lee Spatie.
+            Column::make(__('platform::table.users.headers.permissions'), 'permissions_count')->counts('permissions')->cell(),
+            Column::make(__('platform::table.users.headers.status'), 'status')->cell(),
+            Column::action(__('platform::table.users.headers.actions')),
+        ];
+    }
+
+    /** @return list<Filter> */
+    protected function filters(): array
+    {
+        return [
+            Filter::make(__('platform::table.users.filter_email'), 'email')
+                ->using(fn (Builder $query, string $email) => $query->whereLike('email', "%{$email}%")),
+        ];
     }
 
     /** @return array{column: string, direction: string} */
     protected function defaultSort(): array
     {
         return ['column' => 'username', 'direction' => 'asc'];
+    }
+
+    /** El paquete lo saca del nombre de la clase, y aquí todas se llaman `Table`. */
+    public function pageName(): string
+    {
+        return 'users-page';
     }
 
     public function softDelete(string|int $id): void
@@ -71,52 +104,15 @@ class Table extends Component
 
     public function render(): Factory|View
     {
-        $headers = [
-            ['index' => 'photo',       'label' => '',                                        'sortable' => false],
-            ['index' => 'username',    'label' => __('platform::table.users.headers.username')],
-            ['index' => 'name',        'label' => __('platform::table.users.headers.name'),            'sortable' => false],
-            ['index' => 'email',       'label' => __('platform::table.users.headers.email')],
-            ['index' => 'role',        'label' => __('platform::table.users.headers.role'),             'sortable' => false],
-            ['index' => 'permissions', 'label' => __('platform::table.users.headers.permissions'),     'sortable' => false],
-            ['index' => 'status',      'label' => __('platform::table.users.headers.status'),          'sortable' => false],
-            ['index' => 'action',      'label' => __('platform::table.users.headers.actions'),         'sortable' => false],
-        ];
+        $query = $this->currentUser()->can($this->restorePermission) ? User::withTrashed() : User::query();
 
-        $canRestore = $this->currentUser()->can('access.users.restore');
+        $query->where('id', '!=', auth()->id())
+            ->where('is_protected', false)
+            ->with(['roles', 'profile.media']);
 
-        $query = $canRestore
-            ? User::withTrashed()->where('id', '!=', auth()->id())->where('is_protected', false)
-            : User::where('id', '!=', auth()->id())->where('is_protected', false);
-
-        $query = $query
-            ->with(['roles', 'profile.media'])
-            ->withCount('permissions')
-            ->when($this->search, fn ($q) => $q->where(function ($q): void {
-                $q->whereLike('username', "%{$this->search}%")
-                    ->orWhereLike('email', "%{$this->search}%")
-                    ->orWhereHas('profile', fn ($q) => $q
-                        ->whereLike('first_name', "%{$this->search}%")
-                        ->orWhereLike('last_name', "%{$this->search}%")
-                    );
-            }));
-
-        // El trait aplica el filtro de email y el orden.
-        $users = $this->applyTableQuery($query)->paginate($this->quantity);
-
-        $users->getCollection()->transform(function (User $user): User {
-            $user->role = $user->roles->first()?->display_name ?? $user->roles->first()?->name ?? '—';
-
-            if ($user->trashed()) {
-                $user->status = __('platform::table.users.status_deleted');
-            } elseif (! $user->is_active) {
-                $user->status = __('platform::table.users.status_inactive');
-            } else {
-                $user->status = __('platform::table.users.status_active');
-            }
-
-            return $user;
-        });
-
-        return view('access::users._index', ['headers' => $headers, 'users' => $users]);
+        return view('access::users._index', [
+            'headers' => $this->headers(),
+            'users' => $this->paginateTable($this->applyTable($query)),
+        ]);
     }
 }

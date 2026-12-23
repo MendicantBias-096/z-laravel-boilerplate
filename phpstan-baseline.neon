@@ -7,6 +7,7 @@
 # 47 ya no aplicaban y se quitaron, 30 se saldaron con PHPDoc y quedan 50.
 # Ninguna de las que quedan se salda anotando tipos: cada grupo pide una
 # decisión o un cambio de código, y ese trabajo es de ZBLP-29.
+# ZBLP-21 saldó 6 al pasar `Users\Table` a zygma/tables: quedan 39.
 #
 # - app/Mcp/Tools (9): cinco las salda la PR #40; las otras cuatro esperan a
 #   que entre, para no tocar los mismos archivos.
@@ -16,11 +17,10 @@
 #   NotificationsService): es un trait, no un tipo. Pide cambiar el contrato.
 # - argument.templateType (8): `config('roles…')` devuelve mixed en el comando
 #   y en el seeder de roles. Pide un lector tipado, no un `@var`.
-# - nullsafe.neverNull (7): `?->` a la izquierda de `??`. Quitarlo es cambiar
+# - nullsafe.neverNull (5): `?->` a la izquierda de `??`. Quitarlo es cambiar
 #   código, no anotarlo; va con su prueba.
-# - property.notFound (7): atributos que `Users\Table` cuelga del modelo para
-#   la vista (`role`, `status`), roles de Spatie tipados como `Model`,
-#   `created_at`, que el `DatabaseNotification` del framework no declara, y
+# - property.notFound (3): roles de Spatie tipados como `Model`, `created_at`, que
+#   el `DatabaseNotification` del framework no declara, y
 #   `Users\Form::$selectedTemplate`, que no existe y es un defecto.
 # - Sueltas (3): instanceof.alwaysTrue en UpdateUserProfileInformation,
 #   `performOnCollections()`, que Spatie no declara en `ImageDriver`, y el
@@ -183,42 +183,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Modules/Access/Livewire/Users/Form.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Access\\Models\\User\:\:\$role\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Access/Livewire/Users/Table.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Access\\Models\\User\:\:\$status\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Modules/Access/Livewire/Users/Table.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$display_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Access/Livewire/Users/Table.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Access/Livewire/Users/Table.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>display_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Access/Livewire/Users/Table.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Access/Livewire/Users/Table.php
 
 		-
 			message: '#^Call to an undefined method Spatie\\Image\\Drivers\\ImageDriver\:\:performOnCollections\(\)\.$#'
