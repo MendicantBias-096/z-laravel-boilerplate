@@ -1,11 +1,6 @@
 <?php
 
 return [
-    'actions' => [
-        'edit' => 'Edit',
-        'delete' => 'Delete',
-        'restore' => 'Restore',
-    ],
     'tooltips' => [
         'edit' => 'Edit :model',
         'delete' => 'Delete :model',
@@ -28,14 +23,8 @@ return [
         ],
         'cancel' => 'Cancel',
     ],
-    'new' => 'New :model',
-    'search' => 'Search...',
-    'filters' => 'Filters',
-    'active' => 'active',
-    'clear' => 'Clear filters',
     'showing' => 'Showing',
     'results' => 'results of',
-    'permission' => 'permission|permissions',
 
     // Headers and states any resource can use; resource-specific
     // ones live under their own key.
@@ -48,6 +37,8 @@ return [
 
     // Users
     'users' => [
+        'model' => 'user',
+        'entity' => 'users',
         'headers' => [
             'username' => 'Username',
             'name' => 'Name',
@@ -66,6 +57,8 @@ return [
 
     // Roles
     'roles' => [
+        'model' => 'role',
+        'entity' => 'roles',
         'headers' => [
             'name' => 'Name',
             'identifier' => 'Identifier',

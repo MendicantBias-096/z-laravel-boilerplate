@@ -73,14 +73,14 @@ class BusquedaEnTablasTest extends TestCase
         $this->userNamed('pedro.ruiz', 'Pedro', 'Ruiz');
 
         Livewire::test(UsersTable::class)
-            ->set('filters.email', 'MARIA.LOPEZ@')
+            ->set('filterEmail', 'MARIA.LOPEZ@')
             ->assertSee('maria.lopez')
             ->assertDontSee('pedro.ruiz');
     }
 
     /**
-     * La tabla de roles busca con `searchable()`, por el camino del trait
-     * `HasTable`; la de usuarios arma su búsqueda a mano.
+     * Roles busca solo en sus columnas; Usuarios, además, en una relación con
+     * una búsqueda escrita a mano.
      */
     public function test_role_search_ignores_case(): void
     {

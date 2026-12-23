@@ -1,11 +1,6 @@
 <?php
 
 return [
-    'actions' => [
-        'edit' => 'Editar',
-        'delete' => 'Eliminar',
-        'restore' => 'Restaurar',
-    ],
     'tooltips' => [
         'edit' => 'Editar :model',
         'delete' => 'Eliminar :model',
@@ -28,14 +23,8 @@ return [
         ],
         'cancel' => 'Cancelar',
     ],
-    'new' => 'Nuevo :model',
-    'search' => 'Buscar...',
-    'filters' => 'Filtros',
-    'active' => 'activo|activos',
-    'clear' => 'Limpiar filtros',
     'showing' => 'Mostrando',
     'results' => 'resultados de',
-    'permission' => 'permiso|permisos',
 
     // Cabeceras y estados que sirven a cualquier recurso; los
     // especificos viven bajo la clave de su recurso.
@@ -48,6 +37,8 @@ return [
 
     // Usuarios
     'users' => [
+        'model' => 'usuario',
+        'entity' => 'usuarios',
         'headers' => [
             'username' => 'Usuario',
             'name' => 'Nombre',
@@ -66,6 +57,8 @@ return [
 
     // Roles
     'roles' => [
+        'model' => 'rol',
+        'entity' => 'roles',
         'headers' => [
             'name' => 'Nombre',
             'identifier' => 'Identificador',
