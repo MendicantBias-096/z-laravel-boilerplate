@@ -91,8 +91,34 @@ class Table extends Component
 </div>
 ```
 
-El resto de la API (edición en celda, selección, exportar, totales) está en
-`vendor/zygma/tables/README.md` y en los PHPDoc de `Column` y `Filter`.
+## Piezas opcionales
+
+La tabla de usuarios las lleva casi todas y es la que se copia. Cada pieza vive
+en dos sitios, el componente y la vista, y **se pone o se quita en los dos**:
+
+| Pieza | En `Table.php` | En la vista |
+| --- | --- | --- |
+| Elegir dónde se busca | `scopedSearch(): true` | — |
+| Filtros con lista | `$filter{Clave}` y `Filter::make()->select()` | `<x-ui.table.filter>` por cada `tableFilters()` |
+| Esconder, mover y estirar columnas | `width()` en todas; `viewSettings(): []` lo apaga | `x-ui.table.columns`, `.sort-active`, `.reset-view` |
+| Fijar una fila | `HasPinnedRow` y `resolvePinnedRow()` | `:pinned-row` y `pinnable` en las acciones |
+| Selección | `HasSelection` y `selectedCount()` | `x-ui.table.selection`, `selectable`, `:selected`, `:selecting-all` |
+| Bajar CSV | `HasExport`, `exportSelected()`, `exportUsing()` en las de `@cell` | un `x-ui.table.menu-item` |
+| Acciones masivas | un método por acción | un `menu-item`, y `x-ui.table.bulk-form` si pide un valor |
+| Editar en la celda | `HasInlineEditing` y `->editable()` | — |
+| Que ocupe la pantalla y solo se desplace el cuerpo | — | `<div class="zygma-table-fit">` alrededor de la tabla, hijo directo de la raíz de la vista |
+| Vigentes, eliminados y todos | `HasSoftDeletes`, `baseQuery()`, `applyStatus()` | `x-ui.table.status` |
+
+Olvidar la mitad del componente rompe la pantalla con un error. **Olvidar la de
+la vista no avisa**: el botón queda ahí y no hace nada. Por eso la prueba de cada
+pieza comprueba también que su control esté en el HTML.
+
+Una acción masiva parte de `selectedModels()` sobre lo que la tabla lista, nunca
+de `$selected`: la selección llega del navegador. Y pide el mismo permiso que la
+acción de una sola fila.
+
+El resto de la API está en `vendor/zygma/tables/README.md` y en los PHPDoc de
+`Column` y `Filter`.
 
 ## Gotchas
 
@@ -103,6 +129,8 @@ El resto de la API (edición en celda, selección, exportar, totales) está en
   busca `$filterEmail`. Sin ella, `applyTable()` lanza un error que lo dice.
 - **Un conteo se declara como `{relación}_count`.** Con el nombre de la relación
   a secas, el número taparía la relación en el modelo.
+- **Agrupar no funciona con `zygma/tables` v0.2.0**: la vista del grupo no compila.
+  Llega con la versión que cierre LDT-152.
 - **`showFilters` lo pone la vista**, en el `x-data` de su contenedor: es lo que
   abre y cierra el panel de filtros.
 - **Postgres y MySQL:** la búsqueda del paquete pasa por `whereLike`, que en los
