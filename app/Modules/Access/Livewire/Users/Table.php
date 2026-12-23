@@ -12,15 +12,18 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Livewire\Component;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use TallStackUi\Traits\Interactions;
 use Zygma\Tables\Column;
+use Zygma\Tables\Concerns\HasExport;
 use Zygma\Tables\Concerns\HasPinnedRow;
+use Zygma\Tables\Concerns\HasSelection;
 use Zygma\Tables\Concerns\HasTable;
 use Zygma\Tables\Filter;
 
 class Table extends Component
 {
-    use HasPinnedRow, HasSoftDeletes, HasTable, Interactions;
+    use HasExport, HasPinnedRow, HasSelection, HasSoftDeletes, HasTable, Interactions;
 
     protected string $deletePermission = 'access.users.delete';
 
@@ -51,12 +54,14 @@ class Table extends Component
                 ),
             ),
             Column::make(__('platform::table.users.headers.email'), 'email')->sortable()->searchable()->width('14.5rem'),
-            Column::make(__('platform::table.users.headers.role'), 'role')->cell()->width('8rem'),
+            Column::make(__('platform::table.users.headers.role'), 'role')->cell()->width('8rem')
+                ->exportUsing(fn (User $user): string => $user->roles->first()->display_name ?? ''),
             // `permissions_count` y no `permissions`: con ese nombre el conteo
             // taparía la relación que lee Spatie.
             Column::make(__('platform::table.users.headers.permissions'), 'permissions_count')->counts('permissions')
                 ->cell()->width('7.5rem'),
-            Column::make(__('platform::table.users.headers.status'), 'status')->cell()->width('7.75rem'),
+            Column::make(__('platform::table.users.headers.status'), 'status')->cell()->width('7.75rem')
+                ->exportUsing(fn (User $user): string => $this->statusLabel($user)),
             Column::action(__('platform::table.users.headers.actions'))->width('6.25rem'),
         ];
     }
@@ -124,13 +129,44 @@ class Table extends Component
         NotificationsService::fire('user_deleted', new UserDeletedNotification($model->name));
     }
 
+    /**
+     * Lo que se está viendo: universo, búsqueda, filtros y orden. De aquí salen
+     * las filas y también lo que una acción masiva puede tocar.
+     *
+     * @return Builder<User>
+     */
+    private function listedQuery(): Builder
+    {
+        return $this->applyTable($this->applyStatus($this->baseQuery()))->with(['roles', 'profile.media']);
+    }
+
+    /** Baja lo seleccionado. «Todo» es seleccionar las que coinciden. */
+    public function exportSelected(): StreamedResponse
+    {
+        $this->authorize('access.users.view');
+
+        return $this->exportCsv($this->selectedQuery($this->listedQuery()), __('platform::table.users.entity'));
+    }
+
+    /** La insignia en pantalla y la palabra en el archivo dicen lo mismo. */
+    public function statusLabel(User $user): string
+    {
+        return __('platform::table.users.'.match (true) {
+            $user->trashed() => 'status_deleted',
+            $user->is_active => 'status_active',
+            default => 'status_inactive',
+        });
+    }
+
     public function render(): Factory|View
     {
-        $query = $this->applyTable($this->applyStatus($this->baseQuery()));
+        $query = $this->listedQuery();
+        $users = $this->paginateTable($query);
 
         return view('access::users._index', [
             'headers' => $this->headers(),
-            'users' => $this->paginateTable($query->with(['roles', 'profile.media'])),
+            'users' => $users,
+            'selectedCount' => $this->selectedCount($query),
             // Sin búsqueda ni filtros: la fila fijada se queda aunque no los cumpla.
             'pinnedRow' => $this->resolvePinnedRow($this->applyStatus($this->baseQuery())),
         ]);

@@ -92,4 +92,38 @@ class TablaDeUsuariosTest extends TestCase
             ->call('togglePinnedRow', $protected->id)
             ->assertDontSee('protegida');
     }
+
+    public function test_the_selection_is_exported_as_words(): void
+    {
+        $this->actingAs($this->createAdmin());
+        $member = $this->createUser();
+        $member->update(['is_active' => false]);
+        $other = User::factory()->create();
+
+        $csv = Livewire::test(Table::class)
+            ->set('selected', [(string) $member->id])
+            ->call('exportSelected')
+            ->effects['download']['content'];
+
+        $csv = (string) base64_decode((string) $csv, true);
+
+        $this->assertStringContainsString($member->email, $csv);
+        $this->assertStringContainsString(__('platform::table.users.status_inactive'), $csv);
+        $this->assertStringContainsString((string) $member->roles()->value('display_name'), $csv);
+        $this->assertStringNotContainsString($other->email, $csv);
+    }
+
+    /** La selección llega del navegador: lo que la tabla no lista no sale. */
+    public function test_a_protected_account_cannot_be_exported_from_the_payload(): void
+    {
+        $this->actingAs($this->createAdmin());
+        $protected = User::factory()->create(['is_protected' => true]);
+
+        $csv = Livewire::test(Table::class)
+            ->set('selected', [(string) $protected->id])
+            ->call('exportSelected')
+            ->effects['download']['content'];
+
+        $this->assertStringNotContainsString($protected->email, (string) base64_decode((string) $csv, true));
+    }
 }

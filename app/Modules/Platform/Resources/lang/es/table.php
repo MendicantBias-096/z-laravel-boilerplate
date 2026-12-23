@@ -31,6 +31,10 @@ return [
         'trashed' => 'Eliminados',
         'all' => 'Todos',
     ],
+    // Lo que se hace con las filas seleccionadas.
+    'bulk' => [
+        'export_csv' => 'Bajar como CSV',
+    ],
     'showing' => 'Mostrando',
     'results' => 'resultados de',
 

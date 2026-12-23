@@ -11,6 +11,16 @@
             ]" />
         </x-slot:status>
 
+        <x-slot:bulk>
+            <x-ui.table.selection :count="$selectedCount" :total="$users->total()" :selecting-all="$selectingAll">
+                <x-slot:export>
+                    <x-ui.table.menu-item icon="lucide-file-spreadsheet" wire:click="exportSelected">
+                        {{ __('platform::table.bulk.export_csv') }}
+                    </x-ui.table.menu-item>
+                </x-slot:export>
+            </x-ui.table.selection>
+        </x-slot:bulk>
+
         <x-slot:columns>
             <x-ui.table.columns :headers="$headers" />
         </x-slot:columns>
@@ -49,7 +59,17 @@
         wire:target="{{ $this->tableLoadingTarget('status') }}"
         class="zygma-table-fit transition-opacity duration-150"
     >
-        <x-zygma-table :headers="$headers" :rows="$users" :sort="$sort" :pinned-row="$pinnedRow" mobile="cards" striped>
+        <x-zygma-table
+            :headers="$headers"
+            :rows="$users"
+            :sort="$sort"
+            :pinned-row="$pinnedRow"
+            selectable
+            :selected="$selected"
+            :selecting-all="$selectingAll"
+            mobile="cards"
+            striped
+        >
             @cell('username', $row)
                 <div class="flex min-w-0 items-center gap-3">
                     @if ($row->profile?->photo_url)
@@ -75,13 +95,10 @@
             @endcell
 
             @cell('status', $row)
-                @if ($row->trashed())
-                    <x-ts-badge text="{{ __('platform::table.users.status_deleted') }}" color="red" />
-                @elseif (! $row->is_active)
-                    <x-ts-badge text="{{ __('platform::table.users.status_inactive') }}" color="yellow" />
-                @else
-                    <x-ts-badge text="{{ __('platform::table.users.status_active') }}" color="green" />
-                @endif
+                <x-ts-badge
+                    :text="$this->statusLabel($row)"
+                    :color="$row->trashed() ? 'red' : ($row->is_active ? 'green' : 'yellow')"
+                />
             @endcell
 
             @cell('action', $row)
