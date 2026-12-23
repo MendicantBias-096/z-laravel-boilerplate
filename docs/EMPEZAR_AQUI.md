@@ -52,7 +52,7 @@ Cuando termine te dirá la dirección: `https://mi-proyecto.ddev.site`.
 |---|---|
 | No abre la web | ¿Docker está corriendo? `ddev start` |
 | Entra pero se ve sin estilos | falta compilar: `ddev bun run build` |
-| «These credentials do not match» | falta sembrar: `ddev artisan db:seed` |
+| «Estas credenciales no coinciden con nuestros registros» | falta sembrar: `ddev artisan db:seed` |
 | Cambias un archivo y no se refleja | `ddev exec php artisan optimize:clear` |
 
 ## Entrar
@@ -66,7 +66,8 @@ Son un atajo de desarrollo: el servidor los rechaza fuera de local, así que no
 existen en producción aunque alguien los invoque a mano.
 
 Si prefieres escribir las credenciales, los dos usuarios de prueba y sus
-contraseñas están en `database/seeders/UsersTableSeeder.php`.
+contraseñas están en
+`app/Modules/Access/Database/Seeders/UsersTableSeeder.php`.
 
 ## El mapa: qué hay dentro
 
