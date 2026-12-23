@@ -66,6 +66,12 @@ class FortifyServiceProvider extends ServiceProvider
                 ]);
             }
 
+            // Con un callback propio Fortify no actualiza el hash, así que subir
+            // `BCRYPT_ROUNDS` no llegaría nunca a las claves ya guardadas.
+            if (config('hashing.rehash_on_login', true) && Hash::needsRehash($user->password)) {
+                $user->forceFill(['password' => Hash::make($request->password)])->save();
+            }
+
             return $user;
         });
 
