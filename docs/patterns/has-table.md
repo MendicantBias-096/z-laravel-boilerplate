@@ -1,43 +1,56 @@
 # HasTable
 
-**Código canónico:** `app/Traits/Livewire/HasTable.php`
-**Stack:** Livewire 4 · WithPagination
+**Código canónico:** `Zygma\Tables\Concerns\HasTable`, del paquete `zygma/tables`
+**Stack:** Livewire 4 · `zygma/tables`
+**Ejemplo en el repo:** `app/Modules/Access/Livewire/Users/Table.php` y su vista
 
 ## Problema que resuelve
 
-En cada componente `Table` se reescribía a mano `$search`, `$sort`, `$quantity`,
-`updatingSearch()`, `clearFilters()`, `resetPage()` y un `updatingFilterX()` por
-cada filtro. Los *searchable filters* se copiaban tabla por tabla y nunca se
-generalizaron. Este trait absorbe todo eso; una tabla nueva solo declara sus
-columnas y filtros.
+Búsqueda, orden, filtros, paginación y conteos de una tabla salen de una sola
+declaración de columnas. El motor vive en el paquete: una mejora llega a cada
+producto con `composer update zygma/tables`, sin copiar archivos entre proyectos.
 
 ## Cuándo usarlo
 
-- Cualquier tabla Livewire con búsqueda, orden y/o filtros server-side.
-- Cuando quieras filtros declarativos (`campo => operador`) en vez de un método por filtro.
+- Cualquier listado de un módulo.
 
 ## Cuándo NO usarlo
 
-- Tablas triviales de solo lectura sin búsqueda ni orden.
-- Si necesitas joins/agregados complejos, arma la query fuera y pásala a `applyTableQuery()`.
+- Una tabla fija de pocas filas, sin búsqueda ni orden: basta `<x-zygma-table>`
+  con sus `headers` y `rows`, sin el trait.
 
 ## Uso
 
 ```php
-use App\Traits\Livewire\HasTable;
+use Zygma\Tables\Column;
+use Zygma\Tables\Concerns\HasTable;
+use Zygma\Tables\Filter;
 
 class Table extends Component
 {
     use HasTable;
 
-    protected function searchable(): array
+    public string $filterEmail = '';
+
+    protected function columns(): array
     {
-        return ['username', 'name', 'email'];
+        return [
+            Column::make('Usuario', 'username')->sortable()->searchable(),
+            Column::make('Nombre', 'name')->searchable(
+                fn (Builder $query, string $term) => $query
+                    ->orWhereHas('profile', fn (Builder $profile) => $profile->whereLike('first_name', "%{$term}%")),
+            ),
+            Column::make('Permisos', 'permissions_count')->counts('permissions')->cell(),
+            Column::action('Acciones'),
+        ];
     }
 
-    protected function filterable(): array
+    protected function filters(): array
     {
-        return ['email' => 'like', 'status' => '='];
+        return [
+            Filter::make('Correo', 'email')
+                ->using(fn (Builder $query, string $email) => $query->whereLike('email', "%{$email}%")),
+        ];
     }
 
     protected function defaultSort(): array
@@ -45,42 +58,64 @@ class Table extends Component
         return ['column' => 'username', 'direction' => 'asc'];
     }
 
-    public function render()
+    public function pageName(): string
     {
-        $users = $this->applyTableQuery(User::query())->paginate($this->quantity);
+        return 'users-page';
+    }
 
-        return view('livewire...', compact('users'));
+    public function render(): View
+    {
+        return view('access::users._index', [
+            'headers' => $this->headers(),
+            'users' => $this->paginateTable($this->applyTable(User::query())),
+        ]);
     }
 }
 ```
 
 ```blade
-<x-ts-input wire:model.live.debounce.400ms="search" />
-<x-ts-select wire:model.live="filters.status" :options="$statuses" />
-<th wire:click="sortBy('username')">Usuario</th>
-<x-ts-button wire:click="clearFilters">Limpiar filtros</x-ts-button>
+<div x-data="{ showFilters: false }">
+    <x-ui.table.toolbar filters :active="$this->activeFilterCount()" />
+
+    <x-ui.table.filters :active="$this->activeFilterCount()">
+        <x-ui.table.filter-input label="Correo" wire:model.live.debounce.400ms="filterEmail" />
+    </x-ui.table.filters>
+
+    <x-zygma-table :headers="$headers" :rows="$users" :sort="$sort" striped>
+        @cell('permissions_count', $row)
+            <x-ts-badge :text="$row->permissions_count" color="blue" />
+        @endcell
+    </x-zygma-table>
+
+    <x-ui.table.footer :rows="$users" entity="usuarios" />
+</div>
 ```
 
-`mountHasTable()` se ejecuta solo (Livewire llama `mount{Trait}` automáticamente):
-inicializa el orden por defecto y las llaves de `filters`.
+El resto de la API (edición en celda, selección, exportar, totales) está en
+`vendor/zygma/tables/README.md` y en los PHPDoc de `Column` y `Filter`.
 
 ## Gotchas
 
-- **Postgres y MySQL:** la búsqueda y los filtros `like` pasan por `whereLike`,
-  que compila a `ilike` en Postgres y a `like` en MySQL. En los dos motores no
-  distingue mayúsculas y sí acentos: `jose` encuentra `JOSE`, no `José`. En MySQL
-  eso depende de la colación `utf8mb4_0900_as_ci` de `config/database.php`.
-- `search` cubre las columnas de `searchable()` en un `orWhere` agrupado. Para
-  buscar sobre relaciones (ej. `profile.first_name`) deja `searchable()` vacío y
-  arma el `->when($this->search, ...)` en `render()`, luego encadena
-  `applyTableQuery()` para filtros + orden (ver `User/Table`).
-- Operadores de `filterable()`: `like` envuelve en `%valor%` (`ilike` se acepta
-  como sinónimo); cualquier otro (`=`, `>=`, …) compara exacto.
-- `filters.<campo>` se autoinicializa desde `filterable()`; `clearFilters()` limpia
-  solo los filtros, no la búsqueda.
-- Convive con `HasSoftDeletes`: ese trait aporta las acciones de borrado/restore.
+- **Declara `pageName()` en cada tabla.** El paquete lo deduce del nombre de la
+  clase, y aquí todas se llaman `Table`: sin él, dos tablas en una pantalla
+  comparten la página.
+- **Cada filtro lee una propiedad pública `$filter{Clave}`**: `Filter::make(…, 'email')`
+  busca `$filterEmail`. Sin ella, `applyTable()` lanza un error que lo dice.
+- **Un conteo se declara como `{relación}_count`.** Con el nombre de la relación
+  a secas, el número taparía la relación en el modelo.
+- **`showFilters` lo pone la vista**, en el `x-data` de su contenedor: es lo que
+  abre y cierra el panel de filtros.
+- **Postgres y MySQL:** la búsqueda del paquete pasa por `whereLike`, que en los
+  dos motores no distingue mayúsculas y sí acentos: `jose` encuentra `JOSE`, no
+  `José`. Dentro de `->using()` y de `->searchable(fn…)` la escribes tú: usa
+  `whereLike` también ahí. En MySQL depende de la colación
+  `utf8mb4_0900_as_ci` de `config/database.php`.
+- **Los colores salen de `resources/css/theme/_tokens.css`.** Si una versión
+  nueva pide un token que falta en el tema, o que en oscuro pintaría el color
+  del claro, `TemaDePaquetesTest` falla y dice cuál.
+- Convive con `HasSoftDeletes`, que aporta las acciones de eliminar y restaurar.
 
 ## Mejorar cuando
 
-- Se repita filtrar por rangos (fechas, montos) → agregar operadores `between`/`>=`.
-- Se necesite búsqueda sobre relaciones en varias tablas → soportar `relacion.columna`.
+- Una tabla pida algo que el paquete no trae: el cambio va en `dayatables`, el
+  canon, y vuelve aquí con una versión nueva de `zygma/tables`.

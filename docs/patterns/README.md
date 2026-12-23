@@ -24,7 +24,7 @@ y el *cuándo* — la parte que se pierde cuando solo copias archivos entre proy
 
 | Patrón | Qué resuelve | Código |
 |--------|--------------|--------|
-| [has-table](has-table.md) | Búsqueda, orden, filtros y paginación de tablas Livewire sin copy-paste | `app/Traits/Livewire/HasTable.php` |
+| [has-table](has-table.md) | Búsqueda, orden, filtros y paginación de tablas Livewire sin copy-paste | `zygma/tables` |
 | [handles-model-documents](handles-model-documents.md) | Documentos con slot nombrado (1 por colección): subir/preview/borrar/descargar | `app/Traits/Livewire/HandlesModelDocuments.php` |
 | [handles-multiple-documents](handles-multiple-documents.md) | Muchos archivos en una colección con buffer anti-sobrescritura | `app/Traits/Livewire/HandlesMultipleDocuments.php` |
 | [downloads-documents](downloads-documents.md) | Exportar todos los documentos de un modelo en un ZIP | `app/Traits/Livewire/DownloadsDocuments.php` |
