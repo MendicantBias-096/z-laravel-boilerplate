@@ -49,7 +49,7 @@
         wire:target="{{ $this->tableLoadingTarget('status') }}"
         class="zygma-table-fit transition-opacity duration-150"
     >
-        <x-zygma-table :headers="$headers" :rows="$users" :sort="$sort" mobile="cards" striped>
+        <x-zygma-table :headers="$headers" :rows="$users" :sort="$sort" :pinned-row="$pinnedRow" mobile="cards" striped>
             @cell('username', $row)
                 <div class="flex min-w-0 items-center gap-3">
                     @if ($row->profile?->photo_url)
@@ -92,6 +92,7 @@
                     delete-permission="access.users.delete"
                     restore-permission="access.users.restore"
                     :model="__('platform::table.users.model')"
+                    pinnable
                 />
             @endcell
 

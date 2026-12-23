@@ -14,12 +14,13 @@ use Illuminate\Database\Eloquent\Model;
 use Livewire\Component;
 use TallStackUi\Traits\Interactions;
 use Zygma\Tables\Column;
+use Zygma\Tables\Concerns\HasPinnedRow;
 use Zygma\Tables\Concerns\HasTable;
 use Zygma\Tables\Filter;
 
 class Table extends Component
 {
-    use HasSoftDeletes, HasTable, Interactions;
+    use HasPinnedRow, HasSoftDeletes, HasTable, Interactions;
 
     protected string $deletePermission = 'access.users.delete';
 
@@ -130,6 +131,8 @@ class Table extends Component
         return view('access::users._index', [
             'headers' => $this->headers(),
             'users' => $this->paginateTable($query->with(['roles', 'profile.media'])),
+            // Sin búsqueda ni filtros: la fila fijada se queda aunque no los cumpla.
+            'pinnedRow' => $this->resolvePinnedRow($this->applyStatus($this->baseQuery())),
         ]);
     }
 }
