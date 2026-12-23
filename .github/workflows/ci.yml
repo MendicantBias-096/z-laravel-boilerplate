@@ -142,10 +142,9 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      # Informativo y no bloqueante: los avisos vivos están todos en
-      # dependencias de build (vite, tailwind, blade-formatter) que no llegan
-      # al navegador. Ponerlo en rojo de forma permanente es como se enseña a
-      # ignorar un check.
+      # Informativo y no bloqueante: los avisos suelen caer en dependencias
+      # de build (vite, tailwind) que no llegan al navegador. Ponerlo en rojo
+      # de forma permanente es como se enseña a ignorar un check.
       - name: Bun audit
         run: bun audit
         continue-on-error: true

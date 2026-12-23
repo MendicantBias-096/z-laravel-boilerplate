@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "00294c68c8783a70485d3fc28715ebd9",
+    "content-hash": "51de14f0d15bac1e496aedf1159cc3d3",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -14186,72 +14186,6 @@
                 }
             ],
             "time": "2025-12-08T11:19:18+00:00"
-        },
-        {
-            "name": "zidbih/laravel-deadlock",
-            "version": "v0.6.2",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/medmahmoudhdaya/laravel-deadlock.git",
-                "reference": "45ef8a3935020f044caacd6b2189fbe16b89999f"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/medmahmoudhdaya/laravel-deadlock/zipball/45ef8a3935020f044caacd6b2189fbe16b89999f",
-                "reference": "45ef8a3935020f044caacd6b2189fbe16b89999f",
-                "shasum": ""
-            },
-            "require": {
-                "illuminate/console": "^10.0|^11.0|^12.0|^13.0",
-                "illuminate/http": "^10.0|^11.0|^12.0|^13.0",
-                "illuminate/support": "^10.0|^11.0|^12.0|^13.0",
-                "nikic/php-parser": "^5.0",
-                "php": "^8.2"
-            },
-            "require-dev": {
-                "laravel/pint": "^1.26",
-                "orchestra/testbench": "^8.0|^9.0|^10.0|^11.0",
-                "phpunit/phpunit": "^10.5|^11.5|^12.0"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Zidbih\\Deadlock\\DeadlockServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Zidbih\\Deadlock\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "zidbih",
-                    "email": "medmahmoudhdaya@gmail.com"
-                }
-            ],
-            "description": "Make temporary Laravel workarounds expire and fail CI when ignored.",
-            "keywords": [
-                "ci enforcement",
-                "code expiration",
-                "laravel",
-                "maintainability",
-                "technical debt",
-                "temporary fix",
-                "todo",
-                "workaround"
-            ],
-            "support": {
-                "issues": "https://github.com/medmahmoudhdaya/laravel-deadlock/issues",
-                "source": "https://github.com/medmahmoudhdaya/laravel-deadlock/tree/v0.6.2"
-            },
-            "time": "2026-07-16T12:35:16+00:00"
         }
     ],
     "aliases": [],
