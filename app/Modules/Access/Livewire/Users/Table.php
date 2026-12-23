@@ -67,6 +67,12 @@ class Table extends Component
         return ['column' => 'username', 'direction' => 'asc'];
     }
 
+    /** El buscador deja elegir en qué columnas mira. */
+    protected function scopedSearch(): bool
+    {
+        return true;
+    }
+
     /** El paquete lo saca del nombre de la clase, y aquí todas se llaman `Table`. */
     public function pageName(): string
     {
