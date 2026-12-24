@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Arch;
 
+use App\Modules\Access\Models\User;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use PHPat\Selector\Selector;
+use PHPat\Selector\SelectorInterface;
 use PHPat\Test\Builder\Rule;
 use PHPat\Test\PHPat;
 
@@ -16,47 +19,73 @@ use PHPat\Test\PHPat;
  * pasada de CI. Lo que no es una dependencia entre clases —semántica de una
  * llamada, forma de una firma, ciclos— no vive aquí: va a `arch:check`.
  *
- * Dos grupos:
- *   vigentes    aplican a la estructura actual, bajo `app/`
- *   de módulo   escritas contra `App\Modules\*`, que todavía no existe; se
- *               activan solas el día que se cree el primer módulo
- *
- * Las de módulo que exigen conocer los nombres de los módulos de negocio
- * —«Billing solo puede importar Contracts de Inventory»— no se pueden escribir
- * genéricas y se añaden con cada módulo. Las de aquí son las que no dependen
- * de esos nombres: la plataforma y el interior de un módulo cualquiera.
+ * Las que comparan un módulo con los demás (R8, R43) salen una por carpeta de
+ * `app/Modules/`: uno nuevo queda cubierto sin tocar este archivo.
  */
 final class ArchitectureRules
 {
-    /**
-     * El prefijo de un módulo cualquiera, sin cerrar.
-     *
-     * Cada uso lo cierra con `\\\\` tras el nombre de la carpeta. Sin esa
-     * barra la regex acepta cualquier continuación y `Data` selecciona
-     * también `Database`: R24 exigía entonces `final readonly` a factories y
-     * seeders, un falso positivo que solo aparece cuando existe el primer
-     * módulo con carpeta `Database/`.
-     */
     private const MODULE = '/^App\\\\Modules\\\\[A-Za-z]+';
 
     /**
      * R17 · La UI es la punta: nada del resto del código la importa.
      *
-     * Es lo que permite que un módulo no tenga pantallas (R3). Vigente hoy
-     * sobre `App\Livewire`, y es la única de este archivo que ya tiene código
-     * al que aplicarse.
+     * Es lo que permite que un módulo no tenga pantallas (R3).
      */
     public function test_r17_nada_importa_livewire(): Rule
     {
         return PHPat::rule()
             ->classes(Selector::inNamespace('App'))
             ->excluding(
-                Selector::inNamespace('App\Livewire'),
-                Selector::inNamespace('App\Providers'),
+                self::in('Livewire'),
+                self::in('Tests'),
             )
             ->shouldNotDependOn()
-            ->classes(Selector::inNamespace('App\Livewire'))
+            ->classes(self::in('Livewire'))
             ->because('la UI es la punta: si algo de abajo la importa, el módulo ya no puede existir sin pantallas (R17)');
+    }
+
+    /**
+     * R8 · De otro módulo se usan sus `Contracts/` y sus `Events/`.
+     *
+     * `Platform` queda abierto porque es la base que todos comparten (R9), y
+     * `Access\Models\User` porque el framework lo pide.
+     *
+     * @return iterable<string, Rule>
+     */
+    public function test_r8_de_otro_modulo_solo_lo_publico(): iterable
+    {
+        foreach (self::modules() as $module) {
+            yield $module => PHPat::rule()
+                ->classes(Selector::inNamespace("App\Modules\\{$module}"))
+                ->excluding(Selector::inNamespace("App\Modules\\{$module}\Tests"))
+                ->shouldNotDependOn()
+                ->classes(Selector::inNamespace(self::MODULE.'/', true))
+                ->excluding(
+                    Selector::inNamespace("App\Modules\\{$module}"),
+                    Selector::inNamespace('App\Modules\Platform'),
+                    self::in('Contracts'),
+                    self::in('Events'),
+                    Selector::classname(User::class),
+                )
+                ->because('lo demás es privado: pide un contrato, o escucha un evento (R8)');
+        }
+    }
+
+    /**
+     * R43 · Un job es siempre del módulo que lo ejecuta.
+     *
+     * @return iterable<string, Rule>
+     */
+    public function test_r43_nadie_encola_jobs_de_otro(): iterable
+    {
+        foreach (self::modules() as $module) {
+            yield $module => PHPat::rule()
+                ->classes(Selector::inNamespace("App\Modules\\{$module}"))
+                ->shouldNotDependOn()
+                ->classes(self::in('Jobs'))
+                ->excluding(Selector::inNamespace("App\Modules\\{$module}"))
+                ->because('encolar el job de otro es darle una orden: avisa con un evento (R43)');
+        }
     }
 
     /**
@@ -100,9 +129,9 @@ final class ArchitectureRules
     public function test_r13_contracts_no_dependen_de_models(): Rule
     {
         return PHPat::rule()
-            ->classes(Selector::inNamespace(self::MODULE.'\\\\Contracts\\\\/', true))
+            ->classes(self::in('Contracts'))
             ->shouldNotDependOn()
-            ->classes(Selector::inNamespace(self::MODULE.'\\\\Models\\\\/', true))
+            ->classes(self::in('Models'))
             ->because('un contrato que devuelve un modelo es un import disfrazado, y arrastra sus relaciones al otro lado de la frontera (R13)');
     }
 
@@ -115,9 +144,9 @@ final class ArchitectureRules
     public function test_r17_models_no_dependen_de_actions(): Rule
     {
         return PHPat::rule()
-            ->classes(Selector::inNamespace(self::MODULE.'\\\\Models\\\\/', true))
+            ->classes(self::in('Models'))
             ->shouldNotDependOn()
-            ->classes(Selector::inNamespace(self::MODULE.'\\\\Actions\\\\/', true))
+            ->classes(self::in('Actions'))
             ->because('si el modelo llama al Action, la lógica se esconde donde nadie la busca (R17)');
     }
 
@@ -130,7 +159,7 @@ final class ArchitectureRules
     public function test_r21_actions_son_final(): Rule
     {
         return PHPat::rule()
-            ->classes(Selector::inNamespace(self::MODULE.'\\\\Actions\\\\/', true))
+            ->classes(self::in('Actions'))
             ->shouldBeFinal()
             ->because('un caso de uso se compone, no se extiende (R21)');
     }
@@ -139,7 +168,7 @@ final class ArchitectureRules
     public function test_r21_actions_tienen_un_solo_metodo_handle(): Rule
     {
         return PHPat::rule()
-            ->classes(Selector::inNamespace(self::MODULE.'\\\\Actions\\\\/', true))
+            ->classes(self::in('Actions'))
             ->shouldHaveOnlyOnePublicMethodNamed('handle')
             ->because('un archivo, una acción, un test; en cuanto hay dos métodos públicos vuelve a ser un Service (R21)');
     }
@@ -154,7 +183,7 @@ final class ArchitectureRules
     public function test_r24_los_dtos_son_readonly(): Rule
     {
         return PHPat::rule()
-            ->classes(Selector::inNamespace(self::MODULE.'\\\\Data\\\\/', true))
+            ->classes(self::in('Data'))
             ->shouldBeReadonly()
             ->because('un DTO es una caja de datos: si se puede mutar, deja de ser una foto del instante (R24)');
     }
@@ -163,7 +192,7 @@ final class ArchitectureRules
     public function test_r24_los_dtos_son_final(): Rule
     {
         return PHPat::rule()
-            ->classes(Selector::inNamespace(self::MODULE.'\\\\Data\\\\/', true))
+            ->classes(self::in('Data'))
             ->shouldBeFinal()
             ->because('un DTO no se extiende: se construye otro (R24)');
     }
@@ -179,9 +208,58 @@ final class ArchitectureRules
     public function test_r14_los_eventos_se_despachan_tras_el_commit(): Rule
     {
         return PHPat::rule()
-            ->classes(Selector::inNamespace(self::MODULE.'\\\\Events\\\\/', true))
+            ->classes(self::in('Events'))
             ->shouldImplement()
             ->classes(Selector::classname(ShouldDispatchAfterCommit::class))
             ->because('un evento despachado dentro de la transacción avisa de algo que puede no haber ocurrido (R14)');
+    }
+
+    /**
+     * R15 · Un evento lleva datos, no el modelo.
+     *
+     * El modelo llega como está ahora y no como estaba cuando pasó.
+     */
+    public function test_r15_un_evento_no_lleva_modelos(): Rule
+    {
+        return PHPat::rule()
+            ->classes(self::in('Events'))
+            ->shouldNotDependOn()
+            ->classes(self::in('Models'))
+            ->because('un evento es una foto: con el modelo, quien lo recibe lee lo que hay después (R15)');
+    }
+
+    /** R15 · Y nadie lo cambia en el camino. Los de WebSocket no cruzan módulos. */
+    public function test_r15_un_evento_es_inmutable(): Rule
+    {
+        return PHPat::rule()
+            ->classes(self::in('Events'))
+            ->excluding(Selector::implements(ShouldBroadcast::class))
+            ->shouldBeReadonly()
+            ->because('un evento describe algo que ya pasó (R15)');
+    }
+
+    /**
+     * Una carpeta de cualquier módulo, con sus subcarpetas.
+     *
+     * PHPat compara el namespace sin la clase, así que la carpeta puede ser lo
+     * último: pedir `\\` detrás dejaba fuera a todo lo que cuelga directo de ella.
+     * Sin nada detrás, `Data` elegiría también `Database`.
+     *
+     * @return non-empty-string
+     */
+    public static function folder(string $folder): string
+    {
+        return self::MODULE.'\\\\'.$folder.'(\\\\|$)/';
+    }
+
+    private static function in(string $folder): SelectorInterface
+    {
+        return Selector::inNamespace(self::folder($folder), true);
+    }
+
+    /** @return list<string> */
+    private static function modules(): array
+    {
+        return array_map(basename(...), glob(dirname(__DIR__, 2).'/app/Modules/*', GLOB_ONLYDIR) ?: []);
     }
 }
