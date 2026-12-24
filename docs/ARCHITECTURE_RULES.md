@@ -894,9 +894,15 @@ Esa cicatriz también dice cómo hay que verificarla. Las cinco escrituras
 estaban repartidas entre **dos archivos**, y `syncRoles()`, `addMedia()` o un
 Action que llama a otro esconden las suyas detrás de una llamada: contar
 escrituras leyendo el árbol sintáctico de un archivo no ve ninguno de esos
-casos, que son todos los casos. Se comprueba ejecutando —un `DB::listen` que
-afirma `DB::transactionLevel() > 0` en cada escritura del Action— y así no hay
-falsos positivos ni falsos negativos, sino la propiedad exacta.
+casos, que son todos los casos. Se comprueba ejecutando: `Tests\TestCase`
+enciende en cada prueba un `DB::listen` (`Tests\Arch\ActionTransactions`) que
+falla si un Action escribió más de una vez y alguna fue fuera de una
+transacción. Como R45 exige una prueba por Action, uno nuevo queda vigilado sin
+hacer nada.
+
+Los avisos van con `DB::afterCommit()`, dentro del Action: quien los recibe no
+se entera de algo que luego se deshizo. Un archivo no se deshace con la base, así
+que se guarda al final, cuando ya no queda nada que pueda fallar.
 
 ## R23 — Un componente Livewire lee libremente dentro de su módulo, escribe solo por Action, y no muta modelos para presentación.
 
