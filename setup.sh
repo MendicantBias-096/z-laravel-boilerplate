@@ -158,6 +158,11 @@ step "Linking public storage"
 ddev artisan storage:link
 ok "public/storage linked — uploaded media is reachable"
 
+# ── 9. Git hooks ──────────────────────────────────────────────────────────────
+step "Activating the git hooks"
+bash scripts/install-hooks.sh
+ok "Hooks ready"
+
 # ── Done ──────────────────────────────────────────────────────────────────────
 echo ""
 echo -e "  ${GREEN}${BOLD}Setup complete!${RESET}"

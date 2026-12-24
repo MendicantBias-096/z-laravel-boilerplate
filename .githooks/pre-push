@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+#
+# Tipos y reglas de arquitectura antes de subir. En segundos con la caché de
+# PHPStan; en frío, cerca de un minuto. La suite va en `make check` y en el CI.
+#
+# Lo activa setup.sh. Saltarlo: git push --no-verify
+
+cd "$(git rev-parse --show-toplevel)" || exit 0
+[[ -x scripts/check.sh ]] || exit 0
+
+scripts/check.sh phpstan arch-check
+code=$?
+
+# Sin DDEV no hay con qué mirarlo: lo dirá el CI.
+[[ $code -eq 0 || $code -eq 3 ]]

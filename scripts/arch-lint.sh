@@ -51,7 +51,10 @@ targets() {
 
     if [[ -n "$ONLY_FILES" ]]; then
         tr ',' '\n' <<<"$ONLY_FILES" | while read -r f; do
-            [[ -f "$f" && "$f" == *"$ext" ]] && echo "$f"
+            [[ -f "$f" && "$f" == *"$ext" ]] || continue
+            for d in "${dirs[@]}"; do
+                [[ "$f" == "$d" || "$f" == "$d"/* ]] && echo "$f" && break
+            done
         done
         return
     fi
@@ -447,7 +450,7 @@ check_EXC() {
             report EXC error "$file:$num · formato inválido. Se espera: arch-exception: R13 · razón · @owner · YYYY-MM-DD"
             bad=1
         fi
-    done < <(targets .php "${CODE_DIRS[@]}" | xargs -r grep -n 'arch-exception:' 2>/dev/null)
+    done < <(targets .php "${CODE_DIRS[@]}" | xargs -r grep -nH 'arch-exception:' 2>/dev/null)
 
     while IFS=: read -r file num body; do
         [[ -n "$file" ]] || continue
@@ -456,7 +459,7 @@ check_EXC() {
             report EXC error "$file:$num · formato inválido. Se espera: arch-accepted: R52 · razón · @owner (sin fecha)"
             bad=1
         fi
-    done < <(targets .php "${CODE_DIRS[@]}" | xargs -r grep -n 'arch-accepted:' 2>/dev/null)
+    done < <(targets .php "${CODE_DIRS[@]}" | xargs -r grep -nH 'arch-accepted:' 2>/dev/null)
 
     (( bad )) || pass EXC "las válvulas de escape tienen formato válido y ninguna venció"
 }
