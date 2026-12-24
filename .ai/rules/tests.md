@@ -1,0 +1,25 @@
+---
+paths:
+  - "app/Modules/*/Tests/**"
+  - "phpunit.xml"
+  - "tests/**"
+---
+
+# Tests
+
+- A change of behaviour comes with its test; copy, styling and layout do not need
+  one. The `testing-best-practices` skill has the criteria.
+- PHPUnit, with factories. The tests of a module live in the module; `tests/` is for
+  what crosses modules.
+- Run the narrowest set that covers the change, and `scripts/check.sh` at the end.
+
+`phpunit.xml` fixes the database (`laravel_testing`), never the engine: the suite
+runs on the project's own. To see it on MySQL from a Postgres checkout:
+
+```bash
+cp .ddev/docker-compose.mysql.yaml.example .ddev/docker-compose.mysql.yaml   # once
+ddev restart                                                                 # once
+ddev exec 'DB_CONNECTION=mysql DB_HOST=mysql DB_PORT=3306 DB_USERNAME=testing DB_PASSWORD=testing php artisan test --compact'
+```
+
+On MySQL, `arch:check` skips R27, R30 and R32 and still exits with 0 (ZBLP-30).

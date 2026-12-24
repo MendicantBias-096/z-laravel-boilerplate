@@ -369,7 +369,7 @@ cp .ddev/config.mysql.yaml.example .ddev/config.mysql.yaml
 rm .ddev/docker-compose.db.yaml
 ```
 
-Ese archivo cambia el motor y apunta las variables `DB_*` a lo que DDEV crea solo en MySQL: base, usuario y clave `db`. Los pasos completos de los dos motores, con la base `laravel_testing` que usa la suite, están en `AGENTS.md`, sección «Instantiating this boilerplate as a new project».
+Ese archivo cambia el motor y apunta las variables `DB_*` a lo que DDEV crea solo en MySQL: base, usuario y clave `db`. Los pasos completos de los dos motores, con la base `laravel_testing` que usa la suite, están en `docs/INSTALACION.md`.
 
 > Cambiar de motor en un proyecto que ya arrancó borra su base de datos: `ddev delete -O` antes de volver a `ddev start`.
 

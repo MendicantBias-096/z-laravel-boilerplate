@@ -7,7 +7,7 @@
 #
 # DDEV lo aplica encima de config.yaml: cambia el motor y pisa, variable por
 # variable, las `DB_*` de `web_environment`. Los pasos completos están en
-# AGENTS.md, «Instantiating this boilerplate as a new project».
+# docs/INSTALACION.md.
 #
 # La base, el usuario y la clave son los que DDEV crea solo en MySQL (`db`):
 # no hay nada que renombrar ni que crear, salvo `laravel_testing`.
