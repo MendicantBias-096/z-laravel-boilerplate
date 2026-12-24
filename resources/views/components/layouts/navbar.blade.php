@@ -44,12 +44,8 @@
 
             {{-- La marca, mientras el menú que la lleva está escondido. Sin el
                  nombre: el sitio es del rastro. --}}
-            <a href="{{ route('dashboard') }}" wire:navigate aria-label="{{ config('app.name') }}" class="inline-flex lg:hidden">
-                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
-                      style="background: linear-gradient(135deg, #f53003 0%, #c0392b 100%);
-                             box-shadow: 0 0 10px rgba(245,48,3,0.4);">
-                    @svg('lucide-zap', 'size-4 text-white')
-                </span>
+            <a href="{{ route('dashboard') }}" wire:navigate aria-label="{{ \App\Modules\Platform\Services\Brand::name() }}" class="inline-flex lg:hidden">
+                <x-app.brand-mark class="size-7 rounded-lg" />
             </a>
         </div>
 

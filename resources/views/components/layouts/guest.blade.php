@@ -3,7 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $title ?? config('app.name', 'Laravel') }}</title>
+    <title>{{ $title ?? \App\Modules\Platform\Services\Brand::name() }}</title>
+    <x-app.favicon />
     <tallstackui:script />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
@@ -119,18 +120,12 @@
         <div class="flex flex-col items-center text-center px-12">
 
             {{-- Logo grande --}}
-            <div class="w-20 h-20 rounded-3xl flex items-center justify-center mb-7"
-                 style="background: linear-gradient(135deg, #f53003 0%, #c0392b 100%);
-                        box-shadow: 0 0 60px rgba(245,48,3,0.4), 0 0 120px rgba(245,48,3,0.15);">
-                <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                </svg>
-            </div>
+            <x-app.brand-mark class="mb-7 size-20 rounded-3xl" bolt="size-10"
+                              glow="0 0 60px rgba(245,48,3,0.4), 0 0 120px rgba(245,48,3,0.15)" />
 
             <h2 class="text-3xl font-bold mb-3 tracking-tight"
                 style="color: var(--ui-content);">
-                {{ config('app.name', 'Laravel') }}
+                {{ \App\Modules\Platform\Services\Brand::name() }}
             </h2>
 
             <p class="text-sm leading-relaxed max-w-xs"

@@ -141,7 +141,7 @@
             style="background: var(--pub-base-bg); border-top: 1px solid var(--auth-divider);">
         <div class="max-w-5xl mx-auto flex items-center justify-between text-xs"
              style="color: var(--ui-content-subtle);">
-            <span>&copy; {{ date('Y') }} {{ config('app.name') }}. {{ __('platform::public.footer_rights') }}</span>
+            <span>&copy; {{ date('Y') }} {{ \App\Modules\Platform\Services\Brand::name() }}. {{ __('platform::public.footer_rights') }}</span>
             <div class="flex items-center gap-5">
                 <a href="#" class="transition-colors"
                    onmouseover="this.style.color='var(--ui-content-muted)';"

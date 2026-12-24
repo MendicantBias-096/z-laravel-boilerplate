@@ -9,13 +9,13 @@
     Lo que se añada aquí necesita gemelo Markdown —`defaults('markdown', ...)`
     en su ruta—, y `LlmsTxtTest` falla si se enlaza algo que no lo tiene.
 --}}
-# {{ config('app.name') }}
+# {{ \App\Modules\Platform\Services\Brand::name() }}
 
 > {{ __('platform::public.llms_summary') }}
 
 ## Páginas
 
-- [{{ config('app.name') }}]({{ rtrim(route('home'), '/') }}/index.md): {{ __('platform::public.features_subtitle') }}
+- [{{ \App\Modules\Platform\Services\Brand::name() }}]({{ rtrim(route('home'), '/') }}/index.md): {{ __('platform::public.features_subtitle') }}
 - [{{ __('platform::public.about_title_1') }} {{ __('platform::public.about_title_2') }}]({{ route('platform::public.about') }}.md): {{ __('platform::public.about_intro') }}
 
 ## Cómo leer esta aplicación

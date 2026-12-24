@@ -24,30 +24,13 @@
     aria-label="{{ __('platform::menu.main') }}"
 >
     {{-- Header --}}
-    @php
-        $sidebarLogoPath = \App\Modules\Platform\Models\Setting::get('logo_path');
-        $sidebarLogoUrl  = $sidebarLogoPath ? Storage::disk('public')->url($sidebarLogoPath) : null;
-        $sidebarName     = \App\Modules\Platform\Models\Setting::get('app_short_name') ?: \App\Modules\Platform\Models\Setting::get('app_name', config('app.name'));
-    @endphp
     <div
         class="flex h-16 flex-none items-center justify-between border-b border-line px-5"
-        x-data="{
-            logoUrl: {{ $sidebarLogoUrl ? "'" . $sidebarLogoUrl . "'" : 'null' }},
-            name:    '{{ addslashes($sidebarName) }}'
-        }"
-        @system-updated.window="logoUrl = $event.detail.logoUrl; name = $event.detail.name"
+        x-data="{ name: {{ \Illuminate\Support\Js::from(\App\Modules\Platform\Services\Brand::shortName()) }} }"
+        @system-updated.window="name = $event.detail.name"
     >
         <a href="{{ route('dashboard') }}" wire:navigate class="group inline-flex min-w-0 items-center gap-2.5 font-semibold text-content hover:opacity-80 transition-opacity">
-            <template x-if="logoUrl">
-                <img :src="logoUrl" alt="Logo" class="h-8 w-8 shrink-0 rounded-lg object-cover">
-            </template>
-            <template x-if="!logoUrl">
-                <div class="flex h-8 w-8 items-center justify-center rounded-lg shrink-0"
-                     style="background: linear-gradient(135deg, #f53003 0%, #c0392b 100%);
-                            box-shadow: 0 0 14px rgba(245,48,3,0.45);">
-                    @svg('lucide-zap', 'size-4 text-white')
-                </div>
-            </template>
+            <x-app.brand-mark class="size-8 rounded-lg" />
             <span class="truncate" x-text="name"></span>
         </a>
 

@@ -1,10 +1,11 @@
-@props(['title' => config('app.name', 'Laravel')])
+@props(['title' => null])
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $title ?? config('app.name', 'Laravel') }}</title>
+    <title>{{ $title ?? \App\Modules\Platform\Services\Brand::name() }}</title>
+    <x-app.favicon />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
     <style>

@@ -29,6 +29,12 @@ A change to a package goes in its own repo and comes back here as a version. Bot
 packages paint with the `--ui-*` tokens of `resources/css/theme/_tokens.css`;
 `TemaDePaquetesTest` names the one that is missing.
 
+## The name, the logo and the tab icon
+
+They are uploaded in Settings and read through `App\Modules\Platform\Services\Brand`.
+On screen: `<x-app.brand-mark>` for the logo, and `<x-app.favicon />` in the head of
+every layout. `config('app.name')` is what emails and two-factor codes use.
+
 ## Row actions take any kind of id
 
 Integer keys satisfy both by accident, so a mistake shows up on the first UUID

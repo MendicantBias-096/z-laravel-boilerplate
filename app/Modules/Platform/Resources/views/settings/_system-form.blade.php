@@ -6,25 +6,14 @@
             {{-- Logo --}}
             <div class="flex items-center gap-4 min-w-0">
                 <div class="shrink-0">
-                    @if ($logo)
+                    @if ($logo?->isPreviewable() && ! $errors->has('logo'))
                         <img
                             src="{{ $logo->temporaryUrl() }}"
                             alt="{{ __('platform::settings.preview') }}"
-                            class="h-16 w-16 rounded-xl object-cover ring-2 ring-line"
-                        >
-                    @elseif (\App\Modules\Platform\Models\Setting::get('logo_path'))
-                        <img
-                            src="{{ Storage::disk('public')->url(\App\Modules\Platform\Models\Setting::get('logo_path')) }}"
-                            alt="Logo"
-                            class="h-16 w-16 rounded-xl object-cover ring-2 ring-line"
+                            class="size-16 rounded-xl object-cover ring-2 ring-line"
                         >
                     @else
-                        <div
-                            class="flex h-16 w-16 items-center justify-center rounded-xl text-xl font-bold text-white"
-                            style="background: linear-gradient(135deg, #f53003 0%, #c0392b 100%);"
-                        >
-                            {{ mb_strtoupper(mb_substr($app_name, 0, 1)) }}
-                        </div>
+                        <x-app.brand-mark class="size-16 rounded-xl ring-2 ring-line" bolt="size-7" glow="none" />
                     @endif
                 </div>
                 <div class="min-w-0">
@@ -32,7 +21,7 @@
                     <input
                         type="file"
                         wire:model="logo"
-                        accept="image/png,image/jpeg,image/svg+xml,image/webp"
+                        accept="image/png,image/jpeg,image/webp"
                         class="block w-full text-sm text-content-subtle file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-line file:bg-panel-alt file:px-3 file:py-1.5 file:text-sm file:text-content hover:file:bg-panel"
                     >
                     <p class="mt-1 text-xs text-content-muted">{{ __('platform::settings.logo_hint') }}</p>
@@ -45,30 +34,18 @@
             {{-- Favicon --}}
             <div class="flex items-center gap-4 min-w-0">
                 <div class="shrink-0">
-                    @if ($favicon)
-                        <img
-                            src="{{ $favicon->temporaryUrl() }}"
-                            alt="{{ __('platform::settings.preview') }}"
-                            class="h-16 w-16 rounded-xl object-cover ring-2 ring-line"
-                        >
-                    @elseif (\App\Modules\Platform\Models\Setting::get('favicon_path'))
-                        <img
-                            src="{{ Storage::disk('public')->url(\App\Modules\Platform\Models\Setting::get('favicon_path')) }}"
-                            alt="Favicon"
-                            class="h-16 w-16 rounded-xl object-cover ring-2 ring-line"
-                        >
-                    @else
-                        <div class="flex h-16 w-16 items-center justify-center rounded-xl border-2 border-dashed border-line bg-panel-alt">
-                            @svg('lucide-link', 'size-6 text-content-subtle')
-                        </div>
-                    @endif
+                    <img
+                        src="{{ $favicon?->isPreviewable() && ! $errors->has('favicon') ? $favicon->temporaryUrl() : \App\Modules\Platform\Services\Brand::iconUrl() }}"
+                        alt="{{ __('platform::settings.preview') }}"
+                        class="size-16 rounded-xl object-cover ring-2 ring-line"
+                    >
                 </div>
                 <div class="min-w-0">
                     <label class="block text-sm font-medium text-content mb-1">Favicon</label>
                     <input
                         type="file"
                         wire:model="favicon"
-                        accept="image/png,image/jpeg,image/svg+xml,image/webp,image/x-icon"
+                        accept="image/png,image/jpeg,image/webp"
                         class="block w-full text-sm text-content-subtle file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-line file:bg-panel-alt file:px-3 file:py-1.5 file:text-sm file:text-content hover:file:bg-panel"
                     >
                     <p class="mt-1 text-xs text-content-muted">{{ __('platform::settings.favicon_hint') }}</p>
