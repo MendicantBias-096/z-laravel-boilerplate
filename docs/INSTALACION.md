@@ -50,6 +50,12 @@ la intercalación con la que las búsquedas distinguen acentos.
 Cambiar de motor más adelante borra la base. Si de verdad lo quieres:
 `ddev delete -O`, cambia los archivos y corre `make setup` otra vez.
 
+## Si tu producto lleva sucursales o departamentos
+
+Decídelo también antes de `make setup`, porque los roles por lugar cambian la primera
+migración. Qué se toca y por qué está en
+[una empresa con varias sucursales](patterns/company-and-branches.md).
+
 ## Lo que `make setup` cambia
 
 - El nombre del proyecto y sus direcciones, en `.ddev/config.yaml` y en el `.env`.

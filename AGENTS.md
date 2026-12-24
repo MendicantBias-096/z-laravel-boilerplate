@@ -14,6 +14,7 @@ and on MySQL 8.4.
 | write a listing | `docs/patterns/has-table.md` |
 | encrypt a column, or store private files | `docs/patterns/README.md` |
 | start a product from this repo, or choose its database engine | `docs/INSTALACION.md` |
+| build for one company with several branches or departments | `docs/patterns/company-and-branches.md`, before the first `migrate` |
 
 The rules above hold the detail. This file holds what every task needs.
 
