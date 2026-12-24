@@ -8,6 +8,7 @@ use App\Modules\Access\Notifications\UserDeletedNotification;
 use App\Modules\Access\Notifications\UsersChangedNotification;
 use App\Modules\Access\Rules\GrantableRole;
 use App\Modules\Platform\Services\NotificationsService;
+use App\Modules\Platform\Traits\Livewire\ExportsPlainText;
 use App\Modules\Platform\Traits\Livewire\HasSoftDeletes;
 use Closure;
 use Illuminate\Contracts\View\Factory;
@@ -27,7 +28,7 @@ use Zygma\Tables\Filter;
 
 class Table extends Component
 {
-    use HasExport, HasPinnedRow, HasSelection, HasSoftDeletes, HasTable, Interactions;
+    use ExportsPlainText, HasExport, HasPinnedRow, HasSelection, HasSoftDeletes, HasTable, Interactions;
 
     protected string $deletePermission = 'access.users.delete';
 
@@ -162,17 +163,6 @@ class Table extends Component
         $this->authorize('access.users.view');
 
         return $this->exportCsv($this->selectedQuery($this->listedQuery()), __('platform::table.users.entity'));
-    }
-
-    /**
-     * Excel ejecuta como fórmula lo que empieza así, y el nombre lo escribe
-     * cualquiera que se registre.
-     *
-     * ponytail: se quita cuando lo haga `zygma/tables` para todas (LDT-153).
-     */
-    private function plainText(string $value): string
-    {
-        return preg_match('/^\s*[=+\-@]/', $value) === 1 ? "'{$value}" : $value;
     }
 
     public function activateSelected(): void
