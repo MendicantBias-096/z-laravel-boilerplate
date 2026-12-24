@@ -2,12 +2,12 @@
 
 namespace App\Modules\Access\Livewire\Roles;
 
+use App\Modules\Access\Actions\SaveRole;
+use App\Modules\Access\Data\RoleData;
+use App\Modules\Access\Livewire\Concerns\InteractsWithCurrentUser;
 use App\Modules\Access\Models\Role;
-use App\Modules\Access\Notifications\RoleCreatedNotification;
-use App\Modules\Access\Notifications\RoleUpdatedNotification;
 use App\Modules\Access\Rules\GrantablePermission;
 use App\Modules\Access\Traits\Livewire\WithPermissionMatrix;
-use App\Modules\Platform\Services\NotificationsService;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Str;
@@ -20,6 +20,7 @@ use TallStackUi\Traits\Interactions;
 class Form extends Component
 {
     use Interactions;
+    use InteractsWithCurrentUser;
     use WithPermissionMatrix;
 
     #[Locked]
@@ -67,18 +68,9 @@ class Form extends Component
         return $this->record?->is_protected === true;
     }
 
-    public function save(): void
+    public function save(SaveRole $save): void
     {
-        $isEdit = $this->record instanceof Role;
-
-        // La ruta no interviene en una petición de Livewire, así que la puerta
-        // se comprueba aquí. Un rol concentra permisos: crearlo o editarlo es
-        // repartir privilegios.
-        $this->authorize($isEdit ? 'access.roles.update' : 'access.roles.create');
-
-        // La vista ya desactiva los campos; esto es lo que de verdad decide.
-        // Sin el guard bastaría con quitar el `disabled` desde el navegador
-        // para escribir un cambio que el siguiente seed revertiría.
+        // Antes que la Policy, que también lo niega: aquí se explica por qué.
         if ($this->isProtected()) {
             $this->toast()
                 ->error(__('platform::app.role_protected_error'), __('platform::app.role_protected_desc'))
@@ -87,35 +79,23 @@ class Form extends Component
             return;
         }
 
+        // La ruta no interviene en una petición de Livewire, así que la puerta
+        // se comprueba aquí (R58).
+        $isEdit = $this->record instanceof Role;
+        $this->authorize($isEdit ? 'update' : 'create', $this->record ?? Role::class);
+
         $this->validate([
             'display_name' => ['required', 'string', 'max:100'],
-            'name' => ['required', 'string', 'max:100',
-                $isEdit
-                    ? Rule::unique('roles', 'name')->ignore($this->record->id)
-                    : Rule::unique('roles', 'name'),
-            ],
+            'name' => ['required', 'string', 'max:100', Rule::unique('roles', 'name')->ignore($this->record?->id)],
             'permissionList' => ['array'],
-            'permissionList.*' => ['string', new GrantablePermission(auth()->user())],
+            'permissionList.*' => ['string', new GrantablePermission($this->currentUser())],
         ]);
 
-        // Ver la nota de `UserForm::store()`: el id como atributo de búsqueda
-        // entra en el `fill()` del alta, y ahí no es asignable en masa.
-        $role = $this->record ?? new Role;
-
-        $role->fill([
-            'name' => $this->name,
-            'display_name' => $this->display_name,
-            'guard_name' => 'web',
-        ])->save();
-
-        $role->syncPermissions($this->permissionList);
-
-        $roleName = $role->display_name ?? $role->name;
-        if ($isEdit) {
-            NotificationsService::fire('role_updated', new RoleUpdatedNotification($roleName));
-        } else {
-            NotificationsService::fire('role_created', new RoleCreatedNotification($roleName));
-        }
+        $save->handle(
+            $this->currentUser(),
+            new RoleData($this->name, $this->display_name, array_values($this->permissionList)),
+            $this->record,
+        );
 
         $this->toast()
             ->success('Éxito', $isEdit ? 'Rol actualizado correctamente.' : 'Rol creado correctamente.')

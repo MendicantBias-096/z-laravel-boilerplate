@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Access\Actions;
+
+use App\Modules\Access\Data\RoleData;
+use App\Modules\Access\Models\Role;
+use App\Modules\Access\Models\User;
+use App\Modules\Access\Notifications\RoleCreatedNotification;
+use App\Modules\Access\Notifications\RoleUpdatedNotification;
+use App\Modules\Platform\Services\NotificationsService;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Spatie\Permission\PermissionRegistrar;
+
+/**
+ * Alta y edición de un rol con sus permisos.
+ *
+ * Qué permisos puede repartir el actor lo valida quien arma los datos, con
+ * `GrantablePermission`.
+ */
+final class SaveRole
+{
+    public function __construct(private readonly PermissionRegistrar $permissions) {}
+
+    public function handle(User $actor, RoleData $data, ?Role $record = null): Role
+    {
+        Gate::forUser($actor)->authorize($record === null ? 'create' : 'update', $record ?? Role::class);
+
+        return DB::transaction(function () use ($data, $record): Role {
+            $role = $record ?? new Role;
+
+            $role->fill([
+                'name' => $data->name,
+                'display_name' => $data->display_name,
+                'guard_name' => 'web',
+            ])->save();
+
+            $role->syncPermissions($data->permissions);
+
+            DB::afterCommit(function () use ($record, $data): void {
+                // Spatie vacía su caché dentro de la transacción: otra petición puede
+                // rellenarla con lo de antes mientras esto no se confirma.
+                $this->permissions->forgetCachedPermissions();
+
+                $record === null
+                    ? NotificationsService::fire('role_created', new RoleCreatedNotification($data->display_name))
+                    : NotificationsService::fire('role_updated', new RoleUpdatedNotification($data->display_name));
+            });
+
+            return $role;
+        });
+    }
+}

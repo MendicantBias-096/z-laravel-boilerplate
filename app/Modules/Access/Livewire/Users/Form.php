@@ -2,15 +2,14 @@
 
 namespace App\Modules\Access\Livewire\Users;
 
+use App\Modules\Access\Actions\SaveUser;
+use App\Modules\Access\Livewire\Concerns\InteractsWithCurrentUser;
 use App\Modules\Access\Livewire\Forms\UserForm;
 use App\Modules\Access\Models\Role;
 use App\Modules\Access\Models\User;
-use App\Modules\Access\Notifications\UserCreatedNotification;
-use App\Modules\Access\Notifications\UserUpdatedNotification;
 use App\Modules\Access\Rules\GrantablePermission;
 use App\Modules\Access\Rules\GrantableRole;
 use App\Modules\Access\Traits\Livewire\WithPermissionMatrix;
-use App\Modules\Platform\Services\NotificationsService;
 use App\Modules\Platform\Traits\Livewire\HasFormSections;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -25,6 +24,7 @@ class Form extends Component
 {
     use HasFormSections;
     use Interactions, WithFileUploads;
+    use InteractsWithCurrentUser;
     use WithPermissionMatrix;
 
     #[Locked]
@@ -180,57 +180,25 @@ class Form extends Component
         $this->toast()->info(__('platform::app.user_perms_loaded'), __('platform::app.user_perms_loaded_desc', ['name' => $templateName]))->send();
     }
 
-    public function save(): void
+    public function save(SaveUser $save): void
     {
         // La ruta ya decidió quién entra, pero la petición de Livewire no pasa
         // por ella: va a /livewire/update. La puerta tiene que estar también
-        // aquí, y sobre el registro, no solo sobre el permiso.
-        //
-        // Vive en `save()` y no en `guardar()` a propósito: éste es el método
-        // que el navegador alcanza, y esconder la guarda un nivel más abajo la
-        // vuelve invisible para quien lee —y para R58—.
-        if ($this->record instanceof User) {
-            $this->authorize('access.users.update');
-            $this->authorize('update', $this->record);
-        } else {
-            $this->authorize('access.users.create');
-        }
+        // aquí, y sobre el registro, no solo sobre el permiso (R58).
+        $isEdit = $this->record instanceof User;
+        $this->authorize($isEdit ? 'update' : 'create', $this->record ?? User::class);
 
-        $this->saveShowingErrors(fn () => $this->guardar());
-    }
+        $this->saveShowingErrors(function (): void {
+            $this->validate(['photo' => ['nullable', 'image', 'max:2048']]);
+            $this->form->validate();
+            $this->validate([
+                'permissionList' => ['array'],
+                'permissionList.*' => ['string', new GrantablePermission($this->currentUser())],
+                'form.role' => ['nullable', 'exists:roles,name', new GrantableRole($this->currentUser())],
+            ]);
+        });
 
-    private function guardar(): void
-    {
-        $this->validate(['photo' => ['nullable', 'image', 'max:2048']]);
-
-        $this->form->validate();
-
-        $this->validate([
-            'permissionList' => ['array'],
-            'permissionList.*' => ['string', new GrantablePermission(auth()->user())],
-            'form.role' => ['nullable', 'exists:roles,name', new GrantableRole(auth()->user())],
-        ]);
-
-        $isEdit = $this->form->id !== null;
-
-        $user = $this->form->store();
-
-        if ($this->photo) {
-            // `store()` acaba de crear el perfil, pero `$user->profile` lee la
-            // relación cacheada: consultarla es lo que garantiza que existe, y
-            // si no existiera falla diciéndolo en vez de sobre un null.
-            $user->profile()->firstOrFail()->addMedia($this->photo->getRealPath())
-                ->usingFileName($this->photo->getClientOriginalName())
-                ->toMediaCollection('photo');
-        }
-
-        $user->syncPermissions($this->permissionList);
-
-        if ($isEdit) {
-            NotificationsService::fire('user_updated', new UserUpdatedNotification($user));
-        } else {
-            NotificationsService::fire('user_created', new UserCreatedNotification($user));
-        }
+        $save->handle($this->currentUser(), $this->form->toData($this->permissionList, $this->photo), $this->record);
 
         $this->toast()
             ->success(__('platform::app.user_saved'), $isEdit

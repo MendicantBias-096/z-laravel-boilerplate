@@ -8,7 +8,7 @@ use App\Modules\Access\Models\User;
 use Illuminate\Auth\Access\Response;
 
 /**
- * Las dos guardas que vivían como `abort_if` en la ruta.
+ * Quién escribe un usuario, y las dos guardas que vivían como `abort_if` en la ruta.
  *
  * Estaban ahí porque `Gate::before` devolvía true para el rol admin y cortaba
  * antes de cualquier Policy, así que una Policy no habría corrido justo para
@@ -21,6 +21,11 @@ use Illuminate\Auth\Access\Response;
  */
 class UserPolicy
 {
+    public function create(User $actor): bool
+    {
+        return $actor->can('access.users.create');
+    }
+
     /**
      * Editar a otro usuario desde la pantalla de administración.
      *
@@ -29,6 +34,10 @@ class UserPolicy
      */
     public function update(User $actor, User $user): Response
     {
+        if (! $actor->can('access.users.update')) {
+            return Response::deny();
+        }
+
         if ($actor->id === $user->id) {
             return Response::deny(__('platform::app.no_self_edit'));
         }
