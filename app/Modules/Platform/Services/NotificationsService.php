@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Modules\Platform\Services;
 
 use App\Modules\Platform\Contracts\NotificationAudience;

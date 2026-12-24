@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Modules\Access\Livewire\Roles;
 
 use App\Modules\Access\Models\Role;

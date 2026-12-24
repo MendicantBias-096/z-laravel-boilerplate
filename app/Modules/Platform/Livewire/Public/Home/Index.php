@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Modules\Platform\Livewire\Public\Home;
 
 use Illuminate\Contracts\View\Factory;

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Modules\Access\Models;
 
 use App\Modules\Access\Database\Factories\UserFactory;

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Modules\Access\Actions\Fortify;
 
 use App\Modules\Access\Models\Profile;

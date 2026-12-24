@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Http\Middleware\LogRequestDuration;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\ServeMarkdownTwin;
