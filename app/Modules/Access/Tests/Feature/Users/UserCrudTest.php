@@ -2,8 +2,14 @@
 
 namespace App\Modules\Access\Tests\Feature\Users;
 
+use App\Modules\Access\Livewire\Users\Form as UserForm;
 use App\Modules\Access\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+use RuntimeException;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Tests\TestCase;
 
 class UserCrudTest extends TestCase
@@ -45,6 +51,30 @@ class UserCrudTest extends TestCase
         $this->actingAs($admin)
             ->get(route('access.users.edit', $admin))
             ->assertForbidden();
+    }
+
+    /** La foto es lo último que se guarda: si falla, el alta entera se deshace. */
+    public function test_a_failing_photo_leaves_no_half_created_user(): void
+    {
+        $this->actingAs($this->createAdmin());
+        Storage::fake('public');
+        Media::creating(fn () => throw new RuntimeException('Disco lleno'));
+
+        $form = Livewire::test(UserForm::class)
+            ->set('form.username', 'amedias')
+            ->set('form.email', 'amedias@example.com')
+            ->set('form.first_name', 'A')
+            ->set('form.last_name', 'Medias')
+            ->set('form.password', 'password123')
+            ->set('form.password_confirmation', 'password123')
+            ->set('form.role', 'user')
+            ->set('permissionList', ['access.users.view'])
+            ->set('photo', UploadedFile::fake()->image('foto.png'));
+
+        $this->assertThrows(fn () => $form->call('save'), RuntimeException::class);
+
+        $this->assertDatabaseMissing('users', ['email' => 'amedias@example.com']);
+        $this->assertDatabaseMissing('access_profiles', ['last_name' => 'Medias']);
     }
 
     public function test_user_factory_creates_profile(): void

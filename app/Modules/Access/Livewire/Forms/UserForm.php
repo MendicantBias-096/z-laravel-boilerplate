@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Modules\Access\Livewire\Forms;
 
-use App\Modules\Access\Models\User;
+use App\Modules\Access\Data\UserData;
+use Illuminate\Http\UploadedFile;
 use Livewire\Attributes\Locked;
 use Livewire\Form;
 
@@ -11,11 +14,9 @@ class UserForm extends Form
     /**
      * A quién se está editando. Lo fija `mount()` y nadie más.
      *
-     * Livewire hidrata toda propiedad publica con lo que mande el navegador, y
-     * `store()` la usa como clave de `updateOrCreate`: sin el candado, quien
-     * puede abrir el alta manda el id de otro usuario y le sobrescribe correo
-     * y contraseña. `#[Locked]` no estorba a `fill()`, que corre en el
-     * servidor.
+     * Livewire hidrata toda propiedad pública con lo que mande el navegador, y
+     * de ella depende a quién se le perdona tener el correo ya ocupado (R57).
+     * `#[Locked]` no estorba a `fill()`, que corre en el servidor.
      */
     #[Locked]
     public ?int $id = null;
@@ -51,33 +52,23 @@ class UserForm extends Form
         ];
     }
 
-    public function store(): User
+    /**
+     * Tras `validate()`. La contraseña vacía es «la misma de antes».
+     *
+     * @param  array<int, string>  $permissions
+     */
+    public function toData(array $permissions, ?UploadedFile $photo): UserData
     {
-        $data = [
-            'username' => $this->username,
-            'email' => $this->email,
-            'is_active' => $this->is_active,
-        ];
-
-        if ($this->password !== '' && $this->password !== '0') {
-            $data['password'] = $this->password;
-        }
-
-        // `updateOrCreate(['id' => ...])` mete el id en el `fill()` del alta,
-        // donde no está en `$fillable` y se descartaba en silencio. Funcionaba
-        // porque la clave la pone la base; dejaba de funcionar sin avisar el
-        // día que alguien añadiera `id` a `$fillable`.
-        $user = $this->id === null ? new User : User::findOrFail($this->id);
-
-        $user->fill($data)->save();
-
-        $user->profile()->updateOrCreate(
-            ['user_id' => $user->id],
-            ['first_name' => $this->first_name, 'last_name' => $this->last_name]
+        return new UserData(
+            username: $this->username,
+            email: $this->email,
+            first_name: $this->first_name,
+            last_name: $this->last_name,
+            is_active: $this->is_active,
+            password: $this->password === '' ? null : $this->password,
+            role: $this->role ?: null,
+            permissions: array_values($permissions),
+            photo: $photo,
         );
-
-        $user->syncRoles($this->role ? [$this->role] : []);
-
-        return $user;
     }
 }
