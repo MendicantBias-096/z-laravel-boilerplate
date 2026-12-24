@@ -2083,11 +2083,6 @@ Cinco cosas que este análisis encontró y que no son arquitectura:
 
 - `config/scramble.php` está publicado y `dedoc/scramble` **no está instalado**.
   Un config de un paquete inexistente es contexto falso para un agente.
-- **`CLAUDE.md` sigue documentando `{Domain}/{Module}`**, y debe hacerlo:
-  es la estructura vigente y un agente necesita saber cómo escribir código en
-  el proyecto que existe. Ya apunta aquí y avisa de que estas reglas describen
-  el destino. Esa tabla se borra el día que la migración a `app/Modules/` esté
-  hecha, no antes.
 - Sentry está instalado y publicado **sin `SENTRY_DSN`**. O se configura o se
   desinstala: un paquete de observabilidad a medio instalar es peor que ninguno.
 - **TallStackUI estuvo roto entero** desde `6f1ccd5` (actualización de

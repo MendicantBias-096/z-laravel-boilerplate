@@ -69,6 +69,7 @@ Homestead.yaml
 !/docs/patterns/
 !/docs/ARCHITECTURE_RULES.md
 !/docs/EMPEZAR_AQUI.md
+!/docs/INSTALACION.md
 
 # Respaldos locales de la base de datos
 .backups/
