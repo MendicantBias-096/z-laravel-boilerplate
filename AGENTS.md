@@ -326,11 +326,17 @@ Two traps worth knowing, both silent:
   keeps an alias in the database instead. `php artisan access:migrate-morph-types`
   rewrites rows written before the map existed.
 
+## The README of a module
+
+Purpose and decisions are written by hand. Contracts, events, tables and
+dependencies are read from the code: `php artisan module:sync-docs` writes them
+between the `arch:auto` marks, and `arch:check` fails when they are out of date
+(R4). `make:module` and `make:crud` already run it.
+
 ## Still pending
 
-Five rules have no automatic check, declared in `ArchCheck::PENDING`: R4 (asks
-to *generate* the README section, not verify it), R7, R10, R12 and R20 — all of
-which need an AST or an import graph. Everything else is enforced by
+Four rules have no automatic check, declared in `ArchCheck::PENDING`: R7, R10,
+R12 and R20 — all of which need an AST or an import graph. Everything else is enforced by
 `scripts/arch-lint.sh`, `php artisan arch:check`, PHPat or PHPStan level 8.
 
 On MySQL, `arch:check` skips R27, R30 and R32: its schema queries are
