@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Platform\Livewire\Settings;
 
+use App\Modules\Platform\Actions\SaveBrand;
+use App\Modules\Platform\Data\BrandData;
 use App\Modules\Platform\Models\Setting;
+use App\Modules\Platform\Services\Brand;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
@@ -31,49 +33,53 @@ class SystemForm extends Component
     {
         $this->authorize('platform.settings.manage');
 
-        $this->app_name = Setting::get('app_name', config('app.name'));
+        $this->app_name = Brand::name();
         $this->app_short_name = Setting::get('app_short_name', '');
     }
 
-    public function save(): void
+    /** Un archivo que no vale se dice al elegirlo, no al guardar. */
+    public function updated(string $property): void
+    {
+        if (in_array($property, ['logo', 'favicon'], true)) {
+            $this->validateOnly($property);
+        }
+    }
+
+    public function save(SaveBrand $save): void
     {
         $this->authorize('platform.settings.manage');
 
-        $this->validate([
-            'app_name' => ['required', 'string', 'max:100'],
-            'app_short_name' => ['nullable', 'string', 'max:20'],
-            'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,svg,webp', 'max:2048'],
-            'favicon' => ['nullable', 'image', 'mimes:png,jpg,jpeg,svg,webp,ico', 'max:512'],
-        ]);
+        $this->validate();
 
-        Setting::set('app_name', $this->app_name);
-        Setting::set('app_short_name', $this->app_short_name);
+        $actor = auth()->user();
+        assert($actor !== null);
 
-        if ($this->logo) {
-            $ext = $this->logo->getClientOriginalExtension();
-            $path = Storage::disk('public')->putFileAs('logo', $this->logo, 'logo.'.$ext);
-            Setting::set('logo_path', $path);
-            $this->logo = null;
-        }
+        $save->handle($actor, new BrandData($this->app_name, $this->app_short_name, $this->logo, $this->favicon));
 
-        if ($this->favicon) {
-            $ext = $this->favicon->getClientOriginalExtension();
-            $path = Storage::disk('public')->putFileAs('logo', $this->favicon, 'favicon.'.$ext);
-            Setting::set('favicon_path', $path);
-            $this->favicon = null;
-        }
-
-        $logoPath = Setting::get('logo_path');
-        $faviconPath = Setting::get('favicon_path') ?? $logoPath;
-        $displayName = Setting::get('app_short_name') ?: Setting::get('app_name', config('app.name'));
+        $this->reset('logo', 'favicon');
 
         $this->dispatch('system-updated',
-            name: $displayName,
-            logoUrl: $logoPath ? Storage::disk('public')->url($logoPath) : null,
-            faviconUrl: $faviconPath ? Storage::disk('public')->url($faviconPath) : null,
+            name: Brand::shortName(),
+            logoUrl: Brand::logoUrl(),
+            faviconUrl: Brand::iconUrl(),
         );
 
         $this->toast()->success(__('platform::settings.system_updated'), __('platform::settings.system_saved'))->send();
+    }
+
+    /**
+     * Sin SVG: puede traer código, y se sirve desde el mismo dominio.
+     *
+     * @return array<string, list<string>>
+     */
+    protected function rules(): array
+    {
+        return [
+            'app_name' => ['required', 'string', 'max:100'],
+            'app_short_name' => ['nullable', 'string', 'max:20'],
+            'logo' => ['nullable', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
+            'favicon' => ['nullable', 'mimes:png,jpg,jpeg,webp', 'max:512'],
+        ];
     }
 
     public function render(): Factory|View

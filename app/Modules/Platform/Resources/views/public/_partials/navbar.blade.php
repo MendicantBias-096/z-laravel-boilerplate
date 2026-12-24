@@ -9,16 +9,9 @@
 
     {{-- Logo --}}
     <a href="{{ route('home') }}" wire:navigate class="flex items-center gap-2.5 shrink-0">
-        <div class="w-8 h-8 rounded-lg flex items-center justify-center"
-             style="background: linear-gradient(135deg, #f53003 0%, #c0392b 100%);
-                    box-shadow: 0 0 16px rgba(245,48,3,0.5);">
-            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
-                      d="M13 10V3L4 14h7v7l9-11h-7z"/>
-            </svg>
-        </div>
+        <x-app.brand-mark class="size-8 rounded-lg" />
         <span class="font-semibold text-base tracking-tight" style="color: var(--ui-content);">
-            {{ config('app.name', 'Laravel') }}
+            {{ \App\Modules\Platform\Services\Brand::name() }}
         </span>
     </a>
 

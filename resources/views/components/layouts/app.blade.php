@@ -17,13 +17,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ \App\Modules\Platform\Models\Setting::get('app_name', config('app.name', 'Laravel')) }}{{ $title ? ' | ' . $title : '' }}</title>
-    @php $faviconPath = \App\Modules\Platform\Models\Setting::get('favicon_path') ?? \App\Modules\Platform\Models\Setting::get('logo_path'); @endphp
-    @if($faviconPath)
-        <link rel="icon" href="{{ Storage::disk('public')->url($faviconPath) }}">
-    @else
-        <link rel="icon" href="{{ asset('favicon.ico') }}">
-    @endif
+    <title>{{ \App\Modules\Platform\Services\Brand::name() }}{{ $title ? ' | ' . $title : '' }}</title>
+    <x-app.favicon />
     <script>
         (function () {
             var cookie = document.cookie.match(/darkMode=([^;]+)/);
@@ -93,7 +88,7 @@
         <footer id="page-footer" class="fixed start-0 end-0 bottom-0 z-20 flex flex-none items-center border-t border-line bg-canvas transition-all duration-300 ease-out">
             <div class="flex w-full items-center justify-between px-4 py-4 lg:pe-8">
                 <span class="text-sm text-content-subtle">
-                    © {{ date('Y') }} <span class="font-medium text-content-muted">{{ \App\Modules\Platform\Models\Setting::get('app_name', config('app.name')) }}</span>
+                    © {{ date('Y') }} <span class="font-medium text-content-muted">{{ \App\Modules\Platform\Services\Brand::name() }}</span>
                 </span>
                 @if(config('app.developer'))
                 <span class="text-sm text-content-subtle flex items-center gap-1.5">
@@ -118,7 +113,7 @@
         if (detail.faviconUrl) {
             let link = document.querySelector("link[rel='icon']");
             if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.appendChild(link); }
-            link.href = detail.faviconUrl + '?t=' + Date.now();
+            link.href = detail.faviconUrl;
         }
     });
 </script>
