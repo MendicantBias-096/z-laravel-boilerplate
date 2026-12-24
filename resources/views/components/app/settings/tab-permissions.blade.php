@@ -29,6 +29,7 @@
             <p class="mt-1 text-sm text-content-muted">{{ __('platform::settings.permissions_desc') }}</p>
         </div>
 
+        @use('App\Modules\Access\Services\PermissionCatalog')
         @php
             $userPermissions = auth()->user()->getAllPermissions()->pluck('name')->toArray();
             $permGroups      = config('roles.module_groups', []);
@@ -40,7 +41,7 @@
                 <div>
                     <div class="mb-3 flex items-center gap-3">
                         <span class="text-xs font-bold uppercase tracking-widest text-content-subtle">
-                            {{ __("access::roles.groups.{$group}") }}
+                            {{ PermissionCatalog::groupName($group) }}
                         </span>
                         <div class="h-px flex-1 bg-line"></div>
                     </div>
@@ -50,7 +51,7 @@
                                 <fieldset class="rounded-lg border border-primary-400/40 dark:border-primary-600/40 px-4 pt-3">
                                     <legend class="-ml-1 px-2">
                                         <span class="text-xs font-semibold tracking-wide text-primary-600 dark:text-primary-400">
-                                            {{ __("access::roles.modules.{$module}") }}
+                                            {{ PermissionCatalog::moduleName($module) }}
                                         </span>
                                     </legend>
                                     <div class="grid gap-x-4 gap-y-1 pb-3 {{ count($permModules[$module]) > 1 ? 'grid-cols-2' : 'grid-cols-1' }}" style="margin-top: 6px;">
@@ -74,7 +75,7 @@
                                                     'text-content' => $has,
                                                     'text-content-subtle' => !$has,
                                                 ])>
-                                                    {{ __("access::roles.permissions.{$permission}") }}
+                                                    {{ PermissionCatalog::permissionName($permission) }}
                                                 </span>
                                             </div>
                                         @endforeach

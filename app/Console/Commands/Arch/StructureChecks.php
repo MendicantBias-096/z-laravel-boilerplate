@@ -26,6 +26,7 @@ class StructureChecks
 
         if ($only === null || $only === 'R41') {
             $this->checkMenuRoutes();
+            $this->checkModulesDeclarePermissions();
         }
 
         return $this->fallo;
@@ -104,6 +105,43 @@ class StructureChecks
 
         foreach ($rotas as $ruta) {
             $this->cmd->line('      '.$ruta);
+        }
+    }
+
+    /**
+     * R41 · un módulo con pantallas tras el login declara sus permisos.
+     *
+     * Sin ellos no hay error: nadie entra, ni el admin, o entra cualquiera con
+     * sesión. Se lee el archivo de rutas y no sus nombres, porque una ruta
+     * puede no llevar el prefijo del módulo (`dashboard`, `settings`). Uno de
+     * páginas públicas no menciona `auth` y no los necesita.
+     */
+    private function checkModulesDeclarePermissions(): void
+    {
+        $declarados = array_merge([], ...array_values(config('roles.permissions', [])));
+        $faltan = [];
+
+        foreach (glob(base_path('app/Modules/*/Routes/web.php')) ?: [] as $archivo) {
+            $modulo = strtolower(basename(dirname($archivo, 2)));
+            $trasLogin = preg_match('/[\'"]auth(:[^\'"]*)?[\'"]/', (string) file_get_contents($archivo)) === 1;
+            $propios = array_filter($declarados, fn (string $p): bool => str_starts_with($p, "{$modulo}."));
+
+            if ($trasLogin && $propios === []) {
+                $faltan[] = $modulo;
+            }
+        }
+
+        if ($faltan === []) {
+            $this->cmd->line('<fg=green>✓ R41</>  todo módulo con pantallas declara sus permisos');
+
+            return;
+        }
+
+        $this->fallo = true;
+        $this->cmd->line(sprintf('<fg=red>✗ R41</>  %d módulos con pantallas y sin permisos:', count($faltan)));
+
+        foreach ($faltan as $modulo) {
+            $this->cmd->line("      {$modulo}: decláralos en su Config/permissions.php y regístralos en su provider");
         }
     }
 

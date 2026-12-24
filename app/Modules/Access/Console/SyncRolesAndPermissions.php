@@ -20,7 +20,7 @@ class SyncRolesAndPermissions extends Command
                             {--assign : Asignar permisos nuevos a usuarios elegibles}
                             {--role=admin : Rol base para identificar usuarios elegibles}';
 
-    protected $description = 'Sincroniza permisos y roles desde config/roles.php. Opcionalmente asigna nuevos permisos a usuarios.';
+    protected $description = 'Sincroniza permisos y roles desde lo que declara cada módulo. Opcionalmente asigna nuevos permisos a usuarios.';
 
     public function handle(): int
     {

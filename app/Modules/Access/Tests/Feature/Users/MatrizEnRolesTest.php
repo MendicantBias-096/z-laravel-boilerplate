@@ -26,7 +26,7 @@ class MatrizEnRolesTest extends TestCase
         $matriz = $this->componente()->instance()->permissionMatrix();
 
         $this->assertSame(['view', 'create', 'update', 'delete'], $matriz['tables']['access']['columns']);
-        $this->assertArrayHasKey('configuracion', $matriz['blocks']);
+        $this->assertArrayHasKey('platform', $matriz['blocks']);
     }
 
     public function test_la_maestra_de_columna_funciona_igual_que_en_usuarios(): void
