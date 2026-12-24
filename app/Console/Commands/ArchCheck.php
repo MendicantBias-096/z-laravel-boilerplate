@@ -183,9 +183,9 @@ class ArchCheck extends Command
      * comparadores, que es lo que usa la de PHP. Pelearse con el idioma de
      * ninguna de las dos aclara nada.
      *
-     * También necesita el lexer: un `$p` mencionado dentro de un comentario no
+     * También necesita el lexer: un `$permission` mencionado dentro de un comentario no
      * es una variable, y un `grep` lo marca igual. Se descubrió con este mismo
-     * archivo, que documenta una cicatriz citando `User::permission($p)`.
+     * archivo, que documenta una cicatriz citando `User::permission($permission)`.
      */
     private function checkShortNames(): void
     {
@@ -257,7 +257,7 @@ class ArchCheck extends Command
 
         // Los config/ publicados por paquetes vienen con banner de fábrica y
         // no tiene sentido tocarlos; los propios sí entran.
-        foreach (['menu', 'roles', 'notifications'] as $own) {
+        foreach (['menu', 'arch', 'security'] as $own) {
             $path = base_path("config/{$own}.php");
 
             if (is_file($path)) {

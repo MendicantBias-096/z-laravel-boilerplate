@@ -13,16 +13,16 @@
             :sections="$this->sections"
             :section="$section"
             :dirty="$this->dirtySections"
-            :title="__('platform::app.user_nav_title')"
+            :title="__('access::users.form.nav_title')"
         >
             @if ($record)
                 <x-slot:footer>
                     <dl class="space-y-2">
                         <div class="flex items-center justify-between gap-2">
-                            <dt class="text-content-muted">{{ __('platform::app.user_status_active') }}</dt>
+                            <dt class="text-content-muted">{{ __('access::users.form.status_active') }}</dt>
                             <dd class="flex items-center gap-1.5 font-medium {{ $record->is_active ? 'text-success' : 'text-content-muted' }}">
                                 <span class="size-1.5 rounded-full {{ $record->is_active ? 'bg-success' : 'bg-content-muted' }}"></span>
-                                {{ $record->is_active ? __('platform::app.user_status_active') : __('platform::app.user_status_inactive') }}
+                                {{ $record->is_active ? __('access::users.form.status_active') : __('access::users.form.status_inactive') }}
                             </dd>
                         </div>
                     </dl>
@@ -33,14 +33,14 @@
         <div wire:key="section-{{ $section }}" class="section-panel flex min-h-0 min-w-0 flex-1 flex-col">
         <x-ui.form-shell
             action="save"
-            :title="$record ? $record->username : __('platform::app.user_btn_create')"
-            :description="__('platform::app.user_form_hint')"
+            :title="$record ? $record->username : __('access::users.form.btn_create')"
+            :description="__('access::users.form.form_hint')"
             :icon="$this->sections[array_search($section, array_column($this->sections, 'key'), true) ?: 0]['icon']"
         >
             <x-slot name="footer">
                 <x-ui.form-footer
                     :cancel-route="route('access.users.index')"
-                    :label="$record ? __('platform::app.user_btn_update') : __('platform::app.user_btn_create')"
+                    :label="$record ? __('access::users.form.btn_update') : __('access::users.form.btn_create')"
                 >
                     {{ $record?->email }}
                 </x-ui.form-footer>
@@ -48,20 +48,20 @@
 
             @if ($section === 'identity')
                 <x-ui.form-section
-                    :title="__('platform::app.user_section_identity')"
-                    :description="__('platform::app.user_photo')"
+                    :title="__('access::users.form.section_identity')"
+                    :description="__('access::users.form.photo')"
                 >
                     <div class="flex items-center gap-4">
                         @if ($photo)
                             <img
                                 src="{{ $photo->temporaryUrl() }}"
-                                alt="{{ __('platform::app.user_photo_preview') }}"
+                                alt="{{ __('access::users.form.photo_preview') }}"
                                 class="size-20 shrink-0 rounded-full object-cover ring-2 ring-line"
                             >
                         @elseif ($record?->profile?->photo_url)
                             <img
                                 src="{{ $record->profile->photo_url }}"
-                                alt="{{ __('platform::app.user_photo') }}"
+                                alt="{{ __('access::users.form.photo') }}"
                                 class="size-20 shrink-0 rounded-full object-cover ring-2 ring-line"
                             >
                         @else
@@ -71,7 +71,7 @@
                         @endif
 
                         <div class="min-w-0">
-                            <label class="mb-1 block text-sm font-medium text-content">{{ __('platform::app.user_photo') }}</label>
+                            <label class="mb-1 block text-sm font-medium text-content">{{ __('access::users.form.photo') }}</label>
                             <input
                                 type="file"
                                 wire:model="photo"
@@ -86,19 +86,19 @@
 
                     <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <x-ts-input
-                            label="{{ __('platform::app.user_first_name') }}"
+                            label="{{ __('access::users.form.first_name') }}"
                             wire:model="form.first_name"
-                            placeholder="{{ __('platform::app.user_first_name_ph') }}"
+                            placeholder="{{ __('access::users.form.first_name_ph') }}"
                         />
                         <x-ts-input
-                            label="{{ __('platform::app.user_last_name') }}"
+                            label="{{ __('access::users.form.last_name') }}"
                             wire:model="form.last_name"
-                            placeholder="{{ __('platform::app.user_last_name_ph') }}"
+                            placeholder="{{ __('access::users.form.last_name_ph') }}"
                         />
                         <x-ts-input
-                            label="{{ __('platform::app.user_username') }}"
+                            label="{{ __('access::users.form.username') }}"
                             wire:model="form.username"
-                            placeholder="{{ __('platform::app.user_username_ph') }}"
+                            placeholder="{{ __('access::users.form.username_ph') }}"
                             prefix="@"
                             class="sm:col-span-2"
                         />
@@ -108,29 +108,29 @@
 
             @if ($section === 'account')
                 <x-ui.form-section
-                    :title="__('platform::app.user_section_account')"
-                    :description="__('platform::app.user_password_hint')"
+                    :title="__('access::users.form.section_account')"
+                    :description="__('access::users.form.password_hint')"
                 >
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <x-ts-input
-                            label="{{ __('platform::app.user_email') }}"
+                            label="{{ __('access::users.form.email') }}"
                             type="email"
                             wire:model="form.email"
-                            placeholder="{{ __('platform::app.user_email_ph') }}"
+                            placeholder="{{ __('access::users.form.email_ph') }}"
                             class="sm:col-span-2"
                         />
                         <x-ts-input
-                            label="{{ $record ? __('platform::app.user_new_password') : __('platform::app.user_password') }}"
+                            label="{{ $record ? __('access::users.form.new_password') : __('access::users.form.password') }}"
                             type="password"
                             wire:model="form.password"
-                            placeholder="{{ __('platform::app.user_password_ph') }}"
-                            hint="{{ $record ? __('platform::app.user_password_hint') : '' }}"
+                            placeholder="{{ __('access::users.form.password_ph') }}"
+                            hint="{{ $record ? __('access::users.form.password_hint') : '' }}"
                         />
                         <x-ts-input
-                            label="{{ __('platform::app.user_confirm') }}"
+                            label="{{ __('access::users.form.confirm') }}"
                             type="password"
                             wire:model="form.password_confirmation"
-                            placeholder="{{ __('platform::app.user_confirm_ph') }}"
+                            placeholder="{{ __('access::users.form.confirm_ph') }}"
                         />
                     </div>
 
@@ -138,10 +138,10 @@
                         <div class="mt-4">
                             <x-ts-toggle
                                 wire:model="form.is_active"
-                                label="{{ __('platform::app.user_status_active') }}"
+                                label="{{ __('access::users.form.status_active') }}"
                                 color="green"
                             />
-                            <p class="mt-1 text-xs text-content-muted">{{ __('platform::app.user_status_hint') }}</p>
+                            <p class="mt-1 text-xs text-content-muted">{{ __('access::users.form.status_hint') }}</p>
                         </div>
                     @endif
                 </x-ui.form-section>
@@ -149,24 +149,24 @@
 
             @if ($section === 'access')
                 <x-ui.form-section
-                    :title="__('platform::app.user_role')"
-                    :description="__('platform::app.user_role_hint_new')"
+                    :title="__('access::users.form.role')"
+                    :description="__('access::users.form.role_hint_new')"
                 >
                     <x-ts-select.styled
-                        label="{{ __('platform::app.user_role') }}"
+                        label="{{ __('access::users.form.role') }}"
                         wire:model.live="form.role"
                         :options="$roles"
                         option-label="label"
                         option-value="value"
-                        placeholder="{{ __('platform::app.user_role_ph') }}"
-                        :hint="$record ? __('platform::app.user_role_hint_edit') : __('platform::app.user_role_hint_new')"
+                        placeholder="{{ __('access::users.form.role_ph') }}"
+                        :hint="$record ? __('access::users.form.role_hint_edit') : __('access::users.form.role_hint_new')"
                     />
                 </x-ui.form-section>
 
                 <x-ui.form-section
                     stacked
-                    :title="__('platform::app.user_permissions')"
-                    :description="__('platform::app.user_permissions_desc')"
+                    :title="__('access::users.form.permissions')"
+                    :description="__('access::users.form.permissions_desc')"
                 >
                     <x-ui.permissions.matrix :matrix="$this->permissionMatrix">
                         <x-slot name="actions">
@@ -177,7 +177,7 @@
                                     class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 pb-2 text-sm font-medium text-content-muted transition-colors hover:text-content"
                                 >
                                     @svg('lucide-rotate-ccw', 'size-3.5', ['aria-hidden' => 'true'])
-                                    {{ __('platform::app.user_restore_perms') }}
+                                    {{ __('access::users.form.restore_perms') }}
                                 </button>
                             @endif
                         </x-slot>

@@ -31,12 +31,12 @@ Breadcrumbs::for('access.roles.edit', function (BreadcrumbTrail $trail, Role $ro
 
 Breadcrumbs::for('access.users.index', function (BreadcrumbTrail $trail): void {
     $trail->parent('access');
-    $trail->push(__('access::roles.users'), route('access.users.index'));
+    $trail->push(__('access::users.title'), route('access.users.index'));
 });
 
 Breadcrumbs::for('access.users.create', function (BreadcrumbTrail $trail): void {
     $trail->parent('access.users.index');
-    $trail->push(__('access::roles.new_user'), route('access.users.create'));
+    $trail->push(__('access::users.create'), route('access.users.create'));
 });
 
 Breadcrumbs::for('access.users.edit', function (BreadcrumbTrail $trail, User $user): void {

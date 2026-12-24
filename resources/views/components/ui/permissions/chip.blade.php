@@ -31,7 +31,7 @@
         wire:model.live="permissionList"
         wire:key="{{ $id }}"
         value="{{ $permission }}"
-        aria-label="{{ __('platform::app.user_perm_cell', ['permission' => $label, 'module' => PermissionCatalog::moduleName($module)]) }}"
+        aria-label="{{ __('access::roles.matrix.cell', ['permission' => $label, 'module' => PermissionCatalog::moduleName($module)]) }}"
         @if ($description) aria-describedby="{{ $id }}-desc" @endif
         @disabled($disabled)
         class="peer absolute inset-0 cursor-pointer opacity-0"

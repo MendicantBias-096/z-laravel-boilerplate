@@ -130,9 +130,9 @@ class TablaDeRolesTest extends TestCase
             ->assertDispatched('ts-ui:dialog', function (string $event, array $params): bool {
                 $dialog = (string) json_encode($params, JSON_UNESCAPED_UNICODE);
 
-                return str_contains($dialog, trans_choice('platform::table.roles.bulk.delete_title', 2))
-                    && str_contains($dialog, __('platform::table.roles.bulk.delete_description'))
-                    && str_contains($dialog, trans_choice('platform::table.roles.bulk.delete_kept', 2));
+                return str_contains($dialog, trans_choice('access::roles.table.bulk.delete_title', 2))
+                    && str_contains($dialog, __('access::roles.table.bulk.delete_description'))
+                    && str_contains($dialog, trans_choice('access::roles.table.bulk.delete_kept', 2));
             })
             ->call('deleteSelected')
             ->assertSet('selected', []);

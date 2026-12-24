@@ -18,8 +18,8 @@ class UserUpdatedNotification extends BaseNotification
     public function toDatabase(object $notifiable): array
     {
         return [
-            'title' => __('platform::notifications.events.user_updated_title'),
-            'message' => __('platform::notifications.events.user_updated_message', [
+            'title' => __('access::notifications.user_updated_title'),
+            'message' => __('access::notifications.user_updated_message', [
                 'name' => $this->updatedUser->name,
             ]),
             'url' => route('access.users.edit', $this->updatedUser),

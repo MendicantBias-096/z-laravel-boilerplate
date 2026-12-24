@@ -36,9 +36,9 @@ class Table extends Component
 
     protected string $restorePermission = 'access.users.restore';
 
-    protected string $modelLabel = 'platform::table.users.model';
+    protected string $modelLabel = 'access::users.table.model';
 
-    protected string $entityLabel = 'platform::table.users.entity';
+    protected string $entityLabel = 'access::users.table.entity';
 
     /** El argumento de «cambiar rol»: llega del navegador y se valida al usarlo. */
     public string $bulkRole = '';
@@ -55,28 +55,28 @@ class Table extends Component
         return [
             // Todas declaran ancho: sin él, el motor no sabe dónde acaba una
             // columna y no deja fijarla ni estirarla.
-            Column::make(__('platform::table.users.headers.username'), 'username')->sortable()->searchable()
+            Column::make(__('access::users.table.headers.username'), 'username')->sortable()->searchable()
                 ->cell()->width('11rem')->pinned()
                 ->exportUsing(fn (User $user): string => $this->plainText($user->username)),
             // El nombre vive en el perfil, otra tabla: por eso la búsqueda se
             // escribe aquí y la columna no se puede ordenar.
-            Column::make(__('platform::table.users.headers.name'), 'name')->width('9.5rem')->searchable(
+            Column::make(__('access::users.table.headers.name'), 'name')->width('9.5rem')->searchable(
                 fn (Builder $query, string $term) => $query->orWhereHas('profile', fn (Builder $profile) => $profile
                     ->whereLike('first_name', "%{$term}%")
                     ->orWhereLike('last_name', "%{$term}%")
                 ),
             )->exportUsing(fn (User $user): string => $this->plainText($user->name)),
-            Column::make(__('platform::table.users.headers.email'), 'email')->sortable()->searchable()->width('15rem')
+            Column::make(__('access::users.table.headers.email'), 'email')->sortable()->searchable()->width('15rem')
                 ->exportUsing(fn (User $user): string => $this->plainText($user->email)),
-            Column::make(__('platform::table.users.headers.role'), 'role')->cell()->width('8rem')
+            Column::make(__('access::users.table.headers.role'), 'role')->cell()->width('8rem')
                 ->exportUsing(fn (User $user): string => $this->plainText($this->roleLabel($user->roles->first()))),
             // `permissions_count` y no `permissions`: con ese nombre el conteo
             // taparía la relación que lee Spatie.
-            Column::make(__('platform::table.users.headers.permissions'), 'permissions_count')->counts('permissions')
+            Column::make(__('access::users.table.headers.permissions'), 'permissions_count')->counts('permissions')
                 ->cell()->width('8.25rem'),
-            Column::make(__('platform::table.users.headers.status'), 'status')->cell()->width('7.75rem')
+            Column::make(__('access::users.table.headers.status'), 'status')->cell()->width('7.75rem')
                 ->exportUsing(fn (User $user): string => $this->statusLabel($user)),
-            Column::action(__('platform::table.users.headers.actions'))->width('6.25rem'),
+            Column::action(__('access::users.table.headers.actions'))->width('6.25rem'),
         ];
     }
 
@@ -84,18 +84,18 @@ class Table extends Component
     protected function filters(): array
     {
         return [
-            Filter::make(__('platform::table.users.filter_email'), 'email')
+            Filter::make(__('access::users.table.filter_email'), 'email')
                 ->using(fn (Builder $query, string $email) => $query->whereLike('email', "%{$email}%")),
-            Filter::make(__('platform::table.users.headers.role'), 'role')
-                ->select($this->roleOptions(...), __('platform::table.users.filter_role_all'))
+            Filter::make(__('access::users.table.headers.role'), 'role')
+                ->select($this->roleOptions(...), __('access::users.table.filter_role_all'))
                 ->using(fn (Builder $query, string $role) => $query->whereRelation('roles', 'name', $role)),
             // Palabras y no `1`/`0`: un número vuelve del navegador como número
             // y la propiedad es `string`.
-            Filter::make(__('platform::table.users.headers.status'), 'active')
+            Filter::make(__('access::users.table.headers.status'), 'active')
                 ->select([
-                    'activo' => __('platform::table.users.status_active'),
-                    'inactivo' => __('platform::table.users.status_inactive'),
-                ], __('platform::table.users.filter_status_all'))
+                    'activo' => __('access::users.table.status_active'),
+                    'inactivo' => __('access::users.table.status_inactive'),
+                ], __('access::users.table.filter_status_all'))
                 ->using(fn (Builder $query, string $value) => $query->where('is_active', $value === 'activo')),
         ];
     }
@@ -158,7 +158,7 @@ class Table extends Component
 
     protected function bulkTexts(): string
     {
-        return 'platform::table.users.bulk';
+        return 'access::users.table.bulk';
     }
 
     /** Restaurar no avisa: tampoco lo hace restaurar uno solo. */
@@ -202,7 +202,7 @@ class Table extends Component
 
         $this->validate(
             ['bulkRole' => ['required', 'string', 'exists:roles,name', new GrantableRole(auth()->user())]],
-            attributes: ['bulkRole' => __('platform::table.users.headers.role')],
+            attributes: ['bulkRole' => __('access::users.table.headers.role')],
         );
 
         $role = Role::findByName($this->bulkRole);
@@ -218,7 +218,7 @@ class Table extends Component
     /** La insignia en pantalla y la palabra en el archivo dicen lo mismo. */
     public function statusLabel(User $user): string
     {
-        return __('platform::table.users.'.match (true) {
+        return __('access::users.table.'.match (true) {
             $user->trashed() => 'status_deleted',
             $user->is_active => 'status_active',
             default => 'status_inactive',

@@ -6,8 +6,80 @@ return [
 
     'title' => 'Roles',
     'create' => 'Nuevo rol',
-    'users' => 'Usuarios',
-    'new_user' => 'Nuevo usuario',
+    'menu' => 'Roles y permisos',
+
+    'form' => [
+        'name' => 'Nombre del rol',
+        'name_ph' => 'Ej. Administrador de CEDIS',
+        'name_hint' => 'Escribe el nombre como se mostrará en la interfaz.',
+        'identifier' => 'Identificador',
+        'permissions' => 'Permisos del rol',
+        'permissions_desc' => 'Selecciona los accesos que tendrá este rol.',
+        'btn_create' => 'Nuevo rol',
+        'btn_save' => 'Guardar',
+        'protected' => 'Rol de plataforma',
+        'protected_desc' => 'Este rol lo define el código de la aplicación. Sus permisos y su nombre se restablecen en cada instalación, así que aquí solo se consultan.',
+        'protected_error' => 'No se puede editar',
+        'permissions_matrix_desc' => 'Marca lo que este rol podrá hacer. Quien lo tenga asignado hereda esta plantilla.',
+        'permissions_count' => '{0} Sin permisos|{1} :count permiso concedido|[2,*] :count permisos concedidos',
+        'created_desc' => 'Rol creado correctamente.',
+        'updated_desc' => 'Rol actualizado correctamente.',
+    ],
+
+    'table' => [
+        'model' => 'rol',
+        'entity' => 'roles',
+        'headers' => [
+            'name' => 'Nombre',
+            'identifier' => 'Identificador',
+            'permissions' => 'Permisos',
+            'users' => 'Usuarios',
+            'actions' => 'Acciones',
+        ],
+        'filter_kind' => 'Origen',
+        'filter_kind_all' => 'De plataforma y propios',
+        'kind_platform' => 'De plataforma',
+        'kind_own' => 'Propios',
+        'filter_use_all' => 'Con usuarios y sin ellos',
+        'use_with' => 'Con usuarios',
+        'use_without' => 'Sin usuarios',
+        'bulk' => [
+            'delete' => 'Eliminar',
+            'delete_title' => '¿Eliminar :count rol?|¿Eliminar :count roles?',
+            'delete_description' => 'No se puede deshacer.',
+            'delete_kept' => 'Se queda :count de los seleccionados: es de plataforma o tiene usuarios.|Se quedan :count de los seleccionados: son de plataforma o tienen usuarios.',
+            'deleted' => ':count rol eliminado.|:count roles eliminados.',
+            'nothing' => 'Los seleccionados son de plataforma o tienen usuarios.',
+        ],
+    ],
+
+    'delete' => [
+        'title' => '¿Eliminar rol?',
+        'desc' => 'Se eliminará el rol ":name" de forma permanente.',
+        'confirm' => 'Eliminar',
+        'cancel' => 'Cancelar',
+        'error' => 'No se puede eliminar',
+        'has_users' => 'El rol ":name" tiene usuarios asignados. Cuentan también los de «Eliminados».',
+        'protected' => 'El rol ":name" lo define la plataforma y volvería a crearse en la próxima instalación.',
+        'done' => 'Rol eliminado',
+        'done_desc' => 'El rol fue eliminado correctamente.',
+    ],
+
+    // La matriz de permisos: encabezados, y lo que oye un lector de pantalla.
+    'matrix' => [
+        'filter' => 'Filtrar por módulo',
+        'filter_ph' => 'Todos los módulos',
+        'no_results' => 'Ningún módulo coincide con el filtro.',
+        'module_col' => 'Módulo',
+        'extras' => 'Otros permisos',
+        'absent' => 'No disponible',
+        'table_caption' => 'Permisos del grupo :group, por módulo y acción.',
+        'toggle_col' => 'Conceder o quitar «:verb» en todo el grupo',
+        'toggle_all' => 'Conceder o quitar todos los permisos de :module',
+        'cell' => ':permission · :module',
+        'granted' => 'Concedidos :count permisos de :subject',
+        'revoked' => 'Quitados :count permisos de :subject',
+    ],
 
     /**
      * Grupos de módulos

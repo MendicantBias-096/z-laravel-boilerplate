@@ -17,8 +17,8 @@ class UserDeletedNotification extends BaseNotification
     public function toDatabase(object $notifiable): array
     {
         return [
-            'title' => __('platform::notifications.events.user_deleted_title'),
-            'message' => __('platform::notifications.events.user_deleted_message', [
+            'title' => __('access::notifications.user_deleted_title'),
+            'message' => __('access::notifications.user_deleted_message', [
                 'name' => $this->userName,
             ]),
             'url' => route('access.users.index'),

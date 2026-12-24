@@ -18,8 +18,8 @@ class RolesDeletedNotification extends BaseNotification
     public function toDatabase(object $notifiable): array
     {
         return [
-            'title' => __('platform::notifications.events.role_deleted_title'),
-            'message' => trans_choice('platform::notifications.events.role_deleted_bulk', $this->count),
+            'title' => __('access::notifications.role_deleted_title'),
+            'message' => trans_choice('access::notifications.role_deleted_bulk', $this->count),
             'url' => route('access.roles.index'),
             'type' => 'role.deleted',
         ];

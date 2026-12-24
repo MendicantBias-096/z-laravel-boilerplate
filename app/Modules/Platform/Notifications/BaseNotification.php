@@ -13,7 +13,7 @@ abstract class BaseNotification extends Notification
     use Queueable;
 
     /**
-     * Evento del config (config/notifications.php).
+     * Evento que el módulo declara en su `Config/notifications.php`.
      * Si se define, los canales se resuelven automáticamente desde el config.
      */
     protected ?string $event = null;

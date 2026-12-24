@@ -35,13 +35,13 @@ return [
             'active_route' => 'access.*',
             'items' => [
                 [
-                    'label' => 'platform::menu.users',
+                    'label' => 'access::users.title',
                     'route' => 'access.users.index',
                     'active_route' => 'access.users.*',
                     'permission' => 'access.users.view',
                 ],
                 [
-                    'label' => 'platform::menu.roles',
+                    'label' => 'access::roles.menu',
                     'route' => 'access.roles.index',
                     'active_route' => 'access.roles.*',
                     'permission' => 'access.roles.view',

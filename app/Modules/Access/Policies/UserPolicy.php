@@ -39,7 +39,7 @@ class UserPolicy
         }
 
         if ($actor->id === $user->id) {
-            return Response::deny(__('platform::app.no_self_edit'));
+            return Response::deny(__('access::users.no_self_edit'));
         }
 
         // 404 y no 403: existir es justo lo que un usuario protegido no

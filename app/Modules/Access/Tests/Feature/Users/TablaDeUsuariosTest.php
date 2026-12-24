@@ -112,7 +112,7 @@ class TablaDeUsuariosTest extends TestCase
         $csv = (string) base64_decode((string) $csv, true);
 
         $this->assertStringContainsString($member->email, $csv);
-        $this->assertStringContainsString(__('platform::table.users.status_inactive'), $csv);
+        $this->assertStringContainsString(__('access::users.table.status_inactive'), $csv);
         $this->assertStringContainsString((string) $member->roles()->value('display_name'), $csv);
         $this->assertStringNotContainsString($other->email, $csv);
     }

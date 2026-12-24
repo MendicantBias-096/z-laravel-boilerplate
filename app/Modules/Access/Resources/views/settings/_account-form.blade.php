@@ -4,14 +4,14 @@
             <x-ts-input
                 label="{{ __('platform::settings.username') }}"
                 wire:model="username"
-                placeholder="Ej. juan_garcia"
+                :placeholder="__('access::users.form.username_ph')"
                 prefix="@"
             />
             <x-ts-input
                 label="{{ __('platform::settings.email') }}"
                 type="email"
                 wire:model="email"
-                placeholder="correo@ejemplo.com"
+                :placeholder="__('access::users.form.email_ph')"
             />
         </div>
 

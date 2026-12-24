@@ -73,7 +73,7 @@ class SystemForm extends Component
             faviconUrl: $faviconPath ? Storage::disk('public')->url($faviconPath) : null,
         );
 
-        $this->toast()->success('Sistema actualizado', 'La configuración ha sido guardada.')->send();
+        $this->toast()->success(__('platform::settings.system_updated'), __('platform::settings.system_saved'))->send();
     }
 
     public function render(): Factory|View

@@ -17,8 +17,8 @@ class RoleCreatedNotification extends BaseNotification
     public function toDatabase(object $notifiable): array
     {
         return [
-            'title' => __('platform::notifications.events.role_created_title'),
-            'message' => __('platform::notifications.events.role_created_message', [
+            'title' => __('access::notifications.role_created_title'),
+            'message' => __('access::notifications.role_created_message', [
                 'name' => $this->roleName,
             ]),
             'url' => route('access.roles.index'),

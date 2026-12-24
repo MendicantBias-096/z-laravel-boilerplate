@@ -21,7 +21,7 @@
         'lg:ltr:-translate-x-full': !$store.sidebar?.desktopOpen,
         'lg:ltr:translate-x-0':      $store.sidebar?.desktopOpen,
     }"
-    aria-label="Navegación principal"
+    aria-label="{{ __('platform::menu.main') }}"
 >
     {{-- Header --}}
     @php
@@ -57,7 +57,7 @@
                 type="button"
                 @click="$store.theme.toggle()"
                 class="inline-flex cursor-pointer items-center justify-center rounded-md p-1.5 text-content-subtle hover:bg-panel-alt hover:text-content"
-                title="Cambiar tema"
+                title="{{ __('platform::menu.theme') }}"
             >
                 @svg('lucide-sun', 'size-5', ['x-show' => '$store.theme?.dark', 'x-cloak' => true])
                 @svg('lucide-moon', 'size-5', ['x-show' => '!$store.theme?.dark'])

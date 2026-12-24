@@ -21,26 +21,26 @@
 
                 @can('access.users.update')
                     <x-ui.table.menu-item icon="lucide-circle-check" wire:click="activateSelected">
-                        {{ __('platform::table.users.bulk.activate') }}
+                        {{ __('access::users.table.bulk.activate') }}
                     </x-ui.table.menu-item>
                     <x-ui.table.menu-item icon="lucide-circle-slash" wire:click="deactivateSelected">
-                        {{ __('platform::table.users.bulk.deactivate') }}
+                        {{ __('access::users.table.bulk.deactivate') }}
                     </x-ui.table.menu-item>
                     {{-- Pide un valor: abre su panel en vez de ejecutar. --}}
                     <x-ui.table.menu-item icon="lucide-shield" x-on:click="$dispatch('bulk-open', { panel: 'role' })">
-                        {{ __('platform::table.users.bulk.change_role') }}…
+                        {{ __('access::users.table.bulk.change_role') }}…
                     </x-ui.table.menu-item>
                 @endcan
 
                 @if ($this->canRestore() && $status !== 'activos')
                     <x-ui.table.menu-item icon="lucide-rotate-ccw" wire:click="restoreSelected">
-                        {{ __('platform::table.users.bulk.restore') }}
+                        {{ __('access::users.table.bulk.restore') }}
                     </x-ui.table.menu-item>
                 @endif
 
                 @can('access.users.delete')
                     <x-ui.table.menu-item icon="lucide-trash-2" danger wire:click="confirmDeleteSelected">
-                        {{ __('platform::table.users.bulk.delete') }}
+                        {{ __('access::users.table.bulk.delete') }}
                     </x-ui.table.menu-item>
                 @endcan
             </x-ui.table.selection>
@@ -59,16 +59,16 @@
         <x-ui.table.new-button
             route="access.users.create"
             permission="access.users.create"
-            :model="__('platform::table.users.model')"
+            :model="__('access::users.table.model')"
         />
     </x-ui.table.toolbar>
 
     <x-ui.table.filters :active="$activeFilters">
         <x-ui.table.filter-input
-            :label="__('platform::table.users.filter_email')"
+            :label="__('access::users.table.filter_email')"
             icon="lucide-search"
             wire:model.live.debounce.400ms="filterEmail"
-            :placeholder="__('platform::table.users.filter_email_placeholder')"
+            :placeholder="__('access::users.table.filter_email_placeholder')"
         />
 
         {{-- Los que declaran su control en `filters()` se pintan solos. --}}
@@ -82,15 +82,15 @@
             name="role"
             icon="lucide-shield"
             action="changeRoleSelected"
-            :title="__('platform::table.users.bulk.change_role')"
-            :submit="__('platform::table.users.bulk.change_role')"
-            :scope="trans_choice('platform::table.users.bulk.change_role_scope', $currentSelectedCount)"
+            :title="__('access::users.table.bulk.change_role')"
+            :submit="__('access::users.table.bulk.change_role')"
+            :scope="trans_choice('access::users.table.bulk.change_role_scope', $currentSelectedCount)"
         >
             <x-zygma-select
                 class="w-64"
                 size="sm"
-                :label="__('platform::table.users.headers.role')"
-                :placeholder="__('platform::table.users.bulk.change_role_placeholder')"
+                :label="__('access::users.table.headers.role')"
+                :placeholder="__('access::users.table.bulk.change_role_placeholder')"
                 :options="collect($roles)->map(fn (string $label, string $name): array => ['value' => $name, 'label' => $label])->values()->all()"
                 wire:model="bulkRole"
             />
@@ -152,7 +152,7 @@
                     edit-permission="access.users.update"
                     delete-permission="access.users.delete"
                     restore-permission="access.users.restore"
-                    :model="__('platform::table.users.model')"
+                    :model="__('access::users.table.model')"
                     pinnable
                 />
             @endcell
@@ -163,6 +163,6 @@
         </x-zygma-table>
     </div>
 
-    <x-ui.table.footer :rows="$users" :entity="__('platform::table.users.entity')" />
+    <x-ui.table.footer :rows="$users" :entity="__('access::users.table.entity')" />
 
 </div>

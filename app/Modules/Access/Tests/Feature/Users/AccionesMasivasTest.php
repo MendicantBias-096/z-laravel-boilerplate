@@ -134,11 +134,11 @@ class AccionesMasivasTest extends TestCase
         Livewire::test(Table::class)
             ->set('status', 'todos')
             ->set('selected', [(string) $first->id, (string) $second->id])
-            ->assertSee(trans_choice('platform::table.users.bulk.change_role_scope', 1))
+            ->assertSee(trans_choice('access::users.table.bulk.change_role_scope', 1))
             ->call('confirmDeleteSelected')
             ->assertDispatched('ts-ui:dialog', fn (string $event, array $params): bool => str_contains(
                 (string) json_encode($params, JSON_UNESCAPED_UNICODE),
-                trans_choice('platform::table.users.bulk.delete_title', 1),
+                trans_choice('access::users.table.bulk.delete_title', 1),
             ));
     }
 

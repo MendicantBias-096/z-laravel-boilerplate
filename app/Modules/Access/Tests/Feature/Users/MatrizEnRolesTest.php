@@ -72,7 +72,7 @@ class MatrizEnRolesTest extends TestCase
 
     /**
      * Una clave que no existe no falla: `__()` devuelve la clave misma, y en
-     * pantalla se lee «platform::app.role_btn_create» donde debería ir un
+     * pantalla se lee «access::roles.form.btn_create» donde debería ir un
      * título. Se coló una en la ficha de rol y solo se vio mirando la captura.
      */
     public function test_no_queda_ninguna_clave_de_traduccion_sin_resolver(): void

@@ -84,7 +84,7 @@ class PermisosPorModuloTest extends TestCase
         $form->assertSee('Facturación')
             ->assertSee('Facturas')
             // «Restaurar» es de los básicos: el módulo no lo tiene que nombrar.
-            ->assertSeeHtml(__('platform::app.user_perm_cell', ['permission' => 'Restaurar', 'module' => 'Facturas']))
+            ->assertSeeHtml(__('access::roles.matrix.cell', ['permission' => 'Restaurar', 'module' => 'Facturas']))
             // Sin nombre se lee igual, en vez de enseñar una clave.
             ->assertSee('Credit Notes')
             ->assertSee('Permite cambiar el nombre, logo y favicon de la aplicación.')

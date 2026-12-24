@@ -13,15 +13,15 @@
         <x-ui.form-shell
             action="save"
             icon="lucide-shield"
-            :title="$record ? $record->display_name : __('platform::app.role_btn_create')"
-            :description="__('platform::app.role_permissions_desc')"
+            :title="$record ? $record->display_name : __('access::roles.form.btn_create')"
+            :description="__('access::roles.form.permissions_desc')"
         >
             <x-slot name="footer">
                 <x-ui.form-footer
                     :cancel-route="route('access.roles.index')"
-                    :label="__('platform::app.role_btn_save')"
+                    :label="__('access::roles.form.btn_save')"
                 >
-                    {{ trans_choice('platform::app.role_permissions_count', count($permissionList), ['count' => count($permissionList)]) }}
+                    {{ trans_choice('access::roles.form.permissions_count', count($permissionList), ['count' => count($permissionList)]) }}
                 </x-ui.form-footer>
             </x-slot>
 
@@ -33,20 +33,20 @@
                 <div class="mb-6 flex items-start gap-3 rounded-lg border border-amber-400/40 bg-amber-50 px-4 py-3 dark:border-amber-600/40 dark:bg-amber-950/30">
                     @svg('lucide-lock', 'mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400', ['aria-hidden' => 'true'])
                     <div>
-                        <p class="text-sm font-semibold text-amber-900 dark:text-amber-200">{{ __('platform::app.role_protected') }}</p>
-                        <p class="text-xs text-amber-800 dark:text-amber-300/80">{{ __('platform::app.role_protected_desc') }}</p>
+                        <p class="text-sm font-semibold text-amber-900 dark:text-amber-200">{{ __('access::roles.form.protected') }}</p>
+                        <p class="text-xs text-amber-800 dark:text-amber-300/80">{{ __('access::roles.form.protected_desc') }}</p>
                     </div>
                 </div>
             @endif
 
             <x-ui.form-section
-                :title="__('platform::app.role_name')"
-                :description="__('platform::app.role_name_hint')"
+                :title="__('access::roles.form.name')"
+                :description="__('access::roles.form.name_hint')"
             >
                 <div class="max-w-sm space-y-2">
                     <x-ts-input
                         wire:model.live.blur="display_name"
-                        placeholder="{{ __('platform::app.role_name_ph') }}"
+                        placeholder="{{ __('access::roles.form.name_ph') }}"
                         :disabled="$this->isProtected"
                     />
 
@@ -56,7 +56,7 @@
                          `administrador-de-cuentas`. --}}
                     @if ($name)
                         <p class="flex items-center gap-2 text-xs text-content-subtle">
-                            {{ __('platform::app.role_identifier') }}
+                            {{ __('access::roles.form.identifier') }}
                             <code class="rounded bg-panel-alt px-2 py-0.5 font-mono text-content-muted">{{ $name }}</code>
                         </p>
                     @endif
@@ -68,8 +68,8 @@
                  rol, que después sirve de plantilla al asignarlo. --}}
             <x-ui.form-section
                 stacked
-                :title="__('platform::app.role_permissions')"
-                :description="__('platform::app.role_permissions_matrix_desc')"
+                :title="__('access::roles.form.permissions')"
+                :description="__('access::roles.form.permissions_matrix_desc')"
             >
                 <x-ui.permissions.matrix
                     :matrix="$this->permissionMatrix"
