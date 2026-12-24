@@ -1,0 +1,19 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\[[module]]\Enums;
+
+use App\Modules\Platform\Enums\Concerns\ExtendedEnum;
+
+enum [[enum]]: string
+{
+    use ExtendedEnum;
+
+[[cases]]
+
+    public function description(): string
+    {
+        return __("[[texts]].values.[[field]].{$this->value}");
+    }
+}

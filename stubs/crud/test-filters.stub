@@ -1,0 +1,17 @@
+    public function test_each_filter_narrows_the_list(): void
+    {
+        $this->actingAs($this->createAdmin());
+        $match = [[Model]]::factory()->create(self::DATA);
+        [[Model]]::factory()->create([
+            [[others]]
+        ]);
+
+        foreach ([
+            [[cases]]
+        ] as $filter => $value) {
+            Livewire::test(Table::class)
+                ->set($filter, $value)
+                ->assertViewHas('rows', fn ($rows): bool => $rows->modelKeys() === [$match->id]);
+        }
+    }
+

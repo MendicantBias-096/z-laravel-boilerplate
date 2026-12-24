@@ -1,0 +1,7 @@
+        [
+            'label' => '[[context]]::permissions.group',
+            'icon' => '[[icon]]',
+            'active_route' => '[[context]].*',
+            'items' => [
+            ],
+        ],

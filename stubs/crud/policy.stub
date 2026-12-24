@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\[[module]]\Policies;
+
+use App\Modules\Access\Models\User;
+use App\Modules\[[module]]\Models\[[Model]];
+
+/**
+ * Quién puede qué, en un solo sitio (R39). Hoy basta el permiso; lo que dependa
+ * del registro —su dueño, su estado— se decide aquí.
+ */
+class [[Model]]Policy
+{
+    public function viewAny(User $actor): bool
+    {
+        return $actor->can('[[context]].[[resource]].view');
+    }
+
+    public function create(User $actor): bool
+    {
+        return $actor->can('[[context]].[[resource]].create');
+    }
+
+    public function update(User $actor, [[Model]] $record): bool
+    {
+        return $actor->can('[[context]].[[resource]].update');
+    }
+
+    public function delete(User $actor, [[Model]] $record): bool
+    {
+        return $actor->can('[[context]].[[resource]].delete');
+    }
+
+    public function restore(User $actor, [[Model]] $record): bool
+    {
+        return $actor->can('[[context]].[[resource]].restore');
+    }
+}

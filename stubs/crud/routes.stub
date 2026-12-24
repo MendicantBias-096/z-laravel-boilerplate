@@ -1,0 +1,13 @@
+Route::middleware(['web', 'auth', 'verified'])->prefix('[[prefix]]/[[resource]]')->name('[[context]].[[resource]].')->group(function (): void {
+    Route::view('/', '[[texts]].index')
+        ->can('viewAny', [[Model]]::class)
+        ->name('index');
+
+    Route::view('/create', '[[texts]].create')
+        ->can('create', [[Model]]::class)
+        ->name('create');
+
+    Route::get('/{[[model]]}/edit', fn ([[Model]] $[[model]]): Factory|View => view('[[texts]].edit', ['record' => $[[model]]]))
+        ->can('update', '[[model]]')
+        ->name('edit');
+});

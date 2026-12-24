@@ -1,0 +1,100 @@
+@php $activeFilters = $this->activeFilterCount(); @endphp
+
+<div x-data="{ showFilters: false }">
+    <x-ui.table.toolbar[[filtersProp]]>
+        <x-slot:status>
+            <x-ui.table.status :show="$this->canRestore()" :current="$status" :options="[
+                'activos' => __('platform::table.status.current'),
+                'eliminados' => __('platform::table.status.trashed'),
+                'todos' => __('platform::table.status.all'),
+            ]" />
+        </x-slot:status>
+
+        <x-slot:bulk>
+            <x-ui.table.selection :count="$selectedCount" :total="$rows->total()" :selecting-all="$selectingAll">
+                <x-slot:export>
+                    <x-ui.table.menu-item icon="lucide-file-spreadsheet" wire:click="exportSelected">
+                        {{ __('platform::table.bulk.export_csv') }}
+                    </x-ui.table.menu-item>
+                </x-slot:export>
+
+                @if ($this->canRestore() && $status !== 'activos')
+                    <x-ui.table.menu-item icon="lucide-rotate-ccw" wire:click="restoreSelected">
+                        {{ __('platform::table.bulk.restore') }}
+                    </x-ui.table.menu-item>
+                @endif
+
+                @can('[[context]].[[resource]].delete')
+                    <x-ui.table.menu-item icon="lucide-trash-2" danger wire:click="confirmDeleteSelected">
+                        {{ __('platform::table.bulk.delete') }}
+                    </x-ui.table.menu-item>
+                @endcan
+            </x-ui.table.selection>
+        </x-slot:bulk>
+
+        <x-slot:columns>
+            <x-ui.table.columns :headers="$headers" />
+        </x-slot:columns>
+
+        <x-slot:sort>
+            <x-ui.table.sort-active :headers="$headers" :show="$this->sortIsCustomized()" />
+        </x-slot:sort>
+
+        <x-ui.table.reset-view :show="$this->tableViewIsCustomized()" />
+
+        <x-ui.table.new-button
+            route="[[context]].[[resource]].create"
+            permission="[[context]].[[resource]].create"
+            :model="__('[[texts]].model')"
+        />
+    </x-ui.table.toolbar>
+
+    [[filtersPanel]]{{-- Solo se atenúa con lo que cambia las filas, y solo se desplaza el cuerpo
+         de la tabla: el paginador queda siempre a la vista. --}}
+    <div
+        wire:loading.class="opacity-60"
+        wire:target="{{ $this->tableLoadingTarget('status') }}"
+        class="zygma-table-fit transition-opacity duration-150"
+    >
+        <x-zygma-table
+            :headers="$headers"
+            :rows="$rows"
+            :sort="$sort"
+            :pinned-row="$pinnedRow"
+            selectable
+            :selected="$selected"
+            :selecting-all="$selectingAll"
+            mobile="cards"
+            striped
+        >
+            @cell('[[first]]', $row)
+                <div class="flex min-w-0 items-center gap-3">
+                    <span class="truncate" title="{{ $row->[[first]] }}">{{ $row->[[first]] }}</span>
+                    @if ($row->trashed())
+                        <x-zygma-badge tone="danger">{{ __('platform::table.status_deleted') }}</x-zygma-badge>
+                    @endif
+                </div>
+            @endcell
+
+            [[cells]]
+
+            @cell('action', $row)
+                <x-ui.table.actions
+                    :row="$row"
+                    edit-route="[[context]].[[resource]].edit"
+                    edit-permission="[[context]].[[resource]].update"
+                    delete-permission="[[context]].[[resource]].delete"
+                    restore-permission="[[context]].[[resource]].restore"
+                    :model="__('[[texts]].model')"
+                    pinnable
+                />
+            @endcell
+
+            <x-slot:empty>
+                <x-ui.table.empty :search="$search" :filters="$activeFilters" :status="$status" icon="[[icon]]" />
+            </x-slot:empty>
+        </x-zygma-table>
+    </div>
+
+    <x-ui.table.footer :rows="$rows" :entity="__('[[texts]].entity')" />
+</div>

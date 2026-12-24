@@ -50,6 +50,9 @@ return [
         'status' => 'Estado',
         'actions' => 'Acciones',
     ],
+    'yes' => 'Sí',
+    'no' => 'No',
+    'any' => 'Cualquiera',
     'status_active' => 'Activo',
     'status_deleted' => 'Eliminado',
 

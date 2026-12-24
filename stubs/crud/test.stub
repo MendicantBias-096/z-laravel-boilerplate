@@ -1,0 +1,144 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\[[module]]\Tests\Feature\[[Models]];
+
+use App\Modules\[[module]]\Livewire\[[Models]]\Form;
+use App\Modules\[[module]]\Livewire\[[Models]]\Table;
+use App\Modules\[[module]]\Models\[[Model]];
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class [[Model]]CrudTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const DATA = [
+        [[samples]]
+    ];
+
+    public function test_the_screens_open(): void
+    {
+        $this->actingAs($this->createAdmin());
+        $record = [[Model]]::factory()->create();
+
+        $this->get(route('[[context]].[[resource]].index'))->assertOk()->assertSee($record->[[first]]);
+        $this->get(route('[[context]].[[resource]].create'))->assertOk();
+        $this->get(route('[[context]].[[resource]].edit', $record))->assertOk()->assertSee($record->[[first]]);
+    }
+
+    public function test_a_record_is_created(): void
+    {
+        $this->actingAs($this->createAdmin());
+
+        Livewire::test(Form::class)
+            ->set($this->formData())
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('[[context]].[[resource]].index'));
+
+        $this->assertDatabaseHas('[[table]]', self::DATA);
+    }
+
+    public function test_a_record_is_edited(): void
+    {
+        $this->actingAs($this->createAdmin());
+        $record = [[Model]]::factory()->create();
+
+        Livewire::test(Form::class, ['record' => $record])
+            ->assertSet('form.[[first]]', $record->[[first]])
+            ->set($this->formData())
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseCount('[[table]]', 1);
+        $this->assertDatabaseHas('[[table]]', ['id' => $record->id, ...self::DATA]);
+    }
+
+    /** Sin tocar nada, guardar deja el registro como estaba. */
+    public function test_opening_and_saving_changes_nothing(): void
+    {
+        $this->actingAs($this->createAdmin());
+        $record = [[Model]]::factory()->create();
+
+        $before = $record->fresh()?->only($record->getFillable());
+
+        Livewire::test(Form::class, ['record' => $record])->call('save')->assertHasNoErrors();
+
+        $this->assertEquals($before, $record->fresh()?->only($record->getFillable()));
+    }
+
+    public function test_what_is_required_is_asked_for(): void
+    {
+        $this->actingAs($this->createAdmin());
+
+        Livewire::test(Form::class)->call('save')->assertHasErrors(['form.[[first]]' => 'required']);
+
+        $this->assertDatabaseEmpty('[[table]]');
+    }
+
+    public function test_a_record_is_archived_and_restored(): void
+    {
+        $this->actingAs($this->createAdmin());
+        $record = [[Model]]::factory()->create();
+
+        $table = Livewire::test(Table::class)->call('softDelete', $record->id);
+        $this->assertSoftDeleted($record);
+
+        $table->set('status', 'eliminados')->assertSee($record->[[first]])->call('restore', $record->id);
+        $this->assertNotSoftDeleted($record);
+    }
+
+    public function test_the_selected_rows_are_archived_and_downloaded(): void
+    {
+        $this->actingAs($this->createAdmin());
+        [$chosen, $other] = [[Model]]::factory()->count(2)->create();
+
+        Livewire::test(Table::class)
+            ->set('selected', [$chosen->id])
+            ->call('exportSelected')
+            ->assertFileDownloaded()
+            ->call('deleteSelected');
+
+        $this->assertSoftDeleted($chosen);
+        $this->assertNotSoftDeleted($other);
+    }
+
+    public function test_the_search_finds_a_record(): void
+    {
+        $this->actingAs($this->createAdmin());
+        $match = [[Model]]::factory()->create(self::DATA);
+        $other = [[Model]]::factory()->create();
+
+        Livewire::test(Table::class)
+            ->set('search', [[firstSample]])
+            ->assertViewHas('rows', fn ($rows): bool => $rows->modelKeys() === [$match->id])
+            ->assertDontSee($other->[[first]]);
+    }
+
+[[filtersTest]]    public function test_without_permission_nothing_opens_or_changes(): void
+    {
+        $record = [[Model]]::factory()->create();
+        $this->actingAs($this->createUser());
+
+        $this->get(route('[[context]].[[resource]].index'))->assertForbidden();
+        $this->get(route('[[context]].[[resource]].create'))->assertForbidden();
+        $this->get(route('[[context]].[[resource]].edit', $record))->assertForbidden();
+
+        Livewire::test(Form::class)->set($this->formData())->call('save')->assertForbidden();
+        Livewire::test(Form::class, ['record' => $record])->call('save')->assertForbidden();
+        Livewire::test(Table::class)->call('softDelete', $record->id)->assertForbidden();
+        Livewire::test(Table::class)->set('selected', [$record->id])->call('exportSelected')->assertForbidden();
+
+        $this->assertDatabaseCount('[[table]]', 1);
+        $this->assertNotSoftDeleted($record);
+    }
+
+    /** @return array<string, mixed> */
+    private function formData(): array
+    {
+        return collect(self::DATA)->mapWithKeys(fn (mixed $value, string $field): array => ["form.{$field}" => $value])->all();
+    }
+}

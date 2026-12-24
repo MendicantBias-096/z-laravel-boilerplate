@@ -1,0 +1,11 @@
+<?php
+
+declare(strict_types=1);
+
+use Diglactic\Breadcrumbs\Breadcrumbs;
+use Diglactic\Breadcrumbs\Generator as BreadcrumbTrail;
+
+// El nodo raíz no tiene URL: es la etiqueta del grupo, con el icono del menú.
+Breadcrumbs::for('[[context]]', function (BreadcrumbTrail $trail): void {
+    $trail->push(__('[[context]]::permissions.group'), null, ['icon' => '[[icon]]']);
+});

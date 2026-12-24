@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\[[module]]\Tests\Unit;
+
+use App\Modules\[[module]]\Actions\Save[[Model]];
+use App\Modules\[[module]]\Data\[[Model]]Data;
+[[enumImports]]
+use App\Modules\[[module]]\Models\[[Model]];
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class Save[[Model]]Test extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_it_creates_a_record_and_edits_another(): void
+    {
+        $actor = $this->createAdmin();
+        $existing = [[Model]]::factory()->create();
+
+        $created = new Save[[Model]]()->handle($actor, $this->data());
+        $edited = new Save[[Model]]()->handle($actor, $this->data(), $existing);
+
+        $this->assertNotSame($existing->id, $created->id);
+        $this->assertSame([[firstSample]], $created->refresh()->[[first]]);
+        $this->assertSame($existing->id, $edited->id);
+        $this->assertSame([[firstSample]], $existing->refresh()->[[first]]);
+    }
+
+    /** Un job no pasa por la ruta ni por la pantalla: aquí también se pregunta. */
+    public function test_it_refuses_an_actor_without_permission(): void
+    {
+        $actor = $this->createUser();
+        $existing = [[Model]]::factory()->create();
+
+        $this->assertThrows(fn () => new Save[[Model]]()->handle($actor, $this->data()), AuthorizationException::class);
+        $this->assertThrows(fn () => new Save[[Model]]()->handle($actor, $this->data(), $existing), AuthorizationException::class);
+
+        $this->assertDatabaseCount('[[table]]', 1);
+    }
+
+    private function data(): [[Model]]Data
+    {
+        return new [[Model]]Data(
+            [[dataSamples]]
+        );
+    }
+}

@@ -9,9 +9,9 @@ return [
      *
      * Cada ítem puede tener:
      *   label       - Clave de traducción o texto (pasa por __())
-     *   icon        - Nombre del icono HeroIcons (outline)
+     *   icon        - Nombre del icono en lucide.dev, con prefijo: 'lucide-home'
      *   route       - Nombre de la ruta Laravel
-     *   active_route- Patrón wildcard para marcar activo (ej: 'dashboard.users.*')
+     *   active_route- Patrón wildcard para marcar activo (ej: 'access.users.*')
      *   permission  - Permiso requerido (Spatie)
      *   permissions - Array de permisos; basta tener uno
      *   items       - Array de hijos → convierte el ítem en dropdown
@@ -19,6 +19,8 @@ return [
      * Regla de visibilidad con hijos:
      *   El padre se muestra si el usuario tiene permiso de al menos un hijo.
      *   Si el hijo tiene 'permission', el usuario debe tenerlo para verlo.
+     *
+     * `php artisan make:crud` escribe aquí la entrada de cada CRUD.
      */
     'menu' => [
         [
@@ -27,7 +29,6 @@ return [
             'route' => 'dashboard',
         ],
 
-        // Personal
         [
             'label' => 'platform::menu.access',
             'icon' => 'lucide-users',
@@ -54,52 +55,6 @@ return [
             'route' => 'platform.docs.index',
             'active_route' => 'platform.docs.*',
         ],
-
-        // Operaciones
-        // [
-        //     'label'        => 'Operaciones',
-        //     'icon'         => 'layout-grid',
-        //     'active_route' => 'operations.*',
-        //     'items' => [
-        //         [
-        //             'label'        => 'Dashboard',
-        //             'route'        => 'operations.dashboard',
-        //             'active_route' => 'operations.dashboard',
-        //         ],
-        //         [
-        //             'label'        => 'Usuarios',
-        //             'route'        => 'operations.users.index',
-        //             'active_route' => 'operations.users.*',
-        //             'permission'   => 'access.users.view',
-        //         ],
-        //         [
-        //             'label'        => 'Roles',
-        //             'route'        => 'operations.roles.index',
-        //             'active_route' => 'operations.roles.*',
-        //             'permission'   => 'access.roles.view',
-        //         ],
-        //     ],
-        // ],
-
-        // Ventas
-        // [
-        //     'label'        => 'Ventas',
-        //     'icon'         => 'bar-chart-2',
-        //     'active_route' => 'sales.*',
-        //     'items' => [
-        //         [
-        //             'label'        => 'Dashboard',
-        //             'route'        => 'sales.dashboard',
-        //             'active_route' => 'sales.dashboard',
-        //         ],
-        //         [
-        //             'label'        => 'Clientes',
-        //             'route'        => 'sales.customers.index',
-        //             'active_route' => 'sales.customers.*',
-        //             'permission'   => 'ver clientes',
-        //         ],
-        //     ],
-        // ],
     ],
 
 ];

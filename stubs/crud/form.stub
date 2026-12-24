@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\[[module]]\Livewire\[[Models]];
+
+use App\Modules\Access\Models\User;
+use App\Modules\[[module]]\Actions\Save[[Model]];
+use App\Modules\[[module]]\Livewire\Forms\[[Model]]Form;
+use App\Modules\[[module]]\Models\[[Model]];
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+use TallStackUi\Traits\Interactions;
+
+class Form extends Component
+{
+    use Interactions;
+
+    #[Locked]
+    public ?[[Model]] $record = null;
+
+    public [[Model]]Form $form;
+
+    public function mount(): void
+    {
+        if ($this->record instanceof [[Model]]) {
+            $this->form->fill($this->record);
+        }
+    }
+
+    public function save(Save[[Model]] $save): void
+    {
+        $isEdit = $this->record instanceof [[Model]];
+
+        // La puerta de la ruta no corre en una petición de Livewire (R58).
+        $this->authorize($isEdit ? 'update' : 'create', $this->record ?? [[Model]]::class);
+
+        $actor = auth()->user();
+        assert($actor instanceof User);
+
+        $this->form->validate();
+        $save->handle($actor, $this->form->toData(), $this->record);
+
+        $this->toast()
+            ->success(__('platform::app.success'), __($isEdit ? 'platform::app.updated' : 'platform::app.created', ['model' => __('[[texts]].model')]))
+            ->flash()
+            ->send();
+
+        $this->redirect(route('[[context]].[[resource]].index'), navigate: true);
+    }
+
+    public function render(): Factory|View
+    {
+        return view('[[texts]]._form');
+    }
+}
