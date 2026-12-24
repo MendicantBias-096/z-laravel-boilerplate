@@ -133,6 +133,26 @@ class TablasDeZygmaTest extends TestCase
         $this->assertSame(2, (int) $row->permissions_count);
     }
 
+    /** El paquete pide el texto de ese botón sin su prefijo, y no lo trae (LDT-159). */
+    public function test_the_button_that_pins_a_row_says_what_it_does(): void
+    {
+        $this->actingAs($this->createAdmin());
+        $rows = [[UsersTable::class, User::factory()->create()->id], [RolesTable::class, Role::findByName('admin')->id]];
+
+        foreach (['es' => ['Fijar arriba', 'Soltar'], 'en' => ['Pin to top', 'Unpin']] as $locale => [$pin, $unpin]) {
+            app()->setLocale($locale);
+
+            foreach ($rows as [$table, $id]) {
+                Livewire::test($table)
+                    ->assertSeeHtml($pin)
+                    ->call('togglePinnedRow', $id)
+                    ->assertSeeHtml($unpin)
+                    ->assertDontSeeHtml('table.unpin_row')
+                    ->assertDontSeeHtml('table.pin_row');
+            }
+        }
+    }
+
     public function test_both_tables_speak_only_english_to_an_english_user(): void
     {
         $this->actingAs($this->createAdmin());
