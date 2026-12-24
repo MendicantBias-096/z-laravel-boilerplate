@@ -15,15 +15,16 @@ class NotificationsService
     /**
      * Disparar una notificación basada en un evento del config.
      *
-     * Busca el evento en config/notifications.php, resuelve los usuarios
-     * que tienen el permiso asociado y les envía la notificación.
+     * Busca el evento entre los que declara cada módulo en su
+     * `Config/notifications.php`, resuelve los usuarios que tienen el permiso
+     * asociado y les envía la notificación.
      */
     public static function fire(string $event, Notification $notification): void
     {
         $config = config("notifications.events.{$event}");
 
         if (! $config) {
-            Log::warning("NotificationsService: evento [{$event}] no definido en config/notifications.php");
+            Log::warning("NotificationsService: evento [{$event}] no declarado en el Config/notifications.php de ningún módulo");
 
             return;
         }

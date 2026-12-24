@@ -112,7 +112,7 @@ class TablasDeZygmaTest extends TestCase
         $row = Livewire::test(UsersTable::class)
             ->set('search', 'inactiva')
             ->assertSeeText('Encargado de bodega')
-            ->assertSeeText(__('platform::table.users.status_inactive'))
+            ->assertSeeText(__('access::users.table.status_inactive'))
             ->viewData('users')
             ->first();
 

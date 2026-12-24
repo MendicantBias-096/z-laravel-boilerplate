@@ -18,8 +18,8 @@ class UserCreatedNotification extends BaseNotification
     public function toDatabase(object $notifiable): array
     {
         return [
-            'title' => __('platform::notifications.events.user_created_title'),
-            'message' => __('platform::notifications.events.user_created_message', [
+            'title' => __('access::notifications.user_created_title'),
+            'message' => __('access::notifications.user_created_message', [
                 'name' => $this->createdUser->name,
             ]),
             'url' => route('access.users.index'),

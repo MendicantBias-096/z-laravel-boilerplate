@@ -36,17 +36,17 @@ class Table extends Component
     {
         return [
             // Todas declaran ancho: sin él, el motor no deja fijarla ni estirarla.
-            Column::make(__('platform::table.roles.headers.name'), 'display_name')->sortable()->searchable()
+            Column::make(__('access::roles.table.headers.name'), 'display_name')->sortable()->searchable()
                 ->cell()->width('15rem')->pinned()
                 ->exportUsing(fn (Role $role): string => $this->plainText($role->display_name ?? $role->name)),
-            Column::make(__('platform::table.roles.headers.identifier'), 'name')->sortable()->searchable()
+            Column::make(__('access::roles.table.headers.identifier'), 'name')->sortable()->searchable()
                 ->cell()->width('15rem')
                 ->exportUsing(fn (Role $role): string => $this->plainText($role->name)),
-            Column::make(__('platform::table.roles.headers.permissions'), 'permissions_count')->counts('permissions')
+            Column::make(__('access::roles.table.headers.permissions'), 'permissions_count')->counts('permissions')
                 ->sortable()->cell()->width('9rem'),
-            Column::make(__('platform::table.roles.headers.users'), 'users_count')->counts('assignedUsers')
+            Column::make(__('access::roles.table.headers.users'), 'users_count')->counts('assignedUsers')
                 ->sortable()->width('9rem'),
-            Column::action(__('platform::table.roles.headers.actions'))->width('6.25rem'),
+            Column::action(__('access::roles.table.headers.actions'))->width('6.25rem'),
         ];
     }
 
@@ -54,17 +54,17 @@ class Table extends Component
     protected function filters(): array
     {
         return [
-            Filter::make(__('platform::table.roles.filter_kind'), 'kind')
+            Filter::make(__('access::roles.table.filter_kind'), 'kind')
                 ->select([
-                    'plataforma' => __('platform::table.roles.kind_platform'),
-                    'propio' => __('platform::table.roles.kind_own'),
-                ], __('platform::table.roles.filter_kind_all'))
+                    'plataforma' => __('access::roles.table.kind_platform'),
+                    'propio' => __('access::roles.table.kind_own'),
+                ], __('access::roles.table.filter_kind_all'))
                 ->using(fn (Builder $query, string $kind) => $query->where('is_protected', $kind === 'plataforma')),
-            Filter::make(__('platform::table.roles.headers.users'), 'use')
+            Filter::make(__('access::roles.table.headers.users'), 'use')
                 ->select([
-                    'con' => __('platform::table.roles.use_with'),
-                    'sin' => __('platform::table.roles.use_without'),
-                ], __('platform::table.roles.filter_use_all'))
+                    'con' => __('access::roles.table.use_with'),
+                    'sin' => __('access::roles.table.use_without'),
+                ], __('access::roles.table.filter_use_all'))
                 ->using(fn (Builder $query, string $use) => $use === 'con' ? $query->has('assignedUsers') : $query->doesntHave('assignedUsers')),
         ];
     }
@@ -109,7 +109,7 @@ class Table extends Component
     {
         $this->authorize('access.roles.view');
 
-        return $this->exportCsv($this->selectedQuery($this->listedQuery()), __('platform::table.roles.entity'));
+        return $this->exportCsv($this->selectedQuery($this->listedQuery()), __('access::roles.table.entity'));
     }
 
     public function confirmDeleteSelected(): void
@@ -124,15 +124,15 @@ class Table extends Component
             return;
         }
 
-        $warning = __('platform::table.roles.bulk.delete_description');
+        $warning = __('access::roles.table.bulk.delete_description');
         $kept = $this->selectedCount($this->listedQuery()) - $deletable;
 
         if ($kept > 0) {
-            $warning .= ' '.trans_choice('platform::table.roles.bulk.delete_kept', $kept);
+            $warning .= ' '.trans_choice('access::roles.table.bulk.delete_kept', $kept);
         }
 
         $this->dialog()
-            ->question(trans_choice('platform::table.roles.bulk.delete_title', $deletable), $warning)
+            ->question(trans_choice('access::roles.table.bulk.delete_title', $deletable), $warning)
             ->confirm(__('platform::table.dialog.delete.confirm'), 'deleteSelected')
             ->cancel(__('platform::table.dialog.cancel'))
             ->send();
@@ -159,13 +159,13 @@ class Table extends Component
         NotificationsService::fire('role_deleted', new RolesDeletedNotification($roles->count()));
 
         $this->toast()
-            ->success(__('platform::app.success'), trans_choice('platform::table.roles.bulk.deleted', $roles->count()))
+            ->success(__('platform::app.success'), trans_choice('access::roles.table.bulk.deleted', $roles->count()))
             ->send();
     }
 
     private function warnNothingToDelete(): void
     {
-        $this->toast()->warning(__('platform::app.role_delete_error'), __('platform::table.roles.bulk.nothing'))->send();
+        $this->toast()->warning(__('access::roles.delete.error'), __('access::roles.table.bulk.nothing'))->send();
     }
 
     public function confirmDelete(string|int $id): void
@@ -175,21 +175,21 @@ class Table extends Component
         $role = Role::findOrFail($id);
 
         if ($role->is_protected) {
-            $this->toast()->error(__('platform::app.role_delete_error'), __('platform::app.role_delete_protected', ['name' => $role->display_name]))->send();
+            $this->toast()->error(__('access::roles.delete.error'), __('access::roles.delete.protected', ['name' => $role->display_name]))->send();
 
             return;
         }
 
         if ($role->assignedUsers()->exists()) {
-            $this->toast()->error(__('platform::app.role_delete_error'), __('platform::app.role_delete_has_users', ['name' => $role->display_name]))->send();
+            $this->toast()->error(__('access::roles.delete.error'), __('access::roles.delete.has_users', ['name' => $role->display_name]))->send();
 
             return;
         }
 
         $this->dialog()
-            ->question(__('platform::app.role_delete_title'), __('platform::app.role_delete_desc', ['name' => $role->display_name]))
-            ->confirm(__('platform::app.role_delete_confirm'), 'delete', $id)
-            ->cancel(__('platform::app.role_delete_cancel'))
+            ->question(__('access::roles.delete.title'), __('access::roles.delete.desc', ['name' => $role->display_name]))
+            ->confirm(__('access::roles.delete.confirm'), 'delete', $id)
+            ->cancel(__('access::roles.delete.cancel'))
             ->send();
     }
 
@@ -210,13 +210,13 @@ class Table extends Component
         }
 
         if ($role->is_protected) {
-            $this->toast()->error(__('platform::app.role_delete_error'), __('platform::app.role_delete_protected', ['name' => $role->display_name]))->send();
+            $this->toast()->error(__('access::roles.delete.error'), __('access::roles.delete.protected', ['name' => $role->display_name]))->send();
 
             return;
         }
 
         if ($role->assignedUsers()->exists()) {
-            $this->toast()->error(__('platform::app.role_delete_error'), __('platform::app.role_delete_has_users', ['name' => $role->display_name]))->send();
+            $this->toast()->error(__('access::roles.delete.error'), __('access::roles.delete.has_users', ['name' => $role->display_name]))->send();
 
             return;
         }
@@ -227,7 +227,7 @@ class Table extends Component
 
         NotificationsService::fire('role_deleted', new RoleDeletedNotification($roleName));
 
-        $this->toast()->success(__('platform::app.role_deleted'), __('platform::app.role_deleted_desc'))->send();
+        $this->toast()->success(__('access::roles.delete.done'), __('access::roles.delete.done_desc'))->send();
     }
 
     public function render(): Factory|View

@@ -297,6 +297,11 @@ the screen that forgot it.
 
 ## Naming Conventions
 
+Names are in English: classes, methods, variables, files. Comments and docs are
+in Spanish. What a person reads on screen comes from the module's
+`Resources/lang/{es,en}`, never from the code; `TranslationsTest` goes red when a
+key is missing in either language.
+
 | Element | Convention | Example |
 | --- | --- | --- |
 | Livewire namespace | `App\Modules\{Context}\Livewire` | `App\Modules\Access\Livewire\Users` |
@@ -498,6 +503,8 @@ $this->mergeConfigFrom(__DIR__.'/Config/permissions.php', 'permissions.billing')
 - The names on screen come from the module's `lang/{es,en}/permissions.php`:
   `group`, `resources.{resource}`, `verbs.{verb}` for a verb of its own, and
   `descriptions.{resource}.{verb}`, nested, never `'invoices.view' =>`.
+- A notification the module sends goes in its `Config/notifications.php` (who gets
+  it, by which channel), merged into `notifications.events`. Copy Access.
 - `config('roles')` holds the sum. The admin role gets every permission; other
   roles get theirs on the Roles screen.
 - Run `php artisan roles:sync` after adding one to an installed project.

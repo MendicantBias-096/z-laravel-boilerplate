@@ -28,7 +28,6 @@ class PlatformServiceProvider extends ServiceProvider
 
     public function register(): void
     {
-        $this->mergeConfigFrom(__DIR__.'/Config/notifications.php', 'notifications');
         $this->mergeConfigFrom(__DIR__.'/Config/permissions.php', 'permissions.platform');
     }
 

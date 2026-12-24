@@ -6,8 +6,80 @@ return [
 
     'title' => 'Roles',
     'create' => 'New role',
-    'users' => 'Users',
-    'new_user' => 'New user',
+    'menu' => 'Roles & Permissions',
+
+    'form' => [
+        'name' => 'Role name',
+        'name_ph' => 'e.g. Warehouse Manager',
+        'name_hint' => 'Enter the name as it will appear in the interface.',
+        'identifier' => 'Identifier',
+        'permissions' => 'Role permissions',
+        'permissions_desc' => 'Select the access this role will have.',
+        'btn_create' => 'New role',
+        'btn_save' => 'Save',
+        'protected' => 'Platform role',
+        'protected_desc' => 'This role is defined by the application code. Its name and permissions are restored on every install, so here they are read-only.',
+        'protected_error' => 'Cannot edit',
+        'permissions_matrix_desc' => 'Tick what this role can do. Anyone assigned to it inherits this template.',
+        'permissions_count' => '{0} No permissions|{1} :count permission granted|[2,*] :count permissions granted',
+        'created_desc' => 'Role created successfully.',
+        'updated_desc' => 'Role updated successfully.',
+    ],
+
+    'table' => [
+        'model' => 'role',
+        'entity' => 'roles',
+        'headers' => [
+            'name' => 'Name',
+            'identifier' => 'Identifier',
+            'permissions' => 'Permissions',
+            'users' => 'Users',
+            'actions' => 'Actions',
+        ],
+        'filter_kind' => 'Origin',
+        'filter_kind_all' => 'Platform and your own',
+        'kind_platform' => 'Platform',
+        'kind_own' => 'Your own',
+        'filter_use_all' => 'With and without users',
+        'use_with' => 'With users',
+        'use_without' => 'Without users',
+        'bulk' => [
+            'delete' => 'Delete',
+            'delete_title' => 'Delete :count role?|Delete :count roles?',
+            'delete_description' => 'This cannot be undone.',
+            'delete_kept' => ':count of the selected stays: it is a platform role or has users.|:count of the selected stay: they are platform roles or have users.',
+            'deleted' => ':count role deleted.|:count roles deleted.',
+            'nothing' => 'The selected roles are platform roles or have users.',
+        ],
+    ],
+
+    'delete' => [
+        'title' => 'Delete role?',
+        'desc' => 'The role ":name" will be permanently deleted.',
+        'confirm' => 'Delete',
+        'cancel' => 'Cancel',
+        'error' => 'Cannot delete',
+        'has_users' => 'The role ":name" has assigned users. The deleted ones count too.',
+        'protected' => 'The role ":name" is defined by the platform and would be recreated on the next install.',
+        'done' => 'Role deleted',
+        'done_desc' => 'The role was deleted successfully.',
+    ],
+
+    // La matriz de permisos: encabezados, y lo que oye un lector de pantalla.
+    'matrix' => [
+        'filter' => 'Filter by module',
+        'filter_ph' => 'All modules',
+        'no_results' => 'No module matches the filter.',
+        'module_col' => 'Module',
+        'extras' => 'Other permissions',
+        'absent' => 'Not available',
+        'table_caption' => 'Permissions for the :group group, by module and action.',
+        'toggle_col' => 'Grant or revoke “:verb” across the group',
+        'toggle_all' => 'Grant or revoke every permission in :module',
+        'cell' => ':permission · :module',
+        'granted' => 'Granted :count permissions in :subject',
+        'revoked' => 'Revoked :count permissions in :subject',
+    ],
 
     /**
      * Los verbos: el eje de columnas de la matriz de permisos. Salen de la

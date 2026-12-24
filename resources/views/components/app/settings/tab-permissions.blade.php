@@ -17,7 +17,7 @@
                     </div>
                 </div>
             @else
-                <p class="text-sm text-content-muted">{{ __('platform::app.user_role_ph') }}</p>
+                <p class="text-sm text-content-muted">{{ __('access::users.form.role_ph') }}</p>
             @endif
         </div>
     </div>

@@ -75,7 +75,7 @@ class Form extends Component
         // Antes que la Policy, que también lo niega: aquí se explica por qué.
         if ($this->isProtected()) {
             $this->toast()
-                ->error(__('platform::app.role_protected_error'), __('platform::app.role_protected_desc'))
+                ->error(__('access::roles.form.protected_error'), __('access::roles.form.protected_desc'))
                 ->send();
 
             return;
@@ -100,7 +100,7 @@ class Form extends Component
         );
 
         $this->toast()
-            ->success('Éxito', $isEdit ? 'Rol actualizado correctamente.' : 'Rol creado correctamente.')
+            ->success(__('platform::app.success'), $isEdit ? __('access::roles.form.updated_desc') : __('access::roles.form.created_desc'))
             ->flash()
             ->send();
 

@@ -170,7 +170,7 @@ trait WithPermissionMatrix
                     'cells' => $cells,
                     'extras' => array_values(array_filter(
                         $permissions,
-                        fn (string $p): bool => ! in_array($this->verbOf($p), $columns, true)
+                        fn (string $name): bool => ! in_array($this->verbOf($name), $columns, true)
                     )),
                 ];
             }
@@ -262,7 +262,7 @@ trait WithPermissionMatrix
     private function announce(bool $granting, int $count, string $subject): void
     {
         $this->permissionAnnouncement = __(
-            $granting ? 'platform::app.user_perm_granted' : 'platform::app.user_perm_revoked',
+            $granting ? 'access::roles.matrix.granted' : 'access::roles.matrix.revoked',
             ['count' => $count, 'subject' => $subject],
         );
     }
@@ -339,8 +339,8 @@ trait WithPermissionMatrix
      */
     private function verbOf(string $permission): string
     {
-        $partes = explode('.', $permission);
+        $parts = explode('.', $permission);
 
-        return end($partes);
+        return end($parts);
     }
 }

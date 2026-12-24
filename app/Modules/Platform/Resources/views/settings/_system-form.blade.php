@@ -9,7 +9,7 @@
                     @if ($logo)
                         <img
                             src="{{ $logo->temporaryUrl() }}"
-                            alt="Vista previa"
+                            alt="{{ __('platform::settings.preview') }}"
                             class="h-16 w-16 rounded-xl object-cover ring-2 ring-line"
                         >
                     @elseif (\App\Modules\Platform\Models\Setting::get('logo_path'))
@@ -35,7 +35,7 @@
                         accept="image/png,image/jpeg,image/svg+xml,image/webp"
                         class="block w-full text-sm text-content-subtle file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-line file:bg-panel-alt file:px-3 file:py-1.5 file:text-sm file:text-content hover:file:bg-panel"
                     >
-                    <p class="mt-1 text-xs text-content-muted">PNG, JPG, SVG o WebP. Máx. 2 MB.</p>
+                    <p class="mt-1 text-xs text-content-muted">{{ __('platform::settings.logo_hint') }}</p>
                     @error('logo')
                         <p class="mt-1 text-xs text-danger">{{ $message }}</p>
                     @enderror
@@ -48,7 +48,7 @@
                     @if ($favicon)
                         <img
                             src="{{ $favicon->temporaryUrl() }}"
-                            alt="Vista previa"
+                            alt="{{ __('platform::settings.preview') }}"
                             class="h-16 w-16 rounded-xl object-cover ring-2 ring-line"
                         >
                     @elseif (\App\Modules\Platform\Models\Setting::get('favicon_path'))
@@ -71,7 +71,7 @@
                         accept="image/png,image/jpeg,image/svg+xml,image/webp,image/x-icon"
                         class="block w-full text-sm text-content-subtle file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-line file:bg-panel-alt file:px-3 file:py-1.5 file:text-sm file:text-content hover:file:bg-panel"
                     >
-                    <p class="mt-1 text-xs text-content-muted">PNG, SVG, WebP o ICO. Máx. 512 KB.</p>
+                    <p class="mt-1 text-xs text-content-muted">{{ __('platform::settings.favicon_hint') }}</p>
                     @error('favicon')
                         <p class="mt-1 text-xs text-danger">{{ $message }}</p>
                     @enderror
@@ -82,15 +82,15 @@
 
         <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <x-ts-input
-                label="Nombre de la aplicación"
+                :label="__('platform::settings.app_name')"
                 wire:model="app_name"
-                placeholder="Ej. Mi Sistema"
+                :placeholder="__('platform::settings.app_name_ph')"
             />
             <x-ts-input
-                label="Nombre corto (sidebar)"
+                :label="__('platform::settings.app_short_name')"
                 wire:model="app_short_name"
-                placeholder="Ej. MiSys"
-                hint="Máx. 20 caracteres. Si se deja vacío se trunca el nombre principal."
+                :placeholder="__('platform::settings.app_short_name_ph')"
+                :hint="__('platform::settings.app_short_name_hint')"
             />
         </div>
 
@@ -98,16 +98,16 @@
         <details class="mt-4 group">
             <summary class="flex cursor-pointer items-center gap-1.5 text-xs text-content-subtle select-none hover:text-content-muted transition-colors">
                 @svg('lucide-info', 'size-3.5 shrink-0')
-                ¿El nombre no aparece en la pestaña del navegador?
+                {{ __('platform::settings.app_name_help') }}
             </summary>
             <p class="mt-2 text-xs text-content-subtle leading-relaxed pl-5">
-                Un técnico de TI puede resolver esto configurando la variable <code class="rounded bg-panel-alt px-1 font-mono">APP_NAME</code> en el servidor para que los logs y servicios del sistema queden alineados.
+                {{ __('platform::settings.app_name_help_text') }}
             </p>
         </details>
 
         <div class="mt-4 flex justify-end">
             <x-ts-button type="submit" wire:loading.attr="disabled" sm>
-                Guardar cambios
+                {{ __('platform::settings.save_changes') }}
             </x-ts-button>
         </div>
     </form>

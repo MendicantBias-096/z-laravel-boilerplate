@@ -44,7 +44,7 @@
                 wire:model="email"
                 type="email"
                 label="{{ __('platform::public.email') }}"
-                placeholder="tu@email.com"
+                :placeholder="__('access::users.form.email_ph')"
                 autocomplete="email"
             />
 

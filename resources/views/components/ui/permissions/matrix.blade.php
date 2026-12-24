@@ -29,11 +29,11 @@
         <div class="min-w-0 flex-1 sm:max-w-sm">
             <x-ts-select.styled
                 wire:model.live="moduleFilter"
-                :label="__('platform::app.user_permissions_filter')"
+                :label="__('access::roles.matrix.filter')"
                 :options="$this->moduleOptions"
                 option-label="label"
                 option-value="value"
-                :placeholder="__('platform::app.user_permissions_filter_ph')"
+                :placeholder="__('access::roles.matrix.filter_ph')"
                 multiple
                 searchable
             />
@@ -49,7 +49,7 @@
 
     @if ($matrix['tables'] === [] && $matrix['blocks'] === [])
         <p class="py-12 text-center text-sm text-content-muted">
-            {{ __('platform::app.user_permissions_no_results') }}
+            {{ __('access::roles.matrix.no_results') }}
         </p>
     @endif
 
@@ -68,7 +68,7 @@
                 <div role="region" aria-labelledby="grupo-{{ $group }}" tabindex="0" class="overflow-x-auto rounded-lg border border-line">
                     <table class="w-full border-collapse text-sm">
                         <caption class="sr-only">
-                            {{ __('platform::app.user_perm_table_caption', ['group' => PermissionCatalog::groupName($group)]) }}
+                            {{ __('access::roles.matrix.table_caption', ['group' => PermissionCatalog::groupName($group)]) }}
                         </caption>
 
                         <thead>
@@ -77,7 +77,7 @@
                                      que el rótulo caiga sobre el nombre del módulo
                                      y no sobre el cuadro. --}}
                                 <th scope="col" class="sticky start-0 z-20 w-64 bg-panel-alt py-2.5 pe-4 ps-[2.625rem] text-start text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-content">
-                                    {{ __('platform::app.user_perm_module_col') }}
+                                    {{ __('access::roles.matrix.module_col') }}
                                 </th>
 
                                 @foreach ($table['columns'] as $verb)
@@ -88,7 +88,7 @@
                                             wire:click="toggleColumn('{{ $group }}', '{{ $verb }}')"
                                             role="checkbox"
                                             aria-checked="{{ ['all' => 'true', 'some' => 'mixed', 'none' => 'false'][$columnState] }}"
-                                            aria-label="{{ __('platform::app.user_perm_toggle_col', ['verb' => __("access::roles.verbs.{$verb}")]) }}"
+                                            aria-label="{{ __('access::roles.matrix.toggle_col', ['verb' => __("access::roles.verbs.{$verb}")]) }}"
                                             @disabled($disabled)
                                             @class([
                                                 'flex w-full flex-col items-center gap-1.5 px-2 py-2 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-content-muted',
@@ -102,7 +102,7 @@
                                 @endforeach
 
                                 <th scope="col" class="w-56 border-s border-line px-3 py-2.5 text-start text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-content-subtle">
-                                    {{ __('platform::app.user_perm_extras') }}
+                                    {{ __('access::roles.matrix.extras') }}
                                 </th>
                             </tr>
                         </thead>
@@ -128,7 +128,7 @@
                                             wire:click="toggleModule('{{ $module }}')"
                                             role="checkbox"
                                             aria-checked="{{ ['all' => 'true', 'some' => 'mixed', 'none' => 'false'][$moduleState] }}"
-                                            aria-label="{{ __('platform::app.user_perm_toggle_all', ['module' => PermissionCatalog::moduleName($module)]) }}"
+                                            aria-label="{{ __('access::roles.matrix.toggle_all', ['module' => PermissionCatalog::moduleName($module)]) }}"
                                             @disabled($disabled)
                                             @class([
                                                 'flex h-full min-h-11 w-full min-w-44 items-center gap-2.5 px-4',
@@ -154,7 +154,7 @@
                                                  «existe y no lo marcaste». --}}
                                             <td class="border-s border-line text-center align-middle">
                                                 <span class="select-none text-content-subtle/60" aria-hidden="true">&mdash;</span>
-                                                <span class="sr-only">{{ __('platform::app.user_perm_absent') }}</span>
+                                                <span class="sr-only">{{ __('access::roles.matrix.absent') }}</span>
                                             </td>
                                         @else
                                             @php
@@ -172,7 +172,7 @@
                                                             wire:model.live="permissionList"
                                                             wire:key="{{ $id }}"
                                                             value="{{ $permission }}"
-                                                            aria-label="{{ __('platform::app.user_perm_cell', ['permission' => PermissionCatalog::permissionName($permission), 'module' => PermissionCatalog::moduleName($module)]) }}"
+                                                            aria-label="{{ __('access::roles.matrix.cell', ['permission' => PermissionCatalog::permissionName($permission), 'module' => PermissionCatalog::moduleName($module)]) }}"
                                                             aria-describedby="{{ $id }}-desc"
                                                             @disabled($disabled)
                                                             class="peer absolute inset-0 cursor-pointer opacity-0"

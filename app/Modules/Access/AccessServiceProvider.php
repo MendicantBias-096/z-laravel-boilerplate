@@ -32,6 +32,7 @@ class AccessServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__.'/Config/permissions.php', 'roles');
+        $this->mergeConfigFrom(__DIR__.'/Config/notifications.php', 'notifications.events');
 
         // Cuando ya se registraron todos y antes de que arranque el primero: un
         // módulo o un paquete posterior a Access también llega a tiempo.

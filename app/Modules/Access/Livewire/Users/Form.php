@@ -58,22 +58,22 @@ class Form extends Component
     protected function formSections(): array
     {
         return [
-            ['key' => 'identity', 'icon' => 'lucide-user-round', 'label' => __('platform::app.user_section_identity')],
-            ['key' => 'account', 'icon' => 'lucide-key-round', 'label' => __('platform::app.user_section_account')],
+            ['key' => 'identity', 'icon' => 'lucide-user-round', 'label' => __('access::users.form.section_identity')],
+            ['key' => 'account', 'icon' => 'lucide-key-round', 'label' => __('access::users.form.section_account')],
             [
                 'key' => 'access',
                 'icon' => 'lucide-shield',
-                'label' => __('platform::app.user_section_access'),
+                'label' => __('access::users.form.section_access'),
                 // Sobre lo que el actor puede repartir, no sobre el catálogo
                 // entero: un supervisor con diez permisos vería «3/84» y
                 // pensaría que le faltan setenta y cuatro por marcar.
-                'badge' => count($this->permissionList).'/'.$this->concedibles(),
+                'badge' => count($this->permissionList).'/'.$this->grantable(),
             ],
         ];
     }
 
     /** Cuántos permisos puede repartir quien está mirando la ficha. */
-    private function concedibles(): int
+    private function grantable(): int
     {
         return auth()->user()?->getAllPermissions()->count() ?? 0;
     }
@@ -162,7 +162,7 @@ class Form extends Component
         $this->permissionList = $this->originalPermissions;
         $this->selectedTemplate = '';
 
-        $this->toast()->info(__('platform::app.user_perms_restored'), __('platform::app.user_perms_restored_desc'))->send();
+        $this->toast()->info(__('access::users.form.perms_restored'), __('access::users.form.perms_restored_desc'))->send();
     }
 
     /**
@@ -179,7 +179,7 @@ class Form extends Component
         $this->permissionList = $role->permissions->pluck('name')->toArray();
 
         $templateName = $role->display_name ?? ucfirst($role->name);
-        $this->toast()->info(__('platform::app.user_perms_loaded'), __('platform::app.user_perms_loaded_desc', ['name' => $templateName]))->send();
+        $this->toast()->info(__('access::users.form.perms_loaded'), __('access::users.form.perms_loaded_desc', ['name' => $templateName]))->send();
     }
 
     public function save(SaveUser $save): void
@@ -203,9 +203,9 @@ class Form extends Component
         $save->handle($this->currentUser(), $this->form->toData($this->permissionList, $this->photo), $this->record);
 
         $this->toast()
-            ->success(__('platform::app.user_saved'), $isEdit
-                ? __('platform::app.user_updated_desc')
-                : __('platform::app.user_created_desc')
+            ->success(__('platform::app.success'), $isEdit
+                ? __('access::users.form.updated_desc')
+                : __('access::users.form.created_desc')
             )
             ->flash()
             ->send();

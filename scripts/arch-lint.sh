@@ -41,7 +41,7 @@ WARNED=0
 # Ámbito de código propio. `resources/views` entra aparte porque solo aplica a
 # algunas reglas, y los config/ publicados por paquetes quedan fuera siempre.
 CODE_DIRS=(app routes database tests)
-OWN_CONFIGS=(config/menu.php config/roles.php config/notifications.php)
+OWN_CONFIGS=(config/menu.php config/arch.php config/security.php)
 
 # Lista los archivos a revisar: los de --files si se pasó, o todo el ámbito.
 # Un archivo borrado o fuera del ámbito se descarta en silencio.

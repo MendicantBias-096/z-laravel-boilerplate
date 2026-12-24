@@ -18,8 +18,8 @@ class UsersChangedNotification extends BaseNotification
     public function toDatabase(object $notifiable): array
     {
         return [
-            'title' => __("platform::notifications.events.{$this->event}_title"),
-            'message' => trans_choice("platform::notifications.events.{$this->event}_bulk", $this->count),
+            'title' => __("access::notifications.{$this->event}_title"),
+            'message' => trans_choice("access::notifications.{$this->event}_bulk", $this->count),
             'url' => route('access.users.index'),
             'type' => str_replace('_', '.', (string) $this->event),
         ];

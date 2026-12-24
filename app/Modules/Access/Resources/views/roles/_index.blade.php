@@ -13,7 +13,7 @@
 
                 @can('access.roles.delete')
                     <x-ui.table.menu-item icon="lucide-trash-2" danger wire:click="confirmDeleteSelected">
-                        {{ __('platform::table.roles.bulk.delete') }}
+                        {{ __('access::roles.table.bulk.delete') }}
                     </x-ui.table.menu-item>
                 @endcan
             </x-ui.table.selection>
@@ -29,7 +29,7 @@
 
         <x-ui.table.reset-view :show="$this->tableViewIsCustomized()" />
 
-        <x-ui.table.new-button route="access.roles.create" permission="access.roles.create" :model="__('platform::table.roles.model')" />
+        <x-ui.table.new-button route="access.roles.create" permission="access.roles.create" :model="__('access::roles.table.model')" />
     </x-ui.table.toolbar>
 
     <x-ui.table.filters :active="$activeFilters">
@@ -65,7 +65,7 @@
                 <div class="flex items-center gap-2">
                     <code class="rounded bg-panel-alt px-2 py-0.5 font-mono text-xs text-content-subtle">{{ $row->name }}</code>
                     @if ($row->is_protected)
-                        <span title="{{ __('platform::app.role_protected') }}">
+                        <span title="{{ __('access::roles.form.protected') }}">
                             @svg('lucide-lock', 'size-3.5 text-content-subtle')
                         </span>
                     @endif
@@ -82,7 +82,7 @@
                     edit-route="access.roles.edit"
                     edit-permission="access.roles.update"
                     delete-permission="access.roles.delete"
-                    :model="__('platform::table.roles.model')"
+                    :model="__('access::roles.table.model')"
                     :soft-deletes="false"
                     pinnable
                 />
@@ -94,6 +94,6 @@
         </x-zygma-table>
     </div>
 
-    <x-ui.table.footer :rows="$roles" :entity="__('platform::table.roles.entity')" />
+    <x-ui.table.footer :rows="$roles" :entity="__('access::roles.table.entity')" />
 
 </div>
