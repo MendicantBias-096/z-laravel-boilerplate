@@ -23,10 +23,4 @@ final class UserAudience implements NotificationAudience
     {
         return User::permission($permission)->get();
     }
-
-    /** @return Collection<int, Notifiable> */
-    public function withRole(string $role): Collection
-    {
-        return User::role($role)->get();
-    }
 }

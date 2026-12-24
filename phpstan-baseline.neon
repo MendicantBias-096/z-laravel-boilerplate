@@ -7,13 +7,14 @@
 # 47 ya no aplicaban y se quitaron, 30 se saldaron con PHPDoc y quedan 50.
 # Ninguna de las que quedan se salda anotando tipos: cada grupo pide una
 # decisión o un cambio de código, y ese trabajo es de ZBLP-29.
-# ZBLP-21 saldó 6 al pasar `Users\Table` a zygma/tables: quedan 39.
+# ZBLP-21 saldó 6 al pasar `Users\Table` a zygma/tables, y ZBLP-63
+# otras 3 al borrar `withRole()`: quedan 36.
 #
 # - app/Mcp/Tools (9): cinco las salda la PR #40; las otras cuatro esperan a
 #   que entre, para no tocar los mismos archivos.
 # - R21 en Actions/Fortify (8): Fortify fija el nombre de los métodos
 #   (`create`, `reset`, `update`). Falta decidir si R21 exceptúa esa carpeta.
-# - `Notifiable` usado como tipo (8: NotificationAudience, UserAudience y
+# - `Notifiable` usado como tipo (5: NotificationAudience, UserAudience y
 #   NotificationsService): es un trait, no un tipo. Pide cambiar el contrato.
 # - argument.templateType (8): `config('roles…')` devuelve mixed en el comando
 #   y en el seeder de roles. Pide un lector tipado, no un `@var`.
@@ -215,25 +216,7 @@ parameters:
 			path: app/Modules/Access/Notifications/UserAudience.php
 
 		-
-			message: '#^Method App\\Modules\\Access\\Notifications\\UserAudience\:\:withRole\(\) has invalid return type Illuminate\\Notifications\\Notifiable\.$#'
-			identifier: return.trait
-			count: 1
-			path: app/Modules/Access/Notifications/UserAudience.php
-
-		-
-			message: '#^Method App\\Modules\\Access\\Notifications\\UserAudience\:\:withRole\(\) should return Illuminate\\Support\\Collection\<int, Illuminate\\Notifications\\Notifiable\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, App\\Modules\\Access\\Models\\User\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Modules/Access/Notifications/UserAudience.php
-
-		-
 			message: '#^Method App\\Modules\\Platform\\Contracts\\NotificationAudience\:\:withPermission\(\) has invalid return type Illuminate\\Notifications\\Notifiable\.$#'
-			identifier: return.trait
-			count: 1
-			path: app/Modules/Platform/Contracts/NotificationAudience.php
-
-		-
-			message: '#^Method App\\Modules\\Platform\\Contracts\\NotificationAudience\:\:withRole\(\) has invalid return type Illuminate\\Notifications\\Notifiable\.$#'
 			identifier: return.trait
 			count: 1
 			path: app/Modules/Platform/Contracts/NotificationAudience.php
