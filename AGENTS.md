@@ -585,20 +585,17 @@ The `.mcp.json` in this project points to `php artisan boost:mcp` via DDEV. Upda
 
 # Boilerplate MCP Server
 
-The project includes its own MCP server (`boilerplate`) for architecture introspection. Use these tools to inspect the project structure before creating or modifying modules.
+The project includes its own MCP server (`boilerplate`), for what no single file says. The modules are read directly: `ls app/Modules`, and each one's `README.md` says what it is for and what it exposes.
 
 ## Available Tools
 
-- **ListDomains** — Lists all registered domains with route files, URL prefixes, middleware, and modules.
-- **GetModuleStructure** — Returns the complete file structure of a module (model, views, components, routes, permissions, menu).
 - **ListPermissions** — Lists all roles, permissions, and assignments, the ones every module declares included (`config('roles')`).
 - **GetMenuStructure** — Returns the sidebar menu structure from `config/menu.php`.
 
 ## When to use
 
-- Before creating a new module or CRUD — check existing domains and permissions.
+- Before creating a new module or CRUD — check the permissions that exist.
 - Before adding menu entries — inspect the current menu structure.
-- When debugging module structure — verify which files exist vs which are missing.
 
 </boilerplate-guidelines>
 
