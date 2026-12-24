@@ -2,9 +2,11 @@
 
 namespace App\Modules\Platform\Traits\Livewire;
 
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Facades\Gate;
 use Zygma\Tables\Concerns\HasSelection;
 
 /**
@@ -155,6 +157,7 @@ trait HasSoftDeletes
             return;
         }
 
+        $this->authorizeRecord('delete', $model);
         $model->delete();
         $this->afterSoftDelete($model);
         $this->forgetSelected($id);
@@ -188,11 +191,30 @@ trait HasSoftDeletes
             return;
         }
 
+        $this->authorizeRecord('restore', $model);
         assert(method_exists($model, 'restore'));
         $model->restore();
         $this->forgetSelected($id);
 
         $this->toast()->success(__('platform::app.success'), __('platform::app.restored', ['model' => __($this->modelLabel)]))->send();
+    }
+
+    /**
+     * Lo que diga la Policy del modelo, si opina sobre esa acción (R39): el
+     * permiso dice qué puede hacer alguien, y ella, si también con este registro.
+     */
+    protected function recordAllows(string $ability, Model $model): bool
+    {
+        $policy = Gate::getPolicyFor($model);
+
+        return ! is_object($policy) || ! method_exists($policy, $ability) || Gate::allows($ability, $model);
+    }
+
+    private function authorizeRecord(string $ability, Model $model): void
+    {
+        if (! $this->recordAllows($ability, $model)) {
+            throw new AuthorizationException;
+        }
     }
 
     private function rowNotFound(): void

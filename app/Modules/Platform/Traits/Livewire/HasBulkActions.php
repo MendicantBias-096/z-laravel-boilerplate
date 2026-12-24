@@ -84,7 +84,7 @@ trait HasBulkActions
     {
         $this->authorize($this->deletePermission);
 
-        $this->applyToSelected(fn (Model $model): ?bool => $model->delete(), 'deleted');
+        $this->applyToSelected(fn (Model $model): ?bool => $model->delete(), 'deleted', ability: 'delete');
     }
 
     public function restoreSelected(): void
@@ -94,7 +94,7 @@ trait HasBulkActions
         $this->applyToSelected(function (Model $model): void {
             assert(method_exists($model, 'restore'));
             $model->restore();
-        }, 'restored', trashed: true);
+        }, 'restored', trashed: true, ability: 'restore');
     }
 
     /**
@@ -105,11 +105,13 @@ trait HasBulkActions
      *
      * @param  Closure(Model): mixed  $change
      * @param  string  $done  Clave de `bulkTexts()`.
+     * @param  string|null  $ability  Lo que se pregunta a la Policy: la fila que niegue se queda como está.
      */
-    protected function applyToSelected(Closure $change, string $done, bool $trashed = false): void
+    protected function applyToSelected(Closure $change, string $done, bool $trashed = false, ?string $ability = null): void
     {
         $models = $this->selectedModels($this->listedQuery())
-            ->filter(fn (Model $model): bool => ($model->getAttribute('deleted_at') !== null) === $trashed);
+            ->filter(fn (Model $model): bool => ($model->getAttribute('deleted_at') !== null) === $trashed)
+            ->filter(fn (Model $model): bool => $ability === null || $this->recordAllows($ability, $model));
 
         DB::transaction(fn () => $models->each(function (Model $model) use ($change): void {
             $change($model);

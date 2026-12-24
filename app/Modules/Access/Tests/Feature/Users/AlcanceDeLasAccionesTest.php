@@ -9,6 +9,7 @@ use App\Modules\Access\Models\User;
 use App\Modules\Access\Notifications\UserDeletedNotification;
 use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
@@ -62,6 +63,26 @@ class AlcanceDeLasAccionesTest extends TestCase
 
         Livewire::test(Table::class)->call('restore', $user->id);
         $this->assertNotSoftDeleted($user);
+    }
+
+    /** El permiso no basta si la Policy del modelo decide sobre ese registro (R39). */
+    public function test_the_policy_has_the_last_word_on_each_record(): void
+    {
+        $this->actingAs($this->createAdmin());
+        $kept = User::factory()->create(['username' => 'con.candado']);
+        $free = User::factory()->create();
+        $trashed = User::factory()->create(['username' => 'con.candado.2']);
+        $trashed->delete();
+        Gate::policy(User::class, PolicyWithLock::class);
+
+        Livewire::test(Table::class)->call('softDelete', $kept->id)->assertForbidden();
+        Livewire::test(Table::class)->call('restore', $trashed->id)->assertForbidden();
+        Livewire::test(Table::class)->set('selected', [$kept->id, $free->id])->call('deleteSelected');
+        Livewire::test(Table::class)->set('status', 'eliminados')->set('selected', [$trashed->id])->call('restoreSelected');
+
+        $this->assertNotSoftDeleted($kept);
+        $this->assertSoftDeleted($free);
+        $this->assertSoftDeleted($trashed);
     }
 
     public function test_deleted_users_are_only_listed_when_asked_for(): void
@@ -121,5 +142,19 @@ class AlcanceDeLasAccionesTest extends TestCase
             ->call('setPage', 2, 'users-page')
             ->set('status', 'todos')
             ->assertSet('paginators.users-page', 1);
+    }
+}
+
+/** Una regla por registro, como la de una factura pagada que ya no se elimina. */
+class PolicyWithLock
+{
+    public function delete(User $actor, User $user): bool
+    {
+        return ! str_starts_with($user->username, 'con.candado');
+    }
+
+    public function restore(User $actor, User $user): bool
+    {
+        return ! str_starts_with($user->username, 'con.candado');
     }
 }
