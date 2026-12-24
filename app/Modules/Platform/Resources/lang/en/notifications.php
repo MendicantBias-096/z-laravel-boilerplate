@@ -35,6 +35,7 @@ return [
         'role_updated_message' => 'Role :name has been modified.',
         'role_deleted_title' => 'Role deleted',
         'role_deleted_message' => 'Role :name has been removed from the system.',
+        'role_deleted_bulk' => ':count role was deleted.|:count roles were deleted at once.',
     ],
 
 ];

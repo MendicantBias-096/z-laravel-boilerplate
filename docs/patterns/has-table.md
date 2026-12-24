@@ -117,6 +117,10 @@ Una acción masiva parte de `selectedModels()` sobre lo que la tabla lista, nunc
 de `$selected`: la selección llega del navegador. Y pide el mismo permiso que la
 acción de una sola fila.
 
+Si alguna fila no admite la acción, el diálogo dice cuántas se quedan y por qué:
+en Roles, `deletableQuery()` deja fuera los de plataforma y los que tienen
+usuarios. Roles es también el ejemplo de tabla completa sin papelera.
+
 El resto de la API está en `vendor/zygma/tables/README.md` y en los PHPDoc de
 `Column` y `Filter`.
 
