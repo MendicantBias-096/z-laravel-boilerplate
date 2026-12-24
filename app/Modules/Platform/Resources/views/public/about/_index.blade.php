@@ -1,4 +1,4 @@
-<div class="relative min-h-screen overflow-hidden font-['Inter',sans-serif]"
+<div class="relative min-h-screen overflow-hidden"
      style="background: var(--pub-base-bg);">
 
     @include('platform::public._partials.wave-bg')
