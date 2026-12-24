@@ -31,7 +31,7 @@ class MatrizDePermisosTest extends TestCase
 
         // Configuración tiene un único permiso que no es un verbo del eje, así
         // que forzarlo a una tabla dejaría una fila con cuatro celdas vacías.
-        $this->assertArrayHasKey('configuracion', $matriz['blocks']);
+        $this->assertArrayHasKey('platform', $matriz['blocks']);
     }
 
     /**
@@ -85,7 +85,7 @@ class MatrizDePermisosTest extends TestCase
         $grupos = $componente->instance()->permissionsByGroup();
 
         $this->assertSame(['usuarios'], array_keys($grupos['access']));
-        $this->assertArrayNotHasKey('configuracion', $grupos);
+        $this->assertArrayNotHasKey('platform', $grupos);
     }
 
     /**

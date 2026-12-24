@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Los roles, y los permisos de Access. Los de cada módulo se declaran en su
+ * propio `Config/permissions.php` y `PermissionCatalog` los suma aquí (R41).
+ */
 return [
 
     /**
@@ -24,7 +28,6 @@ return [
         'admin' => [
             'usuarios',
             'roles',
-            'sistema',
             'notif_usuarios',
             'notif_roles',
         ],
@@ -53,10 +56,6 @@ return [
             'access.roles.delete',
         ],
 
-        'sistema' => [
-            'platform.settings.manage',
-        ],
-
         'notif_usuarios' => [
             'access.notifications.user-created',
             'access.notifications.user-updated',
@@ -71,12 +70,6 @@ return [
     ],
 
     /**
-     * Grupos de módulos
-     *
-     * Agrupa módulos bajo una sección visual en el formulario de roles.
-     * Los módulos que no estén en ningún grupo aparecen en "Otros".
-     */
-    /**
      * El icono de cada grupo en la matriz de permisos.
      *
      * Un grupo sin entrada cae en la carpeta genérica: es una etiqueta, no una
@@ -84,14 +77,18 @@ return [
      */
     'group_icons' => [
         'access' => 'lucide-shield',
-        'configuracion' => 'lucide-settings',
         'notificaciones' => 'lucide-bell',
         'other' => 'lucide-folder',
     ],
 
+    /**
+     * Grupos de módulos
+     *
+     * Agrupa módulos bajo una sección visual en el formulario de roles.
+     * Los módulos que no estén en ningún grupo aparecen en "Otros".
+     */
     'module_groups' => [
         'access' => ['usuarios', 'roles'],
-        'configuracion' => ['sistema'],
         'notificaciones' => ['notif_usuarios', 'notif_roles'],
     ],
 

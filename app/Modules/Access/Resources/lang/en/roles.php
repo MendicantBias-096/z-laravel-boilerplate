@@ -23,7 +23,6 @@ return [
 
     'groups' => [
         'access' => 'Access',
-        'configuracion' => 'Configuration',
         'notificaciones' => 'Notifications',
         'other' => 'Other',
     ],
@@ -31,7 +30,6 @@ return [
     'modules' => [
         'usuarios' => 'Users',
         'roles' => 'Roles & permissions',
-        'sistema' => 'System',
         'notif_usuarios' => 'Users',
         'notif_roles' => 'Roles',
     ],
@@ -47,8 +45,6 @@ return [
         'access.roles.create' => 'Create',
         'access.roles.update' => 'Edit',
         'access.roles.delete' => 'Delete',
-
-        'platform.settings.manage' => 'Manage',
 
         'access.notifications.user-created' => 'User created',
         'access.notifications.user-updated' => 'User updated',
@@ -69,8 +65,6 @@ return [
         'access.roles.create' => 'Allows creating new roles and assigning permissions.',
         'access.roles.update' => 'Allows modifying the name and permissions of an existing role.',
         'access.roles.delete' => 'Allows deleting roles with no assigned users.',
-
-        'platform.settings.manage' => 'Allows changing the application name, logo and favicon.',
 
         'access.notifications.user-created' => 'Receive a notification when a new user is created.',
         'access.notifications.user-updated' => 'Receive a notification when a user is updated.',

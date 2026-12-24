@@ -9,7 +9,7 @@ use Laravel\Mcp\ResponseFactory;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 
-#[Description('Lists all roles, permissions, and their assignments from config/roles.php. Returns the complete permission map: roles with display names, module-to-permission mappings, role-to-module assignments, and module groups. Use this before creating or modifying permissions for a module.')]
+#[Description('Lists all roles, permissions, and their assignments, as declared by every module in its Config/permissions.php. Returns the complete permission map: roles with display names, module-to-permission mappings, role-to-module assignments, and module groups. Use this before creating or modifying permissions for a module.')]
 class ListPermissionsTool extends Tool
 {
     /**

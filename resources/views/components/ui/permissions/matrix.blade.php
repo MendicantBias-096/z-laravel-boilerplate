@@ -20,10 +20,7 @@
     Ranura `acciones`: lo que va junto al filtro y no es común a las dos.
 --}}
 
-@php
-    $etiquetaDe = fn (string $p): string => __('access::roles.permissions')[$p] ?? $p;
-    $descripcionDe = fn (string $p): string => __('access::roles.descriptions')[$p] ?? '';
-@endphp
+@use('App\Modules\Access\Services\PermissionCatalog')
 
 <div>
     {{-- Un catálogo en vez de una caja de texto: lo que se busca es «enséñame
@@ -62,7 +59,7 @@
             <section aria-labelledby="grupo-{{ $group }}" wire:key="tabla-{{ $group }}">
                 <h3 id="grupo-{{ $group }}" class="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-content">
                     @svg(config("roles.group_icons.{$group}", 'lucide-folder'), 'size-4 text-content-muted', ['aria-hidden' => 'true'])
-                    {{ __("access::roles.groups.{$group}") }}
+                    {{ PermissionCatalog::groupName($group) }}
                 </h3>
 
                 {{-- El contenedor con desplazamiento necesita foco propio, o con
@@ -71,7 +68,7 @@
                 <div role="region" aria-labelledby="grupo-{{ $group }}" tabindex="0" class="overflow-x-auto rounded-lg border border-line">
                     <table class="w-full border-collapse text-sm">
                         <caption class="sr-only">
-                            {{ __('platform::app.user_perm_table_caption', ['group' => __("access::roles.groups.{$group}")]) }}
+                            {{ __('platform::app.user_perm_table_caption', ['group' => PermissionCatalog::groupName($group)]) }}
                         </caption>
 
                         <thead>
@@ -131,7 +128,7 @@
                                             wire:click="toggleModule('{{ $module }}')"
                                             role="checkbox"
                                             aria-checked="{{ ['all' => 'true', 'some' => 'mixed', 'none' => 'false'][$moduleState] }}"
-                                            aria-label="{{ __('platform::app.user_perm_toggle_all', ['module' => __("access::roles.modules.{$module}")]) }}"
+                                            aria-label="{{ __('platform::app.user_perm_toggle_all', ['module' => PermissionCatalog::moduleName($module)]) }}"
                                             @disabled($disabled)
                                             @class([
                                                 'flex h-full min-h-11 w-full min-w-44 items-center gap-2.5 px-4',
@@ -140,7 +137,7 @@
                                         >
                                             <x-ui.permissions.box :state="$moduleState" />
                                             <span class="truncate text-sm font-medium text-content">
-                                                {{ __("access::roles.modules.{$module}") }}
+                                                {{ PermissionCatalog::moduleName($module) }}
                                             </span>
                                             <span class="ms-auto shrink-0 ps-3 text-xs font-medium tabular-nums text-content-subtle" aria-hidden="true">
                                                 {{ count(array_intersect($propios, $this->permissionList)) }}/{{ count($propios) }}
@@ -175,7 +172,7 @@
                                                             wire:model.live="permissionList"
                                                             wire:key="{{ $id }}"
                                                             value="{{ $permission }}"
-                                                            aria-label="{{ __('platform::app.user_perm_cell', ['permission' => $etiquetaDe($permission), 'module' => __("access::roles.modules.{$module}")]) }}"
+                                                            aria-label="{{ __('platform::app.user_perm_cell', ['permission' => PermissionCatalog::permissionName($permission), 'module' => PermissionCatalog::moduleName($module)]) }}"
                                                             aria-describedby="{{ $id }}-desc"
                                                             @disabled($disabled)
                                                             class="peer absolute inset-0 cursor-pointer opacity-0"
@@ -185,7 +182,7 @@
                                                             @svg('lucide-check', 'size-2.5 text-white', ['aria-hidden' => 'true'])
                                                         </span>
                                                     </span>
-                                                    <span id="{{ $id }}-desc" class="sr-only">{{ $descripcionDe($permission) }}</span>
+                                                    <span id="{{ $id }}-desc" class="sr-only">{{ PermissionCatalog::permissionDescription($permission) }}</span>
                                                 </label>
                                             </td>
                                         @endif
@@ -219,14 +216,14 @@
             <section aria-labelledby="grupo-{{ $group }}" wire:key="bloque-{{ $group }}">
                 <h3 id="grupo-{{ $group }}" class="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-content">
                     @svg(config("roles.group_icons.{$group}", 'lucide-folder'), 'size-4 text-content-muted', ['aria-hidden' => 'true'])
-                    {{ __("access::roles.groups.{$group}") }}
+                    {{ PermissionCatalog::groupName($group) }}
                 </h3>
 
                 <div class="rounded-lg border border-line bg-panel">
                     @foreach ($modules as $module => $permissions)
                         <div wire:key="bloque-mod-{{ $module }}" class="border-b border-line p-4 last:border-b-0">
                             <p class="mb-2.5 text-sm font-medium text-content">
-                                {{ __("access::roles.modules.{$module}") }}
+                                {{ PermissionCatalog::moduleName($module) }}
                             </p>
                             <div class="flex flex-wrap gap-1.5">
                                 @foreach ($permissions as $permission)

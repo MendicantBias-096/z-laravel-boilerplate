@@ -440,8 +440,35 @@ $this->toast()->error('Error', 'Mensaje')->send();
 
 - Use `spatie/laravel-permission` for all authorization.
 - Gate checks use `@can('permission-name')` in Blade or `$this->authorize('permission-name')` in Livewire.
-- Route-level protection uses `->middleware('permission:ver {model_es}')`.
-- Standard CRUD permissions per module: `ver`, `crear`, `editar`, `eliminar`, `restaurar`.
+- Route-level protection uses `->middleware('permission:{context}.{resource}.view')`.
+
+**Each module declares its own permissions** in `Config/permissions.php`, and a
+package does the same from its provider. Nothing in Access changes:
+
+```php
+return [
+    'icon' => 'lucide-receipt',
+    'resources' => [
+        'invoices',                    // view, create, update, delete, restore
+        'credit-notes' => ['view'],    // only these
+    ],
+];
+```
+
+```php
+// {Context}ServiceProvider::register()
+$this->mergeConfigFrom(__DIR__.'/Config/permissions.php', 'permissions.billing');
+```
+
+- `delete` is the archive action: it sends the record to the trash, and
+  `restore` brings it back. A model without `SoftDeletes` lists its verbs and
+  leaves `restore` out.
+- The names on screen come from the module's `lang/{es,en}/permissions.php`:
+  `group`, `resources.{resource}`, `verbs.{verb}` for a verb of its own, and
+  `descriptions.{resource}.{verb}`, nested, never `'invoices.view' =>`.
+- `config('roles')` holds the sum. The admin role gets every permission; other
+  roles get theirs on the Roles screen.
+- Run `php artisan roles:sync` after adding one to an installed project.
 
 === laravel/ai rules (install first: ddev composer require laravel/ai) ===
 
@@ -539,7 +566,7 @@ The project includes its own MCP server (`boilerplate`) for architecture introsp
 
 - **ListDomains** — Lists all registered domains with route files, URL prefixes, middleware, and modules.
 - **GetModuleStructure** — Returns the complete file structure of a module (model, views, components, routes, permissions, menu).
-- **ListPermissions** — Lists all roles, permissions, and assignments from `app/Modules/Access/Config/permissions.php` (merged as `config('roles')`).
+- **ListPermissions** — Lists all roles, permissions, and assignments, the ones every module declares included (`config('roles')`).
 - **GetMenuStructure** — Returns the sidebar menu structure from `config/menu.php`.
 
 ## When to use

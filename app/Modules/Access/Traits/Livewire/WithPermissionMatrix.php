@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Access\Traits\Livewire;
 
+use App\Modules\Access\Services\PermissionCatalog;
 use Livewire\Attributes\Computed;
 
 /**
@@ -110,7 +111,7 @@ trait WithPermissionMatrix
                         // El grupo va en la etiqueta porque dos grupos pueden
                         // tener un módulo con el mismo nombre, y sueltos serían
                         // indistinguibles.
-                        'label' => __("access::roles.groups.{$group}").' › '.__("access::roles.modules.{$module}"),
+                        'label' => PermissionCatalog::groupName($group).' › '.PermissionCatalog::moduleName($module),
                         'value' => $module,
                     ];
                 }
@@ -221,7 +222,7 @@ trait WithPermissionMatrix
         $this->announce(
             $granting,
             count($permissions),
-            __("access::roles.verbs.{$verb}").' · '.__("access::roles.groups.{$group}"),
+            __("access::roles.verbs.{$verb}").' · '.PermissionCatalog::groupName($group),
         );
     }
 
@@ -235,7 +236,7 @@ trait WithPermissionMatrix
             ? array_values(array_unique([...$this->permissionList, ...$permissions]))
             : array_values(array_diff($this->permissionList, $permissions));
 
-        $this->announce($granting, count($permissions), __("access::roles.modules.{$module}"));
+        $this->announce($granting, count($permissions), PermissionCatalog::moduleName($module));
     }
 
     /**

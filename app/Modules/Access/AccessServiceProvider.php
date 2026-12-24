@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Access;
 
 use App\Modules\Access\Notifications\UserAudience;
+use App\Modules\Access\Services\PermissionCatalog;
 use App\Modules\Platform\Contracts\NotificationAudience;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Blade;
@@ -31,6 +32,12 @@ class AccessServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__.'/Config/permissions.php', 'roles');
+
+        // Cuando ya se registraron todos y antes de que arranque el primero: un
+        // módulo o un paquete posterior a Access también llega a tiempo.
+        $this->app->booting(fn () => config([
+            'roles' => PermissionCatalog::merge(config('roles'), config('permissions', [])),
+        ]));
 
         // Platform declara a quién notificar sin saber qué es un usuario; esto
         // es el otro extremo de esa inversión (R9).

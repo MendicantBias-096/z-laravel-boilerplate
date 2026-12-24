@@ -3,9 +3,10 @@
 {{-- Un permiso que no comparte columna con nadie: restaurar, administrar, los
      eventos de notificación. Lleva su etiqueta encima porque no hay
      encabezado que la diga por él. --}}
+@use('App\Modules\Access\Services\PermissionCatalog')
 @php
-    $etiqueta = __('access::roles.permissions')[$permission] ?? $permission;
-    $descripcion = __('access::roles.descriptions')[$permission] ?? '';
+    $etiqueta = PermissionCatalog::permissionName($permission);
+    $descripcion = PermissionCatalog::permissionDescription($permission);
     $id = 'chip-'.\Illuminate\Support\Str::slug($permission);
 @endphp
 
@@ -30,7 +31,7 @@
         wire:model.live="permissionList"
         wire:key="{{ $id }}"
         value="{{ $permission }}"
-        aria-label="{{ __('platform::app.user_perm_cell', ['permission' => $etiqueta, 'module' => __("access::roles.modules.{$module}")]) }}"
+        aria-label="{{ __('platform::app.user_perm_cell', ['permission' => $etiqueta, 'module' => PermissionCatalog::moduleName($module)]) }}"
         @if ($descripcion) aria-describedby="{{ $id }}-desc" @endif
         @disabled($disabled)
         class="peer absolute inset-0 cursor-pointer opacity-0"

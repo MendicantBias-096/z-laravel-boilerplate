@@ -174,7 +174,7 @@ $this->loadViewsFrom(__DIR__.'/Resources/views', 'billing');
 $this->loadTranslationsFrom(__DIR__.'/Resources/lang', 'billing');
 $this->loadRoutesFrom(__DIR__.'/Routes/web.php');
 require __DIR__.'/Routes/breadcrumbs.php';
-$this->mergeConfigFrom(__DIR__.'/Config/permissions.php', 'billing.permissions');
+$this->mergeConfigFrom(__DIR__.'/Config/permissions.php', 'permissions.billing');
 Livewire::addNamespace('billing', __NAMESPACE__.'\\Livewire', __DIR__.'/Resources/views');
 ```
 
@@ -1545,6 +1545,26 @@ verificado es manejable; cuatro sin verificar es lo que había.
 
 `config('roles.permissions')` se sigue leyendo igual: cambia dónde se declara,
 no dónde se lee.
+
+```php
+// app/Modules/Billing/Config/permissions.php
+return [
+    'icon' => 'lucide-receipt',
+    'resources' => [
+        'invoices',                    // view, create, update, delete, restore
+        'credit-notes' => ['view'],    // solo estos
+    ],
+];
+```
+
+El provider lo registra como `permissions.billing` y `Access` los suma antes de
+que arranque ningún módulo (`PermissionCatalog`). Un recurso sin lista recibe
+los básicos, porque olvidarlos es justo el fallo silencioso de arriba. Archivar
+es `delete`; un modelo sin papelera lista los suyos y deja `restore` fuera. El
+nombre del permiso se arma con el módulo y el recurso, así que R40 se cumple
+sin escribirlo.
+
+`arch:check` falla si un módulo con pantallas tras el login no declara ninguno.
 
 ## R57 — Toda propiedad pública que identifica un registro lleva `#[Locked]`.
 

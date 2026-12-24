@@ -138,12 +138,12 @@ class GetModuleStructureTool extends Tool
             ];
         }
 
-        // Check permissions in config/roles.php
+        // Check the permissions declared by every module
         $rolesConfig = config('roles.permissions', []);
         $modulePermissions = [];
         foreach ($rolesConfig as $key => $perms) {
-            // Match by module slug (e.g. 'usuarios' matches 'usuarios')
-            if ($key === $module || $key === str_replace('-', '_', $module)) {
+            // 'usuarios' in Access; '{domain}_{module}' in every other module
+            if ($key === $module || $key === "{$domain}_{$module}" || $key === str_replace('-', '_', $module)) {
                 $modulePermissions[$key] = $perms;
             }
         }

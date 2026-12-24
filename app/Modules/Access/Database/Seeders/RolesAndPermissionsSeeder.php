@@ -13,7 +13,7 @@ class RolesAndPermissionsSeeder extends Seeder
     {
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
-        // Crear todos los permisos definidos en config/roles.php
+        // Crear todos los permisos que declara cada módulo
         foreach (config('roles.permissions') as $module => $permissions) {
             foreach ($permissions as $permission) {
                 Permission::firstOrCreate(['name' => $permission]);
