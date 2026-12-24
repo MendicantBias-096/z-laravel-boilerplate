@@ -25,11 +25,11 @@ y el *cuándo* — la parte que se pierde cuando solo copias archivos entre proy
 | Patrón | Qué resuelve | Código |
 |--------|--------------|--------|
 | [has-table](has-table.md) | Búsqueda, orden, filtros y paginación de tablas Livewire sin copy-paste | `zygma/tables` |
-| [handles-model-documents](handles-model-documents.md) | Documentos con slot nombrado (1 por colección): subir/preview/borrar/descargar | `app/Traits/Livewire/HandlesModelDocuments.php` |
-| [handles-multiple-documents](handles-multiple-documents.md) | Muchos archivos en una colección con buffer anti-sobrescritura | `app/Traits/Livewire/HandlesMultipleDocuments.php` |
-| [downloads-documents](downloads-documents.md) | Exportar todos los documentos de un modelo en un ZIP | `app/Traits/Livewire/DownloadsDocuments.php` |
-| [obfuscated-path-generator](obfuscated-path-generator.md) | Rutas de almacenamiento ofuscadas para documentos privados | `app/Services/MediaLibrary/ObfuscatedPathGenerator.php` |
-| [validation-rules](validation-rules.md) | Reglas de validación MX: RFC, NSS, moneda, fuerza de contraseña | `app/Rules/*.php` |
+| [handles-model-documents](handles-model-documents.md) | Documentos con slot nombrado (1 por colección): subir/preview/borrar/descargar | quitado en `9ccb934`; se recupera de ahí |
+| [handles-multiple-documents](handles-multiple-documents.md) | Muchos archivos en una colección con buffer anti-sobrescritura | quitado en `9ccb934`; se recupera de ahí |
+| [downloads-documents](downloads-documents.md) | Exportar todos los documentos de un modelo en un ZIP | quitado en `9ccb934`; se recupera de ahí |
+| [obfuscated-path-generator](obfuscated-path-generator.md) | Rutas de almacenamiento ofuscadas para documentos privados | `app/Modules/Platform/Services/MediaLibrary/ObfuscatedPathGenerator.php` |
+| [validation-rules](validation-rules.md) | Reglas de validación MX: RFC, NSS, moneda, fuerza de contraseña | `app/Modules/Platform/Rules/*.php` |
 | [encrypted-fields](encrypted-fields.md) | Cifrado de columnas PII/financieras con búsqueda por blind index (opt-in) | `spatie/laravel-ciphersweet` |
 
 ## Origen (rescate de proyectos)

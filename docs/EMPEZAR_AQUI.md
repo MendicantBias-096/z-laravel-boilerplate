@@ -168,8 +168,8 @@ El ciclo de un cambio, de principio a fin:
 git switch -c feat/mi-cambio     # 1. una rama para tu cambio
                                  # 2. escribes el código
 ddev exec vendor/bin/pint        # 3. formatea el estilo
-ddev exec php artisan test       # 4. corre las pruebas
-git commit                       # 5. commit (en español, ver la skill git-commits)
+make check                       # 4. corre todo lo que mira el CI, en un minuto
+git commit                       # 5. commit, en español
 git push                         # 6. y abres un Pull Request
 ```
 
@@ -201,40 +201,19 @@ make stop                     # apagar
 - **Reglas de arquitectura** — las 58 reglas que ordenan el proyecto. Cada una
   tiene un número citable (R25), una explicación en lenguaje llano y el motivo
   por el que existe. No se lee de corrido: se consulta.
+- **Instalación** — Docker y DDEV en tu sistema, MySQL en vez de Postgres, y qué
+  hacer cuando Vite no recarga.
 - **Patrones** — piezas de código reutilizables que ya han demostrado servir en
   proyectos reales: tablas, documentos adjuntos, validaciones mexicanas.
 
-Los dos están en el menú de la izquierda.
+Los tres están en el menú de la izquierda.
 
-## El estado real hoy
+## Cómo sabes que vas bien
 
-Esto es importante y conviene decirlo antes de que te confunda.
+`make check` corre todas las verificaciones y es lo mismo que mira el CI: el
+formato, los tipos, las reglas de arquitectura, las pruebas y los avisos de
+seguridad. `setup.sh` deja además unos hooks que revisan el formato en cada
+commit, así que lo más común ni siquiera llega ahí.
 
-**La estructura ya es la que describen las reglas.** `app/Modules/` existe, los
-dos módulos de plataforma se llaman `Access` y `Platform`, y cada uno lleva sus
-migraciones, sus vistas y sus tests dentro.
-
-Lo que falta es de datos, no de estructura: las tablas todavía no llevan el
-prefijo de su módulo (R25) y los permisos siguen escritos en español (R40).
-Las dos cosas necesitan migrar datos ya sembrados, así que son un paso aparte —
-y los verificadores lo dicen en su última línea cada vez que corren.
-
-Los verificadores, en cambio, ya empezaron. Corren en cada push:
-
-```bash
-./scripts/arch-lint.sh          # R36, R38, R48, R52, R55 y las válvulas
-ddev exec php artisan arch:check   # R46, R53
-ddev exec vendor/bin/phpstan analyse   # R9, R13, R14, R17, R18, R21, R24, R29, R39, R42
-```
-
-Las reglas que hablan de módulos todavía no se comprueban, y los dos comandos
-lo dicen en su última línea en vez de dar un verde que no significa nada.
-
-Mientras tanto:
-
-- **Para entender por qué el proyecto está organizado como está** y hacia dónde
-  va, lee las reglas.
-- **Para saber cómo se escribe código hoy**, mira los módulos que ya existen
-  (`Access › Usuarios` es el más completo) y copia su forma.
-
-Cuando esas dos deudas se salden, esta sección desaparece.
+Para ver cómo se escribe una pantalla completa, abre `Access › Usuarios`: es la
+más completa que hay. Copia su forma.

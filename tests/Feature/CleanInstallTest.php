@@ -87,6 +87,11 @@ class CleanInstallTest extends TestCase
         $this->assertTrue($setup->successful(), $setup->output().$setup->errorOutput());
         $this->assertStringContainsString("APP_URL=https://tienda.ddev.site\n", File::get($dir.'/.env'));
 
+        // Las de `web_environment` ganan sobre el .env: una vieja estropea los enlaces.
+        $this->assertStringContainsString('APP_URL=https://tienda.ddev.site', File::get($dir.'/.ddev/config.yaml'));
+        $this->assertStringNotContainsString('laravel-boilerplate', File::get($dir.'/.ddev/config.yaml'));
+        $this->assertStringContainsString('laravel_testing', File::get($dir.'/ddev.log'));
+
         $steps = [
             'composer install --no-interaction',
             'bun install',

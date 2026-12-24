@@ -1,6 +1,7 @@
 # DownloadsDocuments
 
-**Código canónico:** `app/Traits/Livewire/DownloadsDocuments.php`
+**Código canónico:** el trait se quitó en `9ccb934`. Se recupera con
+`git show 9ccb934^:app/Traits/Livewire/DownloadsDocuments.php`.
 **Stack:** Livewire 4 · Spatie Media Library · ZipArchive
 
 ## Problema que resuelve

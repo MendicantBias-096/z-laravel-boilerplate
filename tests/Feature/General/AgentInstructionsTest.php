@@ -56,7 +56,11 @@ class AgentInstructionsTest extends TestCase
     public static function documents(): iterable
     {
         yield 'AGENTS.md' => ['AGENTS.md'];
+        yield 'README.md' => ['README.md'];
+        yield 'docs/EMPEZAR_AQUI.md' => ['docs/EMPEZAR_AQUI.md'];
         yield 'docs/INSTALACION.md' => ['docs/INSTALACION.md'];
+
+        yield 'docs/patterns/README.md' => ['docs/patterns/README.md'];
 
         foreach (glob(dirname(__DIR__, 3).'/.ai/rules/*.md') ?: [] as $rule) {
             yield basename($rule) => ['.ai/rules/'.basename($rule)];

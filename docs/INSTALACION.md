@@ -1,60 +1,135 @@
 # Instalación
 
-Para levantar el boilerplate y para empezar un producto a partir de él. El
-camino corto es `make setup`; esto es lo que hace falta además.
+El arranque es `make setup`, y lo cuenta el README. Aquí está lo que va antes, lo
+que se elige una sola vez y lo que se consulta cuando algo falla.
 
-## Empezar un producto
+## Docker y DDEV en tu sistema
 
-Estos valores siguen apuntando al boilerplate en una copia, y fallan sin avisar.
-Se cambian antes del primer arranque:
+### Mac
 
-1. **`.ddev/config.yaml`**: `name:` y las direcciones de `web_environment`
-   (`APP_URL`, `REVERB_HOST` y las `VITE_*`). DDEV las exporta como variables de
-   entorno y **ganan sobre el `.env`**: una `APP_URL` vieja aquí estropea todos
-   los enlaces mientras el `.env` se ve bien.
-2. **Los puertos**, si otro proyecto ya usa los mismos: en
-   `.ddev/config.local.yaml`.
-3. **El motor de base de datos**: lo de abajo.
+```bash
+brew install --cask docker
+brew install ddev/ddev/ddev
+```
+
+### Windows
+
+En PowerShell, como administrador, y reinicia al terminar:
+
+```powershell
+wsl --install
+```
+
+Lo demás se hace dentro de Ubuntu, igual que en Linux. También los comandos del
+proyecto.
+
+### Linux
+
+```bash
+sudo apt install -y git make       # en Fedora, dnf
+curl -fsSL https://get.docker.com | sh
+sudo usermod -aG docker $USER      # cierra la terminal y ábrela otra vez
+curl -fsSL https://ddev.com/install.sh | bash
+```
+
+Para comprobarlo: `docker run hello-world` y `ddev version`.
 
 ## Elegir el motor
 
-El boilerplate corre en Postgres 16 y en MySQL 8.4. El motor se elige una vez.
-MariaDB queda fuera: no tiene la intercalación que usamos en MySQL.
-
-Los dos bloques dejan el esquema creado y la base `laravel_testing`, que es la
-que usa la suite.
-
-### Postgres 16, el de siempre
-
-```bash
-ddev start
-ddev composer install
-ddev bun install && ddev bun run build
-ddev exec php artisan key:generate
-ddev exec -s db 'PGPASSWORD="$POSTGRES_PASSWORD" psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "CREATE DATABASE laravel_testing"'
-ddev exec php artisan migrate --seed
-```
-
-Para cambiar el nombre de la base o su usuario, hazlo antes en
-`.ddev/docker-compose.db.yaml` y en `web_environment`, con los mismos valores: el
-contenedor los crea en su primer arranque.
-
-### MySQL 8.4
+El boilerplate corre en Postgres 16 y en MySQL 8.4. Nace en Postgres: si es el
+que quieres, no hay nada que hacer. Para MySQL, antes de `make setup`:
 
 ```bash
 cp .ddev/config.mysql.yaml.example .ddev/config.mysql.yaml
 rm .ddev/docker-compose.db.yaml
-ddev start
-ddev composer install
-ddev bun install && ddev bun run build
-ddev exec php artisan key:generate
-ddev mysql -uroot -proot -e "CREATE DATABASE IF NOT EXISTS laravel_testing; GRANT ALL ON laravel_testing.* TO 'db'@'%';"
-ddev exec php artisan migrate --seed
 ```
 
-El primer archivo cambia el motor y apunta las `DB_*` a lo que DDEV crea solo en
-MySQL: base, usuario y clave `db`. Va en el repositorio del producto.
+Los dos cambios van en el repositorio de tu producto. MariaDB no sirve: le falta
+la intercalación con la que las búsquedas distinguen acentos.
 
-### Cambiar de motor después
+Cambiar de motor más adelante borra la base. Si de verdad lo quieres:
+`ddev delete -O`, cambia los archivos y corre `make setup` otra vez.
 
-Borra la base: `ddev delete -O`, cambia los archivos y corre el bloque otra vez.
+## Lo que `make setup` cambia
+
+- El nombre del proyecto y sus direcciones, en `.ddev/config.yaml` y en el `.env`.
+  Las de `.ddev/config.yaml` ganan: si un enlace sale con otra dirección, es esa.
+- Crea dos bases: la de la aplicación y `laravel_testing`, la de las pruebas.
+- Activa los hooks de git, que revisan el formato en cada commit. Si tu máquina
+  ya tiene los suyos en `core.hooksPath`, los respeta.
+
+Si otro proyecto ya usa los mismos puertos, cámbialos en
+`.ddev/config.local.yaml` y corre `ddev restart`.
+
+La base vive en el contenedor de tu proyecto, así que no choca con otra. En MySQL
+se llama `db`. En Postgres, `laravel_boilerplate_db`; para darle otro nombre,
+cámbialo antes del primer arranque en `.ddev/docker-compose.db.yaml` y en
+`.ddev/config.yaml`, con el mismo valor.
+
+## Cuando Vite no recarga
+
+1. ¿Está corriendo? `make dev`, en su propia terminal.
+2. Abre `https://mi-producto.ddev.site:5173/@vite/client`. Si no devuelve
+   JavaScript, revisa el puerto en `.ddev/config.local.yaml` y corre
+   `ddev restart`.
+3. Si la página se ve sin estilos y no necesitas la recarga: `make build`.
+4. Si cambiaste la configuración: `ddev artisan optimize:clear`.
+
+Si el navegador desconfía del certificado:
+
+```bash
+ddev poweroff
+mkcert -install
+ddev start
+```
+
+## Sin DDEV: Herd o Laragon
+
+Funciona, y la configuración de Vite ya lo contempla. Necesitas PHP 8.5, Bun y
+dos bases en Postgres 16 o MySQL 8.4: la tuya y `laravel_testing`, la de las
+pruebas.
+
+```bash
+cp .env.example .env      # y pon tu APP_URL y tus DB_*
+composer install
+php artisan key:generate
+bun install && bun run build
+php artisan migrate --seed
+php artisan storage:link
+scripts/install-hooks.sh
+```
+
+`make check` usa el PHP de tu máquina. Si también tienes DDEV, lo usa solo cuando
+este proyecto está arriba ahí.
+
+## Producción
+
+DDEV es solo para desarrollar. En el servidor, Nginx y PHP-FPM sirven la carpeta
+`public/`:
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name mi-producto.com;
+    root /var/www/mi-producto/public;
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location ~ \.php$ {
+        fastcgi_pass unix:/run/php/php8.5-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        include fastcgi_params;
+    }
+}
+```
+
+Y cada despliegue:
+
+```bash
+composer install --no-dev --optimize-autoloader
+bun install --frozen-lockfile && bun run build
+php artisan migrate --force
+php artisan optimize
+```
