@@ -82,7 +82,7 @@ return [
     'role_delete_confirm' => 'Eliminar',
     'role_delete_cancel' => 'Cancelar',
     'role_delete_error' => 'No se puede eliminar',
-    'role_delete_has_users' => 'El rol ":name" tiene usuarios asignados.',
+    'role_delete_has_users' => 'El rol ":name" tiene usuarios asignados. Cuentan también los de «Eliminados».',
     'role_delete_protected' => 'El rol ":name" lo define la plataforma y volvería a crearse en la próxima instalación.',
     'role_deleted' => 'Rol eliminado',
     'role_deleted_desc' => 'El rol fue eliminado correctamente.',

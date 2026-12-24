@@ -82,7 +82,7 @@ return [
     'role_delete_confirm' => 'Delete',
     'role_delete_cancel' => 'Cancel',
     'role_delete_error' => 'Cannot delete',
-    'role_delete_has_users' => 'The role ":name" has assigned users.',
+    'role_delete_has_users' => 'The role ":name" has assigned users. The deleted ones count too.',
     'role_delete_protected' => 'The role ":name" is defined by the platform and would be recreated on the next install.',
     'role_deleted' => 'Role deleted',
     'role_deleted_desc' => 'The role was deleted successfully.',

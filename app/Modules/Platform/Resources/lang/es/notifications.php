@@ -35,6 +35,7 @@ return [
         'role_updated_message' => 'El rol :name ha sido modificado.',
         'role_deleted_title' => 'Rol eliminado',
         'role_deleted_message' => 'El rol :name ha sido eliminado del sistema.',
+        'role_deleted_bulk' => 'Se eliminó :count rol.|Se eliminaron :count roles.',
     ],
 
 ];
