@@ -31,6 +31,7 @@ y el *cuándo* — la parte que se pierde cuando solo copias archivos entre proy
 | [obfuscated-path-generator](obfuscated-path-generator.md) | Rutas de almacenamiento ofuscadas para documentos privados | `app/Modules/Platform/Services/MediaLibrary/ObfuscatedPathGenerator.php` |
 | [validation-rules](validation-rules.md) | Reglas de validación MX: RFC, NSS, moneda, fuerza de contraseña | `app/Modules/Platform/Rules/*.php` |
 | [encrypted-fields](encrypted-fields.md) | Cifrado de columnas PII/financieras con búsqueda por blind index (opt-in) | `spatie/laravel-ciphersweet` |
+| [company-and-branches](company-and-branches.md) | Una empresa con varias sucursales o departamentos: quién ve qué, bajas y arranque (opt-in) | ninguno todavía; `spatie/laravel-permission` con roles por lugar |
 
 ## Origen (rescate de proyectos)
 
