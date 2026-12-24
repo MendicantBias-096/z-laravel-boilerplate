@@ -33,6 +33,12 @@ return [
     // What can be done with the selected rows.
     'bulk' => [
         'export_csv' => 'Download as CSV',
+        'delete' => 'Delete',
+        'restore' => 'Restore',
+        'delete_title' => 'Delete :count record?|Delete :count records?',
+        'deleted' => ':count record deleted.|:count records deleted.',
+        'restored' => ':count record restored.|:count records restored.',
+        'nothing' => 'None of the selected records allow that action.',
     ],
     'showing' => 'Showing',
     'results' => 'results of',

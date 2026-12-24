@@ -34,6 +34,12 @@ return [
     // Lo que se hace con las filas seleccionadas.
     'bulk' => [
         'export_csv' => 'Bajar como CSV',
+        'delete' => 'Eliminar',
+        'restore' => 'Restaurar',
+        'delete_title' => '¿Eliminar :count registro?|¿Eliminar :count registros?',
+        'deleted' => 'Se eliminó :count registro.|Se eliminaron :count registros.',
+        'restored' => 'Se restauró :count registro.|Se restauraron :count registros.',
+        'nothing' => 'Ninguno de los seleccionados admite esa acción.',
     ],
     'showing' => 'Mostrando',
     'results' => 'resultados de',

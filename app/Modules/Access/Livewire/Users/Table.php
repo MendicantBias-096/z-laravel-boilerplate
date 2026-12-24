@@ -9,15 +9,13 @@ use App\Modules\Access\Notifications\UsersChangedNotification;
 use App\Modules\Access\Rules\GrantableRole;
 use App\Modules\Platform\Services\NotificationsService;
 use App\Modules\Platform\Traits\Livewire\ExportsPlainText;
+use App\Modules\Platform\Traits\Livewire\HasBulkActions;
 use App\Modules\Platform\Traits\Livewire\HasSoftDeletes;
-use Closure;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
 use Livewire\Component;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 use TallStackUi\Traits\Interactions;
 use Zygma\Tables\Column;
 use Zygma\Tables\Concerns\HasExport;
@@ -28,13 +26,17 @@ use Zygma\Tables\Filter;
 
 class Table extends Component
 {
-    use ExportsPlainText, HasExport, HasPinnedRow, HasSelection, HasSoftDeletes, HasTable, Interactions;
+    use ExportsPlainText, HasBulkActions, HasExport, HasPinnedRow, HasSelection, HasSoftDeletes, HasTable, Interactions;
+
+    protected string $viewPermission = 'access.users.view';
 
     protected string $deletePermission = 'access.users.delete';
 
     protected string $restorePermission = 'access.users.restore';
 
     protected string $modelLabel = 'platform::table.users.model';
+
+    protected string $entityLabel = 'platform::table.users.entity';
 
     /** El argumento de «cambiar rol»: llega del navegador y se valida al usarlo. */
     public string $bulkRole = '';
@@ -146,23 +148,25 @@ class Table extends Component
         NotificationsService::fire('user_deleted', new UserDeletedNotification($model->name));
     }
 
-    /**
-     * Lo que se está viendo: universo, búsqueda, filtros y orden. De aquí salen
-     * las filas y también lo que una acción masiva puede tocar.
-     *
-     * @return Builder<User>
-     */
-    private function listedQuery(): Builder
+    /** @return Builder<User> */
+    protected function listedQuery(): Builder
     {
         return $this->applyTable($this->applyStatus($this->baseQuery()))->with(['roles', 'profile.media']);
     }
 
-    /** Baja lo seleccionado. «Todo» es seleccionar las que coinciden. */
-    public function exportSelected(): StreamedResponse
+    protected function bulkTexts(): string
     {
-        $this->authorize('access.users.view');
+        return 'platform::table.users.bulk';
+    }
 
-        return $this->exportCsv($this->selectedQuery($this->listedQuery()), __('platform::table.users.entity'));
+    /** Restaurar no avisa: tampoco lo hace restaurar uno solo. */
+    protected function afterBulk(string $done, int $count): void
+    {
+        if ($done !== 'restored') {
+            $event = $done === 'deleted' ? 'user_deleted' : 'user_updated';
+
+            NotificationsService::fire($event, new UsersChangedNotification($event, $count));
+        }
     }
 
     public function activateSelected(): void
@@ -180,9 +184,8 @@ class Table extends Component
         $this->authorize('access.users.update');
 
         $this->applyToSelected(
-            fn (User $user): bool => $user->update(['is_active' => $active]),
+            fn (Model $user): bool => $user->update(['is_active' => $active]),
             $active ? 'activated' : 'deactivated',
-            'user_updated',
         );
     }
 
@@ -202,87 +205,12 @@ class Table extends Component
 
         $role = Role::findByName($this->bulkRole);
 
-        $this->applyToSelected(
-            fn (User $user): User => $user->syncRoles([$role])->syncPermissions($role->permissions),
-            'role_changed',
-            'user_updated',
-        );
+        $this->applyToSelected(function (Model $user) use ($role): void {
+            assert($user instanceof User);
+            $user->syncRoles([$role])->syncPermissions($role->permissions);
+        }, 'role_changed');
 
         $this->bulkRole = '';
-    }
-
-    public function confirmDeleteSelected(): void
-    {
-        $this->authorize($this->deletePermission);
-
-        $this->dialog()
-            ->question(
-                trans_choice('platform::table.users.bulk.delete_title', $this->currentSelectedCount()),
-                $this->deleteWarning(),
-            )
-            ->confirm(__('platform::table.dialog.delete.confirm'), 'deleteSelected')
-            ->cancel(__('platform::table.dialog.cancel'))
-            ->send();
-    }
-
-    /** En «Todos» también se puede marcar a un eliminado, y ese no cambia. */
-    private function currentSelectedCount(): int
-    {
-        return $this->hasSelection()
-            ? $this->selectedQuery($this->listedQuery())->whereNull('users.deleted_at')->count()
-            : 0;
-    }
-
-    public function deleteSelected(): void
-    {
-        $this->authorize($this->deletePermission);
-
-        $this->applyToSelected(fn (User $user): ?bool => $user->delete(), 'deleted', 'user_deleted');
-    }
-
-    public function restoreSelected(): void
-    {
-        $this->authorize($this->restorePermission);
-
-        $this->applyToSelected(fn (User $user): bool => $user->restore(), 'restored', trashed: true);
-    }
-
-    /**
-     * De uno en uno y no con un `update` sobre la consulta: así cada cambio
-     * deja su rastro en `audits` y respeta lo que impida el modelo.
-     *
-     * ponytail: corre dentro de la petición. Con miles de usuarios, a una cola.
-     *
-     * @param  Closure(User): mixed  $change
-     * @param  string  $done  Clave de `platform::table.users.bulk`.
-     * @param  'user_updated'|'user_deleted'|null  $event
-     */
-    private function applyToSelected(Closure $change, string $done, ?string $event = null, bool $trashed = false): void
-    {
-        $users = $this->selectedModels($this->listedQuery())
-            ->filter(fn (Model $user): bool => $user instanceof User && $user->trashed() === $trashed);
-
-        DB::transaction(fn () => $users->each(function (User $user) use ($change): void {
-            $change($user);
-        }));
-
-        $this->clearSelection();
-        $this->resetPage($this->pageName());
-        $this->dispatch('bulk-done');
-
-        if ($users->isEmpty()) {
-            $this->toast()->warning(__('platform::app.error'), __('platform::table.users.bulk.nothing'))->send();
-
-            return;
-        }
-
-        if ($event !== null) {
-            NotificationsService::fire($event, new UsersChangedNotification($event, $users->count()));
-        }
-
-        $this->toast()
-            ->success(__('platform::app.success'), trans_choice("platform::table.users.bulk.{$done}", $users->count()))
-            ->send();
     }
 
     /** La insignia en pantalla y la palabra en el archivo dicen lo mismo. */
