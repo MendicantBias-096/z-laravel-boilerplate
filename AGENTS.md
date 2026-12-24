@@ -583,6 +583,8 @@ The `.mcp.json` in this project points to `php artisan boost:mcp` via DDEV. Upda
 
 `.mcp.json` holds only this project's servers. One that needs a token or suits one person (Sentry, Context7) goes in that person's own configuration: `claude mcp add --scope user`.
 
+The two local servers need `ddev start` first, and answer only from the main checkout: DDEV registers the project once, so inside a git worktree they fail to connect.
+
 === boilerplate mcp ===
 
 # Boilerplate MCP Server
