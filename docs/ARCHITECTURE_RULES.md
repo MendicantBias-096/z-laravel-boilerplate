@@ -357,7 +357,7 @@ tres módulos lo necesiten de verdad. Copiar código dos veces está bien;
 adivinar qué será reutilizable casi siempre sale mal.
 
 Es la *rule of three* de `docs/patterns/README.md`, aplicada a la ubicación.
-El código que emite un generador (los `make:` de ZBLP-18) **cuenta como consumidor**:
+El código que emite un generador (`make:module` y `make:crud`) **cuenta como consumidor**:
 si el generador lo escribe en cada módulo, tiene consumidores por construcción.
 
 Cicatriz: `Platform` es el nodo base y todos pueden importarlo sin ceremonia,
@@ -1541,7 +1541,9 @@ módulo**. Los dos peligrosos fallaban en silencio: sin entrada en
 correctos, se salta el paso 12, y reporta «listo».
 
 Con esta regla queda **un** paso remoto, protegido por un check. Un paso remoto
-verificado es manejable; cuatro sin verificar es lo que había.
+verificado es manejable; cuatro sin verificar es lo que había. `make:crud`
+escribe ese paso y el del provider (R3), y si no puede editar uno de los dos
+archivos no escribe nada.
 
 `config('roles.permissions')` se sigue leyendo igual: cambia dónde se declara,
 no dónde se lee.
