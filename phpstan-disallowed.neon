@@ -25,10 +25,8 @@ parameters:
                 - 'cookie()'
             message: 'recibe el actor o el dato como parámetro; en un job no hay sesión y esto devuelve null en silencio (R18)'
             allowIn:
-                - app/Livewire/*
                 - app/Http/*
                 - app/Providers/*
-                - app/View/*
                 - app/Modules/*/Livewire/*
                 - app/Modules/*/Http/*
                 # Una ruta es capa de UI: la propia regla dice que ahí `auth()`
@@ -37,25 +35,18 @@ parameters:
 
         # R39 · Una autorización se decide en la Policy.
         #
-        # Alcanza `app/` y no `routes/`, que está fuera de los `paths` de
-        # PHPStan. Las dos guardas que quedan en `routes/personal.php` —la
-        # cicatriz que R39 cita— entran a este check cuando R41 mueva las rutas
-        # dentro de cada módulo.
+        # Una ruta que decida con `abort_if` también falla aquí: las de cada
+        # módulo están dentro de `app/`.
         -
             function:
                 - 'abort_if()'
                 - 'abort_unless()'
             message: 'una decisión de autorización se toma en la Policy, que es testeable y reutilizable desde el componente (R39)'
             allowIn:
-                - app/Policies/*
                 - app/Modules/*/Policies/*
                 # Una guarda de entorno no es una autorización de dominio: no
                 # pregunta quién eres, pregunta dónde corre el código.
                 - app/Modules/Access/Livewire/Auth/*
-                # `Access/Routes/web.php` ya no necesita excepción: sus dos
-                # guardas viven en UserPolicy desde que se retiró
-                # `Gate::before`. Una ruta que vuelva a decidir con `abort_if`
-                # falla aquí, que es el punto.
 
     disallowedStaticCalls:
         # R29 · Ningún módulo consulta las tablas de otro.
@@ -73,25 +64,6 @@ parameters:
                 - database/migrations/*
                 - app/Modules/*/Database/Migrations/*
 
-        # R28 · Y tampoco por una regla de validación.
-        #
-        # DESACTIVADA HASTA QUE EXISTAN LOS MÓDULOS, a propósito. Lo que R28
-        # prohíbe es validar contra la tabla de OTRO módulo; validar la propia
-        # es correcto y es lo único que hay hoy — los cinco `Rule::unique()`
-        # del proyecto apuntan a `users` y `roles` desde su propio código.
-        #
-        # Decidir «ajena» necesita el mapa tabla→módulo que da el prefijo de
-        # R25, y ese mapa no existe hasta la migración. Activarla ahora sería
-        # marcar cinco falsos positivos y aprender a ignorar el check.
-        #
-        # -
-        #     method:
-        #         - 'Illuminate\Validation\Rule::exists()'
-        #         - 'Illuminate\Validation\Rule::unique()'
-        #     message: 'valida la existencia por el contrato del módulo dueño, en lote (R28, R12)'
-        #     allowIn:
-        #         - app/Modules/*/Rules/*
-
         # R42 · Lo que sale de la aplicación va a cola.
         #
         # Solo se declaran las salidas que son inequívocamente remotas.
@@ -105,7 +77,6 @@ parameters:
                 - 'Illuminate\Support\Facades\Mail::raw()'
             message: 'una llamada de red bloquea el request de quien guardó el formulario; va a un job (R42)'
             allowIn:
-                - app/Jobs/*
                 - app/Console/*
                 - app/Modules/*/Jobs/*
                 - app/Modules/*/Listeners/*
