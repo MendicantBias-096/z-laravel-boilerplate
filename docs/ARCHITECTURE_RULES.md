@@ -232,9 +232,6 @@ CLAUDE.md     "dedoc/scramble v0.13"         → no está instalado
 Es el mismo principio que R51 aplica a los métodos: **lo que puede derivarse
 del código se deriva; lo escrito a mano se limita a lo que el código no dice.**
 
-Ya está medio construido: `app/Mcp/Tools/GetModuleStructureTool.php` (208
-líneas) hace esta introspección para el MCP server.
-
 Efecto lateral: la sección **«Depende de»** es una segunda verificación de R9
 en formato legible. Abrir el README de `Billing` y leer
 `Depende de: Platform, Access(público)` es la arquitectura declarada y

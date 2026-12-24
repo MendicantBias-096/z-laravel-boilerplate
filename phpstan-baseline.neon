@@ -8,10 +8,10 @@
 # Ninguna de las que quedan se salda anotando tipos: cada grupo pide una
 # decisión o un cambio de código, y ese trabajo es de ZBLP-29.
 # ZBLP-21 saldó 6 al pasar `Users\Table` a zygma/tables, y ZBLP-63
-# otras 3 al borrar `withRole()`: quedan 36.
+# otras 3 al borrar `withRole()`: quedaron 36.
+# ZBLP-55 quitó dos herramientas MCP y las 3 suyas: quedan 33.
 #
-# - app/Mcp/Tools (9): cinco las salda la PR #40; las otras cuatro esperan a
-#   que entre, para no tocar los mismos archivos.
+# - app/Mcp/Tools (1): `countItems()` no declara qué trae el menú.
 # - R21 en Actions/Fortify (8): Fortify fija el nombre de los métodos
 #   (`create`, `reset`, `update`). Falta decidir si R21 exceptúa esa carpeta.
 # - `Notifiable` usado como tipo (5: NotificationAudience, UserAudience y
@@ -40,24 +40,6 @@ parameters:
 			identifier: missingType.iterableValue
 			count: 1
 			path: app/Mcp/Tools/GetMenuStructureTool.php
-
-		-
-			message: '#^Method App\\Mcp\\Tools\\GetModuleStructureTool\:\:findMenuEntry\(\) has parameter \$menu with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: app/Mcp/Tools/GetModuleStructureTool.php
-
-		-
-			message: '#^Method App\\Mcp\\Tools\\GetModuleStructureTool\:\:schema\(\) should return array\<string, Illuminate\\Contracts\\JsonSchema\\JsonSchema\> but returns array\<string, Illuminate\\JsonSchema\\Types\\StringType\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Mcp/Tools/GetModuleStructureTool.php
-
-		-
-			message: '#^Offset 1 on array\{list\<string\>, list\<non\-empty\-string\>\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Mcp/Tools/ListDomainsTool.php
 
 		-
 			message: '#^App\\Modules\\Access\\Actions\\Fortify\\CreateNewUser should be final$#'
