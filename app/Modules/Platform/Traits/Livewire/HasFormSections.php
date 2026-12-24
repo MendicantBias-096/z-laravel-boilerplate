@@ -96,32 +96,32 @@ trait HasFormSections
      * está repetido y esa sección no está abierta, el guardado no hace nada y
      * no se ve por qué.
      *
-     * @param  callable(): void  $guardar
+     * @param  callable(): void  $save
      */
-    protected function saveShowingErrors(callable $guardar): void
+    protected function saveShowingErrors(callable $save): void
     {
         try {
-            $guardar();
-        } catch (ValidationException $e) {
-            $this->section = $this->sectionOfFirstError($e);
+            $save();
+        } catch (ValidationException $exception) {
+            $this->section = $this->sectionOfFirstError($exception);
 
-            throw $e;
+            throw $exception;
         }
     }
 
-    private function sectionOfFirstError(ValidationException $e): string
+    private function sectionOfFirstError(ValidationException $exception): string
     {
-        $campos = $this->sectionFields();
+        $sections = $this->sectionFields();
 
-        foreach (array_keys($e->errors()) as $campo) {
-            $campo = (string) $campo;
+        foreach (array_keys($exception->errors()) as $field) {
+            $field = (string) $field;
 
             // `permissionList.0` cae en la misma sección que `permissionList`.
-            $raiz = strtok($campo, '.') ?: $campo;
+            $root = strtok($field, '.') ?: $field;
 
-            foreach ([$campo, $raiz] as $clave) {
-                if (isset($campos[$clave])) {
-                    return $campos[$clave];
+            foreach ([$field, $root] as $name) {
+                if (isset($sections[$name])) {
+                    return $sections[$name];
                 }
             }
         }

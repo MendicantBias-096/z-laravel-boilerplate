@@ -50,20 +50,20 @@ trait HasRepeatableBlocks
 
     public function addBlock(string $field): void
     {
-        $bloques = $this->blocksOf($field);
+        $blocks = $this->blocksOf($field);
 
-        $bloques[(string) Str::uuid()] = $this->repeatableBlocks()[$field];
+        $blocks[(string) Str::uuid()] = $this->repeatableBlocks()[$field];
 
-        $this->{$field} = $bloques;
+        $this->{$field} = $blocks;
     }
 
     public function removeBlock(string $field, string $key): void
     {
-        $bloques = $this->blocksOf($field);
+        $blocks = $this->blocksOf($field);
 
-        unset($bloques[$key]);
+        unset($blocks[$key]);
 
-        $this->{$field} = $bloques;
+        $this->{$field} = $blocks;
     }
 
     /**
@@ -72,29 +72,29 @@ trait HasRepeatableBlocks
      */
     public function moveBlock(string $field, string $key, int $direction): void
     {
-        $bloques = $this->blocksOf($field);
-        $claves = array_keys($bloques);
-        $posicion = array_search($key, $claves, true);
+        $blocks = $this->blocksOf($field);
+        $keys = array_keys($blocks);
+        $position = array_search($key, $keys, true);
 
-        if ($posicion === false || ! in_array($direction, [-1, 1], true)) {
+        if ($position === false || ! in_array($direction, [-1, 1], true)) {
             return;
         }
 
-        $destino = $posicion + $direction;
+        $target = $position + $direction;
 
-        if (! array_key_exists($destino, $claves)) {
+        if (! array_key_exists($target, $keys)) {
             return;
         }
 
-        [$claves[$posicion], $claves[$destino]] = [$claves[$destino], $claves[$posicion]];
+        [$keys[$position], $keys[$target]] = [$keys[$target], $keys[$position]];
 
-        $ordenados = [];
+        $sorted = [];
 
-        foreach ($claves as $clave) {
-            $ordenados[$clave] = $bloques[$clave];
+        foreach ($keys as $current) {
+            $sorted[$current] = $blocks[$current];
         }
 
-        $this->{$field} = $ordenados;
+        $this->{$field} = $sorted;
     }
 
     /**
@@ -117,9 +117,9 @@ trait HasRepeatableBlocks
             throw new RuntimeException("El bloque repetible «{$field}» no está declarado en repeatableBlocks().");
         }
 
-        /** @var array<string, array<string, mixed>> $bloques */
-        $bloques = $this->{$field} ?? [];
+        /** @var array<string, array<string, mixed>> $blocks */
+        $blocks = $this->{$field} ?? [];
 
-        return $bloques;
+        return $blocks;
     }
 }

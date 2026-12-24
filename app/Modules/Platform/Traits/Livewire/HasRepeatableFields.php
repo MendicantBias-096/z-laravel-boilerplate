@@ -42,10 +42,10 @@ trait HasRepeatableFields
 
     public function addRepeatable(string $field): void
     {
-        $filas = $this->repeatableRows($field);
-        $filas[] = $this->repeatableFields()[$field];
+        $rows = $this->repeatableRows($field);
+        $rows[] = $this->repeatableFields()[$field];
 
-        $this->setRepeatable($field, $filas);
+        $this->setRepeatable($field, $rows);
     }
 
     /**
@@ -55,11 +55,11 @@ trait HasRepeatableFields
      */
     public function removeRepeatable(string $field, int $index): void
     {
-        $filas = $this->repeatableRows($field);
+        $rows = $this->repeatableRows($field);
 
-        unset($filas[$index]);
+        unset($rows[$index]);
 
-        $this->setRepeatable($field, array_values($filas));
+        $this->setRepeatable($field, array_values($rows));
     }
 
     /**
@@ -70,20 +70,20 @@ trait HasRepeatableFields
      */
     public function moveRepeatable(string $field, int $index, int $direction): void
     {
-        $filas = $this->repeatableRows($field);
-        $destino = $index + $direction;
+        $rows = $this->repeatableRows($field);
+        $target = $index + $direction;
 
         if (! in_array($direction, [-1, 1], true)) {
             return;
         }
 
-        if (! array_key_exists($index, $filas) || ! array_key_exists($destino, $filas)) {
+        if (! array_key_exists($index, $rows) || ! array_key_exists($target, $rows)) {
             return;
         }
 
-        [$filas[$index], $filas[$destino]] = [$filas[$destino], $filas[$index]];
+        [$rows[$index], $rows[$target]] = [$rows[$target], $rows[$index]];
 
-        $this->setRepeatable($field, $filas);
+        $this->setRepeatable($field, $rows);
     }
 
     /**
@@ -99,10 +99,10 @@ trait HasRepeatableFields
     }
 
     /**
-     * @param  array<int, mixed>  $filas
+     * @param  array<int, mixed>  $rows
      */
-    private function setRepeatable(string $field, array $filas): void
+    private function setRepeatable(string $field, array $rows): void
     {
-        data_set($this, $field, $filas);
+        data_set($this, $field, $rows);
     }
 }

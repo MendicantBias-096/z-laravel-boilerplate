@@ -83,7 +83,7 @@
 
     {{-- Lo que se descuelga al fondo del menú: el estado del registro, su
          fecha de alta, lo que la pantalla quiera contar. Vacío no ocupa. --}}
-    @if (isset($pie))
-        <div class="mt-auto hidden px-4 py-4 text-xs lg:block">{{ $pie }}</div>
+    @if (isset($footer))
+        <div class="mt-auto hidden px-4 py-4 text-xs lg:block">{{ $footer }}</div>
     @endif
 </nav>

@@ -42,14 +42,14 @@ class GrantableRole implements ValidationRule
             return;
         }
 
-        $fueraDeAlcance = $role->permissions
+        $outOfScope = $role->permissions
             ->pluck('name')
             ->reject(fn (string $permission): bool => $this->actor?->can($permission) === true);
 
-        if ($fueraDeAlcance->isNotEmpty()) {
+        if ($outOfScope->isNotEmpty()) {
             $fail('validation.grant_role_beyond_own')->translate([
                 'role' => $role->display_name ?? $role->name,
-                'count' => $fueraDeAlcance->count(),
+                'count' => $outOfScope->count(),
             ]);
         }
     }

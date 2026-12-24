@@ -53,28 +53,28 @@ class RenamePermissions extends Command
     public function handle(): int
     {
         $dry = (bool) $this->option('dry-run');
-        $renombrados = 0;
+        $renamed = 0;
 
-        foreach (self::MAP as $viejo => $nuevo) {
-            $fila = DB::table('permissions')->where('name', $viejo)->first();
+        foreach (self::MAP as $old => $new) {
+            $row = DB::table('permissions')->where('name', $old)->first();
 
-            if ($fila === null) {
+            if ($row === null) {
                 continue;
             }
 
             // Si el destino ya existe, renombrar chocaría con el índice único.
             // Pasa cuando el comando corre a medias y se repite.
-            if (DB::table('permissions')->where('name', $nuevo)->exists()) {
-                $this->warn("«{$nuevo}» ya existe; «{$viejo}» se queda como está.");
+            if (DB::table('permissions')->where('name', $new)->exists()) {
+                $this->warn("«{$new}» ya existe; «{$old}» se queda como está.");
 
                 continue;
             }
 
-            $this->line("  {$viejo}  →  {$nuevo}");
-            $renombrados++;
+            $this->line("  {$old}  →  {$new}");
+            $renamed++;
 
             if (! $dry) {
-                DB::table('permissions')->where('id', $fila->id)->update(['name' => $nuevo]);
+                DB::table('permissions')->where('id', $row->id)->update(['name' => $new]);
             }
         }
 
@@ -84,8 +84,8 @@ class RenamePermissions extends Command
 
         $this->newLine();
         $this->info($dry
-            ? "{$renombrados} permisos se renombrarían."
-            : "{$renombrados} permisos renombrados.");
+            ? "{$renamed} permisos se renombrarían."
+            : "{$renamed} permisos renombrados.");
 
         return self::SUCCESS;
     }

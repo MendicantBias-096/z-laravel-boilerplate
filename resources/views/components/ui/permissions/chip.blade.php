@@ -5,8 +5,8 @@
      encabezado que la diga por él. --}}
 @use('App\Modules\Access\Services\PermissionCatalog')
 @php
-    $etiqueta = PermissionCatalog::permissionName($permission);
-    $descripcion = PermissionCatalog::permissionDescription($permission);
+    $label = PermissionCatalog::permissionName($permission);
+    $description = PermissionCatalog::permissionDescription($permission);
     $id = 'chip-'.\Illuminate\Support\Str::slug($permission);
 @endphp
 
@@ -31,18 +31,18 @@
         wire:model.live="permissionList"
         wire:key="{{ $id }}"
         value="{{ $permission }}"
-        aria-label="{{ __('platform::app.user_perm_cell', ['permission' => $etiqueta, 'module' => PermissionCatalog::moduleName($module)]) }}"
-        @if ($descripcion) aria-describedby="{{ $id }}-desc" @endif
+        aria-label="{{ __('platform::app.user_perm_cell', ['permission' => $label, 'module' => PermissionCatalog::moduleName($module)]) }}"
+        @if ($description) aria-describedby="{{ $id }}-desc" @endif
         @disabled($disabled)
         class="peer absolute inset-0 cursor-pointer opacity-0"
     />
 
     <span class="size-1.5 rounded-full bg-content-subtle transition-colors peer-checked:bg-primary-600 dark:peer-checked:bg-primary-500"></span>
 
-    {{ $etiqueta }}
+    {{ $label }}
 
-    @if ($descripcion)
+    @if ($description)
         {{-- La descripción, alcanzable sin ratón. --}}
-        <span id="{{ $id }}-desc" class="sr-only">{{ $descripcion }}</span>
+        <span id="{{ $id }}-desc" class="sr-only">{{ $description }}</span>
     @endif
 </label>

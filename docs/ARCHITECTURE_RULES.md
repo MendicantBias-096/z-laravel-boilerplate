@@ -1932,12 +1932,15 @@ que responden sí o no empiezan por verbo: `isActive`, `hasPermission`.
 
 `period`, no `p`. `isActive`, `hasPermission`, `canEdit`.
 
+**Van en inglés**: clases, métodos, variables y archivos. En español quedan los
+comentarios, la documentación y lo que se lee en pantalla, que sale de
+`Resources/lang`. Mezclarlos obliga a adivinar si es `save()` o `guardar()`.
+Las pruebas nuevas, también; las que nacieron en español conservan su nombre.
+
 Lista blanca de nombres cortos, cerrada: `$i`, `$k`, `$v` como índices de
 bucle, y `$q` como parámetro de closure de query —que es lo que usa la
 documentación oficial de Laravel, y prohibirlo sería pelear con el idioma del
 framework.
-
-Deuda medida al adoptar la regla: 8 usos (`$r`, `$m`).
 
 La regla tiene dos mitades y solo una se comprueba. **Una variable de una letra
 fuera de la lista blanca** es un `grep` con cuatro exclusiones, y esa es la que
