@@ -1,6 +1,6 @@
 # ObfuscatedPathGenerator
 
-**Código canónico:** `app/Services/MediaLibrary/ObfuscatedPathGenerator.php`
+**Código canónico:** `app/Modules/Platform/Services/MediaLibrary/ObfuscatedPathGenerator.php`
 **Stack:** Spatie Media Library
 
 ## Problema que resuelve
@@ -22,14 +22,14 @@ Pensado para archivos que siempre se sirven a través de la app, nunca por URL d
 Registrar en `config/media-library.php`:
 
 ```php
-'path_generator' => App\Services\MediaLibrary\ObfuscatedPathGenerator::class,
+'path_generator' => App\Modules\Platform\Services\MediaLibrary\ObfuscatedPathGenerator::class,
 ```
 
 O por modelo, en `custom_path_generators`:
 
 ```php
 'custom_path_generators' => [
-    App\Models\Requisition::class => App\Services\MediaLibrary\ObfuscatedPathGenerator::class,
+    App\Models\Requisition::class => App\Modules\Platform\Services\MediaLibrary\ObfuscatedPathGenerator::class,
 ],
 ```
 

@@ -1,6 +1,7 @@
 # HandlesMultipleDocuments
 
-**Código canónico:** `app/Traits/Livewire/HandlesMultipleDocuments.php`
+**Código canónico:** el trait se quitó en `9ccb934`. Se recupera con
+`git show 9ccb934^:app/Traits/Livewire/HandlesMultipleDocuments.php`.
 **Stack:** Livewire 4 · WithFileUploads · Spatie Media Library
 
 ## Problema que resuelve

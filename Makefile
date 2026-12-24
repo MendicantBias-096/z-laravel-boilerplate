@@ -8,7 +8,7 @@ CYAN  := \033[36m
 
 help: ## Show this help message
 	@echo ""
-	@echo "  $(BOLD)Laravel 12 Boilerplate — DDEV$(RESET)"
+	@echo "  $(BOLD)Laravel Boilerplate — DDEV$(RESET)"
 	@echo ""
 	@printf "  $(CYAN)%-15s$(RESET) %s\n" "Target" "Description"
 	@printf "  %-15s %s\n" "──────────────" "────────────────────────────────────"

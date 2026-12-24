@@ -1,6 +1,6 @@
 # Reglas de validación MX
 
-**Código canónico:** `app/Rules/RFCFormat.php`, `NSSFormat.php`, `CurrencyFormat.php`, `PasswordStrength.php`
+**Código canónico:** `app/Modules/Platform/Rules/RFCFormat.php`, `NSSFormat.php`, `CurrencyFormat.php`, `PasswordStrength.php`
 **Stack:** Illuminate ValidationRule
 **Traducciones:** llaves `validation.rfc|nss|currency|password_strength` en `lang/{es,en}/validation.php`
 
@@ -25,8 +25,8 @@ fuerza de contraseña). Reglas puras, sin dependencias, mensajes traducibles.
 ## Uso
 
 ```php
-use App\Rules\RFCFormat;
-use App\Rules\CurrencyFormat;
+use App\Modules\Platform\Rules\RFCFormat;
+use App\Modules\Platform\Rules\CurrencyFormat;
 
 // FormRequest
 public function rules(): array

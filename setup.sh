@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Laravel 12 Boilerplate — First-time project setup
+# Laravel Boilerplate — First-time project setup
 # =============================================================================
 # Usage:
 #   bash setup.sh
 #
 # What it does:
 #   1. Asks for your DDEV project name (→ subdomain: <name>.ddev.site)
-#   2. Updates .ddev/config.yaml with that name
+#   2. Updates .ddev/config.yaml with that name and its URLs
 #   3. Creates .env from .env.example
 #   4. Starts DDEV, installs all dependencies and builds the assets
-#   5. Runs migrations and opens the browser
+#   5. Creates the test database, runs migrations and opens the browser
 # =============================================================================
 set -euo pipefail
 
@@ -40,8 +40,8 @@ sed_inplace() {
 
 # ── Header ────────────────────────────────────────────────────────────────────
 echo ""
-echo -e "  ${BOLD}Laravel 12 Boilerplate — Project Setup${RESET}"
-echo -e "  ${DIM}PHP 8.5 · PostgreSQL · Bun · Alpine.js · Tailwind v4${RESET}"
+echo -e "  ${BOLD}Laravel Boilerplate — Project Setup${RESET}"
+echo -e "  ${DIM}PHP 8.5 · PostgreSQL or MySQL · Bun · Alpine.js · Tailwind v4${RESET}"
 echo ""
 
 # ── Check: must be run from the project root ──────────────────────────────────
@@ -112,7 +112,8 @@ fi
 # ── 2. Update .ddev/config.yaml ───────────────────────────────────────────────
 step "Updating .ddev/config.yaml and config.local.yaml (name: ${PROJECT_NAME})"
 sed_inplace "s/^name:.*/name: ${PROJECT_NAME}/" .ddev/config.yaml
-sed_inplace "s|https://[a-z0-9-]*\.ddev\.site|https://${PROJECT_NAME}.ddev.site|g" .ddev/config.local.yaml
+# Sin https:// delante: REVERB_HOST lleva solo el dominio.
+sed_inplace "s|[a-z0-9-]*\.ddev\.site|${PROJECT_NAME}.ddev.site|g" .ddev/config.yaml .ddev/config.local.yaml
 ok "config.yaml y config.local.yaml actualizados"
 
 # ── 2. Create .env ────────────────────────────────────────────────────────────
@@ -156,7 +157,16 @@ ok "Assets built"
 # ── 7. Migrations ─────────────────────────────────────────────────────────────
 step "Running database migrations and seeders"
 ddev artisan migrate --no-interaction --seed
-ok "Database ready (PostgreSQL) — admin@example.com and user@example.com created"
+ok "Database ready — admin@example.com and user@example.com created"
+
+# La suite usa su propia base, y DDEV solo crea la de la aplicación.
+step "Creating the test database (laravel_testing)"
+if [[ -f .ddev/config.mysql.yaml ]]; then
+    ddev mysql -uroot -proot -e "CREATE DATABASE IF NOT EXISTS laravel_testing; GRANT ALL ON laravel_testing.* TO 'db'@'%';"
+else
+    ddev exec -s db 'export PGPASSWORD="$POSTGRES_PASSWORD"; psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -lqtA | cut -d"|" -f1 | grep -qx laravel_testing || createdb -U "$POSTGRES_USER" laravel_testing'
+fi
+ok "Test database ready"
 
 # ── 8. Public storage ─────────────────────────────────────────────────────────
 # Sin el enlace, una foto de perfil se guarda pero se sirve con 403: el archivo
