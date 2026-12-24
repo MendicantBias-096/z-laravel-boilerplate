@@ -48,11 +48,13 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
-<body @class(['antialiased', 'h-dvh overflow-hidden' => $fixed])>
+{{-- La página mide la pantalla menos el hueco que alguien reserve abajo en el
+     `body`, como la barra de depuración: así una que cabe no se desplaza. --}}
+<body @class(['antialiased', 'flex min-h-dvh flex-col' => ! $fixed, 'h-dvh overflow-hidden' => $fixed])>
 
 <div
     id="app-root"
-    class="{{ request()->cookie('darkMode', 'true') !== 'false' ? 'dark' : '' }}"
+    @class(['dark' => request()->cookie('darkMode', 'true') !== 'false', 'flex grow flex-col' => ! $fixed])
     x-data="{}"
     x-bind:class="{ 'dark': $store.theme?.dark }"
     x-bind:style="{ '--sidebar-w': $store.sidebar?.desktopOpen ? '16rem' : '0rem' }"
@@ -61,7 +63,7 @@
         id="page-container"
         @class([
             'mx-auto flex w-full min-w-[320px] flex-col bg-canvas text-content transition-all duration-300 ease-out',
-            'min-h-screen' => ! $fixed,
+            'grow' => ! $fixed,
             'h-dvh overflow-hidden' => $fixed,
         ])
     >

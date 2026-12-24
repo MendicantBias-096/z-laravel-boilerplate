@@ -43,7 +43,8 @@
 #page-content > * > * > .zygma-table-fit .zygma-table-scroll {
     flex: 1 1 auto;
     height: 0;
-    min-height: 14rem;
+    /* La cabecera y una fila: con los filtros abiertos en una ventana baja. */
+    min-height: 8rem;
     /* Al llegar a la última fila, la rueda no sigue con la página. */
     overscroll-behavior: contain;
 }
@@ -55,8 +56,8 @@
     }
 }
 
-/* La barra de depuración añade su alto al final de la página y le saca scroll a
- * una que cabía. Desde `lg` sobra: mide menos que el pie, que ya tiene su hueco. */
+/* La barra de depuración reserva su alto al final de la página. Desde `lg` sobra:
+ * mide menos que el pie, que ya tiene su hueco. */
 @media (width >= 64rem) {
     body {
         padding-bottom: 0 !important;
