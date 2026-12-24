@@ -83,10 +83,19 @@ pregunta. Es el único punto de estas reglas donde debe parar.
 
 | Capa | Presupuesto | Qué corre |
 |---|---|---|
-| `pre-commit` | ~1 s | Pint `--dirty` + `arch-lint.sh --files=<staged>` |
-| `pre-push` | ~20 s | PHPStan (con PHPat y disallowed-calls) + `arch:check` + tests |
-| `make check` | ~60 s | todo lo anterior + Rector `--dry-run` + `bun run build` |
-| CI | ~2 min | todo, más los checks de esquema, y es la única fuente de verdad |
+| `pre-commit` | ~2 s | Pint y `arch-lint.sh` sobre lo que entra en el commit |
+| `pre-push` | ~5 s con caché | PHPStan (con PHPat y disallowed-calls) + `arch:check` |
+| `make check` | ~60 s | todo: lo anterior, la suite, el build, el generador de CRUD y los avisos de seguridad de Composer y Bun |
+| CI | ~2 min | lo mismo, con la suite y el generador en Postgres y en MySQL; es la única fuente de verdad |
+
+Las cuatro llaman a **`scripts/check.sh`**, que es el único sitio donde se dice
+qué se corre: `scripts/check.sh --list` da los nombres y `scripts/check.sh pint
+phpstan` corre solo esos. `ChecksTest` falla si el CI deja uno fuera.
+
+Los hooks están en `.githooks/` y los activa `setup.sh`; en un clon que ya
+existía, `scripts/install-hooks.sh`. Si la máquina ya tiene sus propios hooks en
+`core.hooksPath`, se respetan, y los del proyecto corren si aquellos los
+encadenan.
 
 Los verificadores propios están en **tres capas**, y no por gusto: no hay PHP
 en el host, así que cualquier comando de Laravel arranca en ~1 s
@@ -98,7 +107,7 @@ en el host, así que cualquier comando de Laravel arranca en ~1 s
   solo su texto: sincronía del README, ciclos del grafo, AST.
 - **`php artisan arch:check` tras `migrate`** — los que preguntan por el
   **esquema**: FKs cruzadas (R27), tipo de clave (R30), pivotes (R32). Solo
-  corren en el job que tiene Postgres, y por eso no están en el pre-push.
+  corren donde hay una base migrada: en local y en el job `Lint` del CI.
 
 La línea entre las dos primeras: *si el check necesita entender el código y no
 solo su texto, va a PHP.* La tercera se separa porque leer las migraciones para
@@ -2081,7 +2090,6 @@ Cinco cosas que este análisis encontró y que no son arquitectura:
   hecha, no antes.
 - Sentry está instalado y publicado **sin `SENTRY_DSN`**. O se configura o se
   desinstala: un paquete de observabilidad a medio instalar es peor que ninguno.
-- `rector.php` declara `withPhpSets(php84: true)` con un `require` de `^8.5`.
 - **TallStackUI estuvo roto entero** desde `6f1ccd5` (actualización de
   dependencias): las vistas Blade compiladas conservaban los hashes de los
   assets anteriores, así que los cinco scripts daban 404, `tallstackui_card`

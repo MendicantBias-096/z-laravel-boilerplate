@@ -10,6 +10,28 @@ jobs:
   lint:
     name: Lint
     runs-on: ubuntu-latest
+    # Las reglas de esquema (R27, R30 y R32) leen una base migrada.
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_USER: testing
+          POSTGRES_PASSWORD: testing
+          POSTGRES_DB: laravel
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: laravel
+      DB_USERNAME: testing
+      DB_PASSWORD: testing
     steps:
       # fetch-depth: 0 trae los tags. Sin ellos `git describe` falla aunque el
       # tag exista y sea ancestro de HEAD, así que el check de versión (R36)
@@ -17,9 +39,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - name: Arch rules (arch-lint.sh)
-        run: ./scripts/arch-lint.sh
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -30,28 +49,16 @@ jobs:
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist
 
-      # Un aviso de seguridad en una dependencia no aparece solo: hay que
-      # preguntar. Bloquea porque hoy sale limpio, y el día que deje de
-      # estarlo es justo cuando hay que enterarse.
-      - name: Composer audit
-        run: composer audit
+      - uses: oven-sh/setup-bun@v2
 
-      - name: Pint (format check)
-        run: vendor/bin/pint --test
-
-      - name: PHPStan (static analysis, with PHPat)
-        run: vendor/bin/phpstan analyse --no-progress
-
-      # arch:check necesita que Laravel arranque, no la base de datos: solo
-      # lee código. Va en Lint y no en Tests para que una regla de
-      # arquitectura no ponga en rojo un check que se llama «Tests».
       - name: Prepare environment
         run: |
           cp .env.example .env || true
           php artisan key:generate
+          php artisan migrate --force
 
-      - name: Arch check (needs the code)
-        run: php artisan arch:check
+      - name: Lint
+        run: scripts/check.sh arch-lint composer-audit bun-audit pint phpstan arch-check
 
   # Un check por motor: «Tests (Postgres 16)» y «Tests (MySQL 8.4)». El
   # boilerplate corre en los dos, y que la suite pase en uno no dice nada del
@@ -70,9 +77,9 @@ jobs:
       matrix:
         check:
           - name: Tests
-            run: php artisan test --compact
+            step: tests
           - name: CRUD generator
-            run: scripts/probar-generador.sh
+            step: generator
         engine:
           - name: Postgres 16
             connection: pgsql
@@ -136,7 +143,7 @@ jobs:
           DB_DATABASE: laravel_testing
           DB_USERNAME: testing
           DB_PASSWORD: testing
-        run: ${{ matrix.check.run }}
+        run: scripts/check.sh ${{ matrix.check.step }}
 
   # Que los assets compilen es una afirmación distinta de que los tests pasen,
   # así que falla con su propio nombre en la lista de checks del PR (R56).
@@ -162,12 +169,5 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      # Informativo y no bloqueante: los avisos suelen caer en dependencias
-      # de build (vite, tailwind) que no llegan al navegador. Ponerlo en rojo
-      # de forma permanente es como se enseña a ignorar un check.
-      - name: Bun audit
-        run: bun audit
-        continue-on-error: true
-
       - name: Build
-        run: bun run build
+        run: scripts/check.sh build

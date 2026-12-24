@@ -70,8 +70,9 @@ class CleanInstallTest extends TestCase
         File::deleteDirectory($dir);
         File::makeDirectory($dir.'/bin', recursive: true);
         File::makeDirectory($dir.'/.ddev');
+        File::makeDirectory($dir.'/scripts');
 
-        foreach (['setup.sh', '.env.example', '.ddev/config.yaml', '.ddev/config.local.yaml.example'] as $file) {
+        foreach (['setup.sh', '.env.example', '.ddev/config.yaml', '.ddev/config.local.yaml.example', 'scripts/install-hooks.sh'] as $file) {
             File::copy(base_path($file), $dir.'/'.$file);
         }
 

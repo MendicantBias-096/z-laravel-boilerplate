@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+#
+# Formato y reglas de texto sobre lo que entra en el commit, en ~2 s. Avisa y no
+# toca nada: si formateara aquí, el arreglo se quedaría fuera del commit.
+#
+# Lo activa setup.sh. Saltarlo: git commit --no-verify
+
+cd "$(git rev-parse --show-toplevel)" || exit 0
+[[ -x scripts/check.sh ]] || exit 0
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR | paste -sd, -)
+[[ -n "$staged" ]] || exit 0
+
+# Se revisa lo que hay en disco: si no es lo que entra, un verde no dice nada.
+behind=$(comm -12 <(tr ',' '\n' <<<"$staged" | sort) <(git diff --name-only | sort) | paste -sd' ' -)
+if [[ -n "$behind" ]]; then
+    echo "Cambiaste algo después de agregarlo, y el commit no lo lleva: git add $behind" >&2
+    exit 1
+fi
+
+scripts/check.sh --files="$staged" pint arch-lint
+code=$?
+
+# Sin DDEV no hay con qué mirar el formato: lo dirá el CI.
+[[ $code -eq 0 || $code -eq 3 ]]
