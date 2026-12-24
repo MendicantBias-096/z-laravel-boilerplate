@@ -61,46 +61,4 @@ class NotificationsService
     {
         return config("notifications.events.{$event}.channels", ['database']);
     }
-
-    /**
-     * Enviar notificación a todos los usuarios con un permiso específico.
-     */
-    public static function notifyUsersWithPermission(string $permission, Notification $notification): void
-    {
-        $users = app(NotificationAudience::class)->withPermission($permission);
-
-        if ($users->isEmpty()) {
-            Log::info("NotificationsService: no users found with permission [{$permission}]");
-
-            return;
-        }
-
-        NotificationFacade::send($users, $notification);
-    }
-
-    /**
-     * Enviar notificación a todos los usuarios con un rol específico.
-     */
-    public static function sendToRole(string $role, Notification $notification): void
-    {
-        $users = app(NotificationAudience::class)->withRole($role);
-
-        if ($users->isEmpty()) {
-            Log::info("NotificationsService: no users found with role [{$role}]");
-
-            return;
-        }
-
-        NotificationFacade::send($users, $notification);
-    }
-
-    /**
-     * Enviar notificación a usuarios específicos.
-     *
-     * @param  iterable<int, object>|object  $users  Lo mismo que acepta Notification::send().
-     */
-    public static function sendToUsers($users, Notification $notification): void
-    {
-        NotificationFacade::send($users, $notification);
-    }
 }

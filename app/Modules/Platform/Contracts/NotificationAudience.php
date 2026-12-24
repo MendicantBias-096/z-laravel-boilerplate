@@ -27,11 +27,4 @@ interface NotificationAudience
      * @return Collection<int, Notifiable>
      */
     public function withPermission(string $permission): Collection;
-
-    /**
-     * Los destinatarios que tienen el rol dado.
-     *
-     * @return Collection<int, Notifiable>
-     */
-    public function withRole(string $role): Collection;
 }
