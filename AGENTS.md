@@ -335,9 +335,10 @@ between the `arch:auto` marks, and `arch:check` fails when they are out of date
 
 ## Still pending
 
-Four rules have no automatic check, declared in `ArchCheck::PENDING`: R7, R10,
-R12 and R20 — all of which need an AST or an import graph. Everything else is enforced by
-`scripts/arch-lint.sh`, `php artisan arch:check`, PHPat or PHPStan level 8.
+`php artisan arch:check` ends with the rules that nothing verifies yet
+(`sin verificar`, declared in `ArchCheck::PENDING` with what each one needs),
+and fails when a rule announces a verifier that does not exist. Those and the
+ones marked `guideline` are yours to check by reading.
 
 On MySQL, `arch:check` skips R27, R30 and R32: its schema queries are
 Postgres-only, and it reports the skip as `sin base de datos` with exit code 0

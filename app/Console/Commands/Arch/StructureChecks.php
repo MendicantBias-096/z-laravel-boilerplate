@@ -7,7 +7,7 @@ namespace App\Console\Commands\Arch;
 use App\Console\Commands\ArchCheck;
 
 /**
- * Las reglas sobre la forma del proyecto: R4, R41 y R45.
+ * Las reglas sobre la forma del proyecto: R4, R14, R28, R41 y R45.
  *
  * Fuera del comando por R52 —un archivo no pasa de 350 líneas— y porque el
  * comando se lee mejor como lo que es: quién comprueba qué.
@@ -24,6 +24,22 @@ class StructureChecks
             $this->checkReadmes();
         }
 
+        if ($only === null || $only === 'R14') {
+            $this->report(
+                new Boundaries(base_path())->syncListeners(),
+                '✓ R14</>  quien escucha el evento de otro módulo lo hace desde la cola',
+                '✗ R14</>  escuchan a otro módulo sin `ShouldQueue`:',
+            );
+        }
+
+        if ($only === null || $only === 'R28') {
+            $this->report(
+                new Boundaries(base_path())->foreignTables(),
+                '✓ R28</>  nadie valida contra la tabla de otro módulo de negocio',
+                '✗ R28</>  validan contra la tabla de otro módulo; pregunta por su contrato:',
+            );
+        }
+
         if ($only === null || $only === 'R45') {
             $this->checkActionsHaveTests();
         }
@@ -34,6 +50,17 @@ class StructureChecks
         }
 
         return $this->fallo;
+    }
+
+    /** @param  list<string>  $found */
+    private function report(array $found, string $pass, string $fail): void
+    {
+        $this->cmd->line($found === [] ? "<fg=green>{$pass}" : "<fg=red>{$fail}");
+
+        foreach ($found as $line) {
+            $this->fallo = true;
+            $this->cmd->line("      {$line}");
+        }
     }
 
     /** R4 · el README de un módulo dice lo que hay en su código. */

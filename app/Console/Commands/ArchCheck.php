@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Console\Commands\Arch\RuleCoverage;
 use App\Console\Commands\Arch\SchemaChecks;
 use App\Console\Commands\Arch\StructureChecks;
 use Illuminate\Console\Command;
@@ -16,9 +17,9 @@ use Symfony\Component\Finder\Finder;
  * texto, va a bash y cuesta 0 s; si necesita el árbol sintáctico, el esquema o
  * el grafo de imports, va aquí y paga el segundo de arranque de Laravel.
  *
- * Hoy implementa R46 y R53, las dos que necesitan el lexer para no confundir
- * una variable o un comentario con su mención dentro de otra cosa. El resto
- * está en `PENDING`, con lo que haría falta para cada una.
+ * Aquí están R46 y R53, las dos que necesitan el lexer para no confundir una
+ * variable o un comentario con su mención dentro de otra cosa; el resto, en
+ * `Arch/`. Lo que falta está en `PENDING`, con lo que haría falta para cada una.
  */
 class ArchCheck extends Command
 {
@@ -37,6 +38,7 @@ class ArchCheck extends Command
         'R10' => 'construir el grafo de imports y buscar ciclos',
         'R12' => 'inspeccionar las firmas de Contracts/ con un AST',
         'R20' => 'AST sobre los métodos de Observers/',
+        'R23' => 'que archivar, restaurar y los ajustes de la cuenta pasen por un Action',
     ];
 
     private bool $failed = false;
@@ -56,7 +58,7 @@ class ArchCheck extends Command
             $this->checkShortNames();
         }
 
-        if ($only === null || in_array($only, ['R4', 'R41', 'R45'], true)) {
+        if ($only === null || in_array($only, ['R4', 'R14', 'R28', 'R41', 'R45'], true)) {
             $this->failed = (new StructureChecks($this))->run($only) || $this->failed;
         }
 
@@ -67,6 +69,7 @@ class ArchCheck extends Command
         }
 
         if ($only === null) {
+            $this->checkRuleCoverage();
             $this->newLine();
             $this->line('<fg=gray>· sin verificar:   '.implode(', ', array_keys(self::PENDING)).'</>');
         }
@@ -82,6 +85,25 @@ class ArchCheck extends Command
         $this->line('<fg=green>arch:check: pasa</>');
 
         return self::SUCCESS;
+    }
+
+    /** Las reglas mismas: ninguna anuncia un verificador que no está. */
+    private function checkRuleCoverage(): void
+    {
+        $problems = new RuleCoverage(base_path())->problems(array_keys(self::PENDING));
+
+        if ($problems === []) {
+            $this->line('<fg=green>✓ REGLAS</>  cada una tiene el verificador que anuncia o está declarada sin verificar');
+
+            return;
+        }
+
+        $this->failed = true;
+        $this->line(sprintf('<fg=red>✗ REGLAS</>  %d no dicen la verdad en docs/ARCHITECTURE_RULES.md:', count($problems)));
+
+        foreach ($problems as $rule => $problem) {
+            $this->line("      {$rule}: {$problem}");
+        }
     }
 
     /**

@@ -32,21 +32,23 @@ Ejemplo correcto y contraejemplo.
 **`error`** rompe el build. **`warning`** avisa y se puede silenciar con
 anotación. **`guideline`** no se verifica: es prosa, y se sabe que lo es.
 
-De las 58 reglas, **41 son `error`**, 10 son `warning` y 7 son `guideline`.
-
-Ese reparto no mide calidad, mide herramienta disponible: una regla es `error`
-solo si existe hoy algo que la compruebe sin falsos positivos. Las que
-describen un criterio que ninguna máquina puede decidir son `guideline`, y su
-línea de Enforcement lo dice con un guion en vez de nombrar un verificador que
-no va a existir. Un check que pasa mientras la regla se viola es peor que no
+Una regla es `error` solo si existe algo que la compruebe sin falsos positivos.
+Las que describen un criterio que ninguna máquina puede decidir son `guideline`,
+y su línea de Enforcement lo dice con un guion en vez de nombrar un verificador
+que no va a existir. Un check que pasa mientras la regla se viola es peor que no
 tenerlo: deja el build en verde y la conclusión equivocada escrita.
+
+Por eso `arch:check` lee esas líneas: falla si una regla anuncia un verificador
+que no está y no la declara en `ArchCheck::PENDING`, que es la lista que imprime
+al terminar como «sin verificar».
 
 ## Las cuatro válvulas de escape
 
 Toda regla se puede exceptuar. Ninguna excepción es invisible.
 
-**Permanente** — vive en la configuración de reglas (`phpstan.neon`), no en el
-código. Modificar ese archivo salta en el diff y requiere revisión humana.
+**Permanente** — vive en la configuración de reglas (`phpstan.neon` y las
+excepciones de `tests/Arch/ArchitectureRules.php`), no en el código. Modificar
+esos archivos salta en el diff y requiere revisión humana.
 Ejemplo: `Access\Models\User` es importable desde cualquier módulo (R8).
 
 **Puntual** — comentario con formato fijo, **con fecha de caducidad**:
@@ -377,7 +379,7 @@ que se copia cuando aparece la necesidad.
 ## R8 — La API pública de un módulo es `Contracts/` y `Events/`, y nada más.
 
 > Enforcement: PHPat · `vendor/bin/phpstan analyse` · Severidad: error
-> Escape: permanente (lista blanca en `phpstan.neon`)
+> Escape: permanente (lista blanca en `tests/Arch/ArchitectureRules.php`)
 
 **Qué significa.** Un módulo solo deja que los demás usen dos carpetas suyas:
 `Contracts/` (lo que promete hacer) y `Events/` (lo que anuncia que pasó). El
@@ -404,7 +406,7 @@ Se descartó que cada módulo declarara su propia superficie (`PublicApi.php` o
 un namespace `Public/`). Con un agente eso tiene un modo de fallo concreto:
 cuando el análisis rechaza un import, la salida más barata es **añadir la clase
 a la lista**, y a diferencia de `--no-verify`, eso queda enterrado en el diff.
-Ampliar la frontera debe requerir tocar `phpstan.neon`.
+Ampliar la frontera debe requerir tocar `tests/Arch/ArchitectureRules.php`.
 
 **Sí:** `use App\Modules\Inventory\Contracts\Catalog;`
 **No:** `use App\Modules\Inventory\Models\Item;`
@@ -578,7 +580,7 @@ frontera. Es la regla que hace que R8 se sostenga.
 
 ## R14 — Un evento entre módulos implementa `ShouldDispatchAfterCommit`, y su listener `ShouldQueue`.
 
-> Enforcement: PHPat + PHPUnit · `vendor/bin/phpstan analyse` · Severidad: error
+> Enforcement: PHPat + script propio · `vendor/bin/phpstan analyse` y `php artisan arch:check` · Severidad: error
 > Escape: puntual
 
 **Qué significa.** Cuando un módulo avisa a otro, el aviso no se entrega al
@@ -612,10 +614,9 @@ el request de quien guardaba un formulario.
 
 Se comprueba en dos sitios porque son dos afirmaciones. Que un evento de
 `Events/` implemente `ShouldDispatchAfterCommit` es una aserción sobre un tipo,
-y la hace PHPat. Que su listener sea `ShouldQueue` no lo es: en Laravel el
-vínculo evento–listener se resuelve en runtime, así que hay que preguntárselo a
-la aplicación ya arrancada —recorrer los listeners registrados de todo evento
-en `Modules\*\Events`— y eso es un test.
+y la hace PHPat. Que su listener sea `ShouldQueue` depende de quién escucha a
+quién: `arch:check` mira los archivos de `Listeners/` que importan un evento de
+otro módulo. Uno registrado como función en un provider se le escapa.
 
 **Lo que esta regla no cubre, y hay que saberlo antes de escribir el primer
 listener:** una cola es *at-least-once*. El listener puede ejecutarse dos
@@ -870,7 +871,7 @@ generador.
 
 ## R22 — Un Action es el límite transaccional: dos o más escrituras van dentro de `DB::transaction()`.
 
-> Enforcement: PHPUnit · `php artisan test --filter=ActionsAreTransactional` · Severidad: error
+> Enforcement: PHPUnit · `php artisan test` · Severidad: error
 > Escape: puntual
 
 **Qué significa.** Si una operación escribe en dos o más tablas, todo se
@@ -1078,7 +1079,7 @@ no repartido entre el texto de una migración y el trait del modelo.
 
 ## R28 — Sin FK cruzada, la existencia se valida por contrato al escribir y se mantiene por evento al borrar.
 
-> Enforcement: script propio · `scripts/arch-lint.sh` · Severidad: error
+> Enforcement: script propio · `php artisan arch:check` · Severidad: error
 > Escape: aceptada
 
 **Qué significa.** Como no hay conexión forzada entre tablas de módulos
@@ -1091,15 +1092,17 @@ dueño, y cuando algo se borra, el dueño avisa.
 
 `exists:` hace un `SELECT` directo contra la tabla de otro módulo. Es un acceso
 cruzado escrito en una cadena de texto — **invisible para PHPat**, que analiza
-clases. Esta es una de las pocas reglas cuya verificación es textual y no
-estructural, y aplica igual a `unique:`, del que nadie se acuerda.
+clases. Por eso su verificación es textual: `arch:check` saca de las migraciones
+de qué módulo es cada tabla y busca quién valida contra una ajena, con `exists:`,
+`unique:` o `Rule::`. Las de Access y Platform no cuentan, porque una FK sí
+puede apuntar a ellas (R27).
 
 La forma correcta es una `Rule` propia que consulte el contrato en lote (R12),
 para que la validación siga siendo declarativa y sobreviva a la extracción.
 
 ## R29 — Ningún módulo consulta tablas, modelos ni reglas de validación de otro.
 
-> Enforcement: phpstan-disallowed-calls + script propio · `vendor/bin/phpstan analyse` · Severidad: error
+> Enforcement: phpstan-disallowed-calls · `vendor/bin/phpstan analyse` · Severidad: error
 > Escape: puntual
 
 **Qué significa.** Ningún módulo consulta las tablas de otro por su cuenta. Ni
@@ -1118,11 +1121,11 @@ uno que solo una de las partes conoce.
 Se verifica en tres piezas porque son tres cosas distintas. **El modelo ajeno**
 ya lo rechaza R8 con PHPat, sin escribir nada nuevo — y con la misma excepción
 permanente de `Access\Models\User`, que un grep textual no conocería y marcaría
-en cada módulo de negocio. **`DB::table`, `join`, `Rule::exists` y
-`Rule::unique`** van a `phpstan-disallowed-calls`, que es AST y no dispara
-dentro de comentarios ni de los ejemplos de un README. **La forma en cadena
-—`'exists:inventory_items,id'`—** es la única que sí es textual, y es la que se
-queda en el `grep`.
+en cada módulo de negocio. **`DB::table` y `DB::select`** van a
+`phpstan-disallowed-calls`, que es AST y no dispara dentro de comentarios.
+**Las reglas de validación** —`'exists:inventory_items,id'`, `Rule::unique()`—
+las mira R28. Un `join` a la tabla ajena escrita como texto no lo ve ninguna de
+las tres: ese lo busca quien revisa.
 
 Válvula documentada para cuando aparezca un reporte cruzado real: una **vista
 de Postgres publicada y mantenida por el módulo dueño**, definida en una
@@ -1189,8 +1192,8 @@ importa, la solución barata es una columna `uuid` pública con
 
 ## R31 — Si la relación tiene nombre propio en el lenguaje del negocio, es una entidad, aunque hoy solo tenga dos claves foráneas.
 
-> Enforcement: script propio · `php artisan arch:check` · Severidad: warning
-> Escape: aceptada
+> Enforcement: — · — · Severidad: guideline
+> Escape: no aplica
 
 **Qué significa.** Si al describir una tabla que une dos cosas usas un
 sustantivo —«inscripción», «reserva»— entonces no es una simple unión: es una
@@ -1248,8 +1251,8 @@ indicar que la tabla tampoco debería.
 
 ## R33 — Una pivote se llama `{modulo}_{a}_{b}`; una entidad se llama `{modulo}_{sustantivo_plural}`.
 
-> Enforcement: script propio · `scripts/arch-lint.sh` · Severidad: warning
-> Escape: puntual
+> Enforcement: — · — · Severidad: guideline
+> Escape: no aplica
 
 **Qué significa.** Cómo se llaman las tablas de unión y las que tienen nombre
 propio. Si algo tiene nombre de negocio, ese nombre va en la tabla.
@@ -1269,7 +1272,7 @@ dueño identificable.
 
 ## R34 — Una migración se edita mientras el PR no esté mergeado; después, nunca.
 
-> Enforcement: script propio · `scripts/arch-lint.sh` · Severidad: error
+> Enforcement: — · — · Severidad: guideline
 > Escape: no aplica
 
 **Qué significa.** Mientras tu cambio no esté aprobado y unido al proyecto,
@@ -1287,7 +1290,7 @@ pensaron en la misma sesión y quedaron en dos archivos porque el primero ya
 estaba escrito. Ocho de veinte migraciones son `ALTER` sobre tablas creadas en
 este mismo repositorio.
 
-Verificación: ningún PR contiene `create_X` y `alter_X` de la misma tabla.
+Se mira al revisar: ningún PR trae `create_X` y `alter_X` de la misma tabla.
 
 Una excepción, y es la única: **añadir un `down()` que faltaba**. R34 existe
 porque editar una migración ya aplicada deja las bases desincronizadas, y un
@@ -1297,8 +1300,8 @@ existir.
 
 ## R35 — El boilerplate consolida sus migraciones al cerrar versión; un producto instanciado congela todo lo anterior al último tag desplegado.
 
-> Enforcement: script propio · `scripts/arch-lint.sh` · Severidad: warning
-> Escape: puntual
+> Enforcement: — · — · Severidad: guideline
+> Escape: no aplica
 
 **Qué significa.** Cada cierto tiempo las migraciones acumuladas se juntan en
 una sola por tabla. En el boilerplate se puede hacer libremente; en un
@@ -1638,8 +1641,8 @@ utilizable son heurísticas, y una heurística que rompe el build enseña a
 silenciarla:
 
 - Un **Form object** (`extends Form`) no autoriza: no es alcanzable por HTTP
-  por sí mismo, y el componente que lo monta ya decidió. `UserForm::store()`
-  es correcto tal cual.
+  por sí mismo, y el componente que lo monta ya decidió. `UserForm` es correcto
+  tal cual.
 - Un método que solo toca **al usuario de la sesión** —usa `currentUser()` o
   `auth()`, y no `$this->record`— no tiene objeto ajeno que autorizar. Los
   cuatro formularios de `Settings/` son eso.
@@ -1721,8 +1724,9 @@ No se usan cache tags: no funcionan con los drivers `database` ni `file`, y
 tener su archivo de test. No se comprueba que el test sea bueno —eso no lo
 puede saber una máquina— pero sí que exista.
 
-Tres `glob` comparados. No comprueban que el test sea bueno —eso no lo puede
-saber una máquina— pero sí que **existe**, que es donde estaba el agujero.
+El check mira los Actions: que cada uno tenga su `Tests/Unit/{Nombre}Test.php`. Los
+contratos y los componentes Livewire los pide la regla y los mira quien revisa,
+porque su prueba lleva el nombre de lo que hace el usuario, no el de la clase.
 
 Cicatriz: `UserCrudTest` tenía 7 tests y **no probaba ningún CRUD**. Tres
 comprobaban que una página devuelve 200, dos probaban la factory (código de
@@ -1838,8 +1842,8 @@ README del módulo y en el código queda una línea que apunta ahí.
 
 ## R50 — Un docblock que enumera un contrato usa formato escalera.
 
-> Enforcement: script propio · `scripts/arch-lint.sh` · Severidad: warning
-> Escape: puntual
+> Enforcement: — · — · Severidad: guideline
+> Escape: no aplica
 
 **Qué significa.** Cuando un comentario enumera cosas —qué debe definir quien
 use esta clase— se escribe escalonado: el enunciado a la izquierda, los puntos
@@ -1867,8 +1871,8 @@ Esta regla solo lo nombra.
 
 ## R51 — Un PHPDoc documenta lo que la firma no puede decir; si repite tipos nativos, se borra.
 
-> Enforcement: script propio · `scripts/arch-lint.sh` · Severidad: warning
-> Escape: puntual
+> Enforcement: — · — · Severidad: guideline
+> Escape: no aplica
 
 **Qué significa.** Un comentario de documentación solo dice lo que la firma
 del método no puede decir: qué errores lanza, qué efectos tiene, en qué
