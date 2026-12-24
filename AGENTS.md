@@ -581,6 +581,8 @@ ddev exec php artisan vendor:publish --tag=ai-routes   # creates routes/ai.php
 
 The `.mcp.json` in this project points to `php artisan boost:mcp` via DDEV. Update with `ddev exec php artisan boost:update`.
 
+`.mcp.json` holds only this project's servers. One that needs a token or suits one person (Sentry, Context7) goes in that person's own configuration: `claude mcp add --scope user`.
+
 === boilerplate mcp ===
 
 # Boilerplate MCP Server
