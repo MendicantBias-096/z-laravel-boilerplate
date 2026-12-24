@@ -3,7 +3,7 @@
 <div class="divide-y divide-line">
 
     {{-- ── Identidad (solo admin) ──────────────────────────────────────── --}}
-    @can('administrar sistema')
+    @can('platform.settings.manage')
     <div class="pb-8 md:grid md:grid-cols-3 md:gap-8">
         <div class="md:col-span-1">
             <h3 class="text-sm font-semibold text-content">{{ __('platform::settings.system_identity') }}</h3>
@@ -27,7 +27,7 @@
     </div>
 
     {{-- ── Información del sistema ─────────────────────────────────────── --}}
-    @can('administrar sistema')
+    @can('platform.settings.manage')
     <div class="pt-8 md:grid md:grid-cols-3 md:gap-8">
         <div class="md:col-span-1">
             <h3 class="text-sm font-semibold text-content">{{ __('platform::settings.system_info') }}</h3>
