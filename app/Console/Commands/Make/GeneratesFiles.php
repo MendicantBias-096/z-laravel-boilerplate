@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Make;
 
+use App\Console\Commands\Arch\ModuleReadme;
 use Closure;
 use Illuminate\Support\Facades\Process;
 use InvalidArgumentException;
@@ -29,6 +30,10 @@ trait GeneratesFiles
 
         $files = $draft->save();
         $this->format(array_map($draft->path(...), $files));
+
+        foreach (array_unique(preg_filter('~^(app/Modules/\w+)/.*~s', '$1', $files)) as $module) {
+            new ModuleReadme($draft->path($module))->write();
+        }
 
         foreach ($files as $file) {
             $this->components->twoColumnDetail($file, '<fg=green>listo</>');

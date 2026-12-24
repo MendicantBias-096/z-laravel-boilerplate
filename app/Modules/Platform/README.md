@@ -23,9 +23,10 @@ su código vive en `docs/patterns/`, que es donde vive un patrón que se copia
 cuando aparece la necesidad.
 
 <!-- arch:auto:start -->
+<!-- La escribe `php artisan module:sync-docs`. A mano no dura. -->
 ## Contrato público
 
-Todavía no expone contratos.
+- `NotificationAudience`: Quién debe recibir una notificación, sin que Platform sepa qué es un usuario.
 
 ## Eventos
 
@@ -33,9 +34,9 @@ Emite: `NewNotification`
 
 ## Tablas
 
-`settings`, `notifications`
+`audits`, `media`, `notifications`, `platform_settings`
 
 ## Depende de
 
-Nada. Es la raíz del grafo.
+Nada.
 <!-- arch:auto:end -->

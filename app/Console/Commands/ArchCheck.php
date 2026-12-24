@@ -33,7 +33,6 @@ class ArchCheck extends Command
      * mira deja creer que lo demás está cubierto (R56).
      */
     private const PENDING = [
-        'R4' => 'exige generar la zona del README desde el código, no comprobarla',
         'R7' => 'contar consumidores por clase',
         'R10' => 'construir el grafo de imports y buscar ciclos',
         'R12' => 'inspeccionar las firmas de Contracts/ con un AST',
@@ -57,7 +56,7 @@ class ArchCheck extends Command
             $this->checkShortNames();
         }
 
-        if ($only === null || in_array($only, ['R45', 'R41'], true)) {
+        if ($only === null || in_array($only, ['R4', 'R41', 'R45'], true)) {
             $this->failed = (new StructureChecks($this))->run($only) || $this->failed;
         }
 

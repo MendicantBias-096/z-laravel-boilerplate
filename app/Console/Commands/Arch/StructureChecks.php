@@ -7,7 +7,7 @@ namespace App\Console\Commands\Arch;
 use App\Console\Commands\ArchCheck;
 
 /**
- * Las reglas sobre la forma del proyecto: R45 y R41.
+ * Las reglas sobre la forma del proyecto: R4, R41 y R45.
  *
  * Fuera del comando por R52 —un archivo no pasa de 350 líneas— y porque el
  * comando se lee mejor como lo que es: quién comprueba qué.
@@ -20,6 +20,10 @@ class StructureChecks
 
     public function run(?string $only): bool
     {
+        if ($only === null || $only === 'R4') {
+            $this->checkReadmes();
+        }
+
         if ($only === null || $only === 'R45') {
             $this->checkActionsHaveTests();
         }
@@ -30,6 +34,25 @@ class StructureChecks
         }
 
         return $this->fallo;
+    }
+
+    /** R4 · el README de un módulo dice lo que hay en su código. */
+    private function checkReadmes(): void
+    {
+        $old = array_filter(
+            glob(base_path('app/Modules/*'), GLOB_ONLYDIR) ?: [],
+            fn (string $module): bool => ! new ModuleReadme($module)->isCurrent(),
+        );
+
+        if ($old === []) {
+            $this->cmd->line('<fg=green>✓ R4</>   el README de cada módulo coincide con su código');
+
+            return;
+        }
+
+        $this->fallo = true;
+        $this->cmd->line('<fg=red>✗ R4</>   README que ya no coincide con el código: '.implode(', ', array_map(basename(...), $old)));
+        $this->cmd->line('      php artisan module:sync-docs');
     }
 
     /**

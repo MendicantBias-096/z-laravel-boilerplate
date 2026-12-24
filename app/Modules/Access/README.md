@@ -24,17 +24,18 @@ coincidir. Los módulos de negocio sí prefijan, para no colisionar.
 así que `$user->name` es un N+1 si la relación `profile` no viene cargada.
 
 <!-- arch:auto:start -->
+<!-- La escribe `php artisan module:sync-docs`. A mano no dura. -->
 ## Contrato público
 
-Todavía no expone contratos.
+Ninguno.
 
 ## Eventos
 
-Ninguno todavía.
+Ninguno.
 
 ## Tablas
 
-`users`, `profiles`, y las de Spatie: `roles`, `permissions`, `model_has_*`
+`access_profiles`, `model_has_permissions`, `model_has_roles`, `passkeys`, `password_reset_tokens`, `permissions`, `role_has_permissions`, `roles`, `sessions`, `users`
 
 ## Depende de
 
