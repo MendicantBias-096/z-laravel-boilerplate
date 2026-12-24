@@ -15,7 +15,7 @@
  */
 @theme {
     /* ── Tipografía ── */
-    --font-sans: 'Inter', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
+    --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
     /* ── Gray (cool-blue tint) ── */

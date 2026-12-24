@@ -52,18 +52,27 @@ class CabecerasDeSeguridadTest extends TestCase
     }
 
     /**
-     * Los dos orígenes salieron de recoger los reportes del navegador, no de
-     * suponerlos. Ahora que la política bloquea, quitarlos deja la interfaz sin
-     * la tipografía y sin los emojis, y en producción no hay consola que leer.
+     * Salió de recoger los reportes del navegador, no de suponerlo. Ahora que la
+     * política bloquea, quitarlo deja la interfaz sin los emojis, y en producción
+     * no hay consola que leer.
      */
     public function test_la_csp_admite_los_origenes_que_las_vistas_usan(): void
     {
         $policy = (string) $this->get('/login')
             ->headers->get('Content-Security-Policy');
 
-        $this->assertStringContainsString("style-src 'self' 'unsafe-inline' https://fonts.bunny.net", $policy);
-        $this->assertStringContainsString('font-src \'self\' data: https://fonts.bunny.net', $policy);
         $this->assertStringContainsString('img-src \'self\' data: blob: https://fonts.gstatic.com', $policy);
+    }
+
+    /** La letra sale del propio proyecto: ninguna página se la pide a otro dominio. */
+    public function test_the_font_is_served_from_this_project(): void
+    {
+        $page = $this->get('/login');
+        $policy = (string) $page->headers->get('Content-Security-Policy');
+
+        $this->assertStringContainsString("style-src 'self' 'unsafe-inline';", $policy);
+        $this->assertStringContainsString("font-src 'self' data:;", $policy);
+        $page->assertDontSee('fonts.bunny.net');
     }
 
     /**

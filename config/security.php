@@ -55,11 +55,9 @@ return [
      * el precio del stack, no un descuido: mientras estén, la CSP protege
      * contra la carga de scripts de otro origen, no contra el XSS inyectado.
      *
-     * Los dos orígenes externos salieron de recoger los reportes del navegador,
-     * no de suponerlos: `fonts.bunny.net` sirve la hoja y los ficheros de Inter
-     * en los tres layouts públicos, y `fonts.gstatic.com` las imágenes de emoji
-     * del componente `reaction` de TallStackUI. Un proyecto hijo que sirva sus
-     * fuentes desde `public/` puede quitar los dos y quedarse en `'self'`.
+     * El único origen externo salió de recoger los reportes del navegador, no de
+     * suponerlo: `fonts.gstatic.com` sirve las imágenes de emoji del componente
+     * `reaction` de TallStackUI. Un proyecto que no lo use puede quitarlo.
      */
     'csp' => [
         'report_only' => (bool) env('CSP_REPORT_ONLY', false),
@@ -67,9 +65,9 @@ return [
         'directives' => [
             'default-src' => "'self'",
             'script-src' => "'self' 'unsafe-eval' 'unsafe-inline'",
-            'style-src' => "'self' 'unsafe-inline' https://fonts.bunny.net",
+            'style-src' => "'self' 'unsafe-inline'",
             'img-src' => "'self' data: blob: https://fonts.gstatic.com",
-            'font-src' => "'self' data: https://fonts.bunny.net",
+            'font-src' => "'self' data:",
             'connect-src' => "'self' ws: wss:",
             'media-src' => "'self' data: blob:",
             'frame-ancestors' => "'none'",

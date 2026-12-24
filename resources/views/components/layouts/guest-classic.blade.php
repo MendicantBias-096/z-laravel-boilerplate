@@ -4,8 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title ?? config('app.name', 'Laravel') }}</title>
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=inter:300,400,500,600,700,800&display=swap" rel="stylesheet"/>
     <tallstackui:script />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
@@ -32,7 +30,7 @@
         })();
     </script>
 </head>
-<body class="antialiased font-['Inter',sans-serif]"
+<body class="antialiased"
       style="background: var(--pub-base-bg); transition: background-color 300ms;">
 
 {{-- Controles flotantes: tema + idioma --}}
