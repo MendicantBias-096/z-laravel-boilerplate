@@ -56,15 +56,24 @@ jobs:
   # Un check por motor: «Tests (Postgres 16)» y «Tests (MySQL 8.4)». El
   # boilerplate corre en los dos, y que la suite pase en uno no dice nada del
   # otro: cada afirmación falla con su propio nombre (R56).
+  #
+  # `CRUD generator` es otra afirmación más: que lo que escribe `make:crud`
+  # funciona y cumple las reglas. Las plantillas no son PHP, así que ni la
+  # suite ni PHPStan las leen: hay que generar una muestra y probarla.
   test:
-    name: Tests (${{ matrix.name }})
+    name: ${{ matrix.check.name }} (${{ matrix.engine.name }})
     runs-on: ubuntu-latest
     strategy:
       # Sin fail-fast: si un motor falla, el resultado del otro sigue siendo
       # información, y cancelarlo la esconde.
       fail-fast: false
       matrix:
-        include:
+        check:
+          - name: Tests
+            run: php artisan test --compact
+          - name: CRUD generator
+            run: scripts/probar-generador.sh
+        engine:
           - name: Postgres 16
             connection: pgsql
             image: postgres:16
@@ -77,7 +86,7 @@ jobs:
             health: mysqladmin ping -h 127.0.0.1 -utesting -ptesting
     services:
       db:
-        image: ${{ matrix.image }}
+        image: ${{ matrix.engine.image }}
         # Las dos familias de variables a la vez: cada imagen lee las suyas e
         # ignora las de la otra.
         env:
@@ -89,9 +98,9 @@ jobs:
           MYSQL_DATABASE: laravel_testing
           MYSQL_ROOT_PASSWORD: testing
         ports:
-          - "${{ matrix.port }}:${{ matrix.port }}"
+          - "${{ matrix.engine.port }}:${{ matrix.engine.port }}"
         options: >-
-          --health-cmd "${{ matrix.health }}"
+          --health-cmd "${{ matrix.engine.health }}"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 10
@@ -119,15 +128,15 @@ jobs:
           cp .env.example .env || true
           php artisan key:generate
 
-      - name: Run tests
+      - name: Run ${{ matrix.check.name }}
         env:
-          DB_CONNECTION: ${{ matrix.connection }}
+          DB_CONNECTION: ${{ matrix.engine.connection }}
           DB_HOST: 127.0.0.1
-          DB_PORT: ${{ matrix.port }}
+          DB_PORT: ${{ matrix.engine.port }}
           DB_DATABASE: laravel_testing
           DB_USERNAME: testing
           DB_PASSWORD: testing
-        run: php artisan test --compact
+        run: ${{ matrix.check.run }}
 
   # Que los assets compilen es una afirmación distinta de que los tests pasen,
   # así que falla con su propio nombre en la lista de checks del PR (R56).
