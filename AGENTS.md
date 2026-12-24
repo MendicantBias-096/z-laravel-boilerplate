@@ -341,19 +341,44 @@ Postgres-only, and it reports the skip as `sin base de datos` with exit code 0
 
 # CRUD Generation
 
-A CRUD is a module (see Modules above) with a model, a Form object, a listing
-and create/edit screens. Until the `make:module` and `make:crud` generators
-exist (ZBLP-18), copy the shape of `app/Modules/Access/Livewire/Users`.
-Permissions, notifications and seeders live inside the module; only two steps
-are remote, and skipping either fails silently: the provider in
-`bootstrap/providers.php` and the entry in `config/menu.php` (R41).
+**One command writes the whole CRUD.** Start every new resource with it, then
+edit what it wrote:
 
-Before generating anything, ask for:
+```bash
+ddev exec php artisan make:crud Billing Invoice --es=factura/facturas \
+  --module-es=Facturación --icon=lucide-receipt --migrate --no-interaction \
+  --fields="folio:string, total:money, due_at:date?=Vence, status:enum(draft=Borrador/paid=Pagada)=Estado"
+```
 
-- Model name (PascalCase singular)
-- Module where it lives
-- Fields (name and type)
-- Spanish name (singular and plural)
+It creates the module when it is new, then the migration, model, Policy, DTO,
+`Save{Model}` action, enums, factory, seeder, Form object, listing, screens,
+routes, trail, permissions, menu entry, `es`/`en` texts and the tests. `--migrate` creates the table and hands out the
+permissions; without it, run `migrate` and `roles:sync`. `make:module` creates
+an empty module.
+
+Before running it, ask the user for:
+
+- Module and model, in English (`Billing`, `Invoice`)
+- Spanish name, singular and plural
+- Fields. Syntax: `name:type?=Label`; `?` makes it optional. Types are `string`,
+  `text`, `email`, `integer`, `decimal`, `money` (stored in cents), `date`,
+  `boolean` and `enum(value=Label/…)`. The first one names the record on screen:
+  a required `string` or `email`
+
+What you add by hand, when the resource needs it:
+
+- **Relations.** Write the `foreignUuid` column, the relation and its select.
+- **Rules about one record** (its owner, its state) go in the generated Policy,
+  which starts out checking only the permission. Routes, form, action, archive
+  and restore all ask it (R39).
+- **English texts** of the fields: they are derived from the column names.
+- **Auditing or media.** `audits.auditable_id` and `media.model_id` are integers:
+  a UUID model needs them migrated to `uuidMorphs` first.
+
+The command refuses to overwrite: rerunning it on an existing model writes
+nothing. Changed a stub in `stubs/module` or `stubs/crud`?
+`ddev exec scripts/probar-generador.sh` generates a sample, runs every check on
+it and removes it. CI runs it on both engines.
 
 === livewire/core rules ===
 

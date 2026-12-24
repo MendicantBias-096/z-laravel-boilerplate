@@ -3,6 +3,7 @@
 **Código canónico:** `Zygma\Tables\Concerns\HasTable`, del paquete `zygma/tables`
 **Stack:** Livewire 4 · `zygma/tables`
 **Ejemplo en el repo:** `app/Modules/Access/Livewire/Users/Table.php` y su vista
+**Para una nueva:** `php artisan make:crud` la escribe con todas las piezas
 
 ## Problema que resuelve
 
@@ -93,7 +94,7 @@ class Table extends Component
 
 ## Piezas opcionales
 
-La tabla de usuarios las lleva casi todas y es la que se copia. Cada pieza vive
+`make:crud` las pone; aquí se ve qué quitar o añadir después. Cada pieza vive
 en dos sitios, el componente y la vista, y **se pone o se quita en los dos**:
 
 | Pieza | En `Table.php` | En la vista |
@@ -104,7 +105,8 @@ en dos sitios, el componente y la vista, y **se pone o se quita en los dos**:
 | Fijar una fila | `HasPinnedRow` y `resolvePinnedRow()` | `:pinned-row` y `pinnable` en las acciones |
 | Selección | `HasSelection` y `selectedCount()` | `x-ui.table.selection`, `selectable`, `:selected`, `:selecting-all` |
 | Bajar CSV | `HasExport`, `exportSelected()`, `exportUsing()` en las de `@cell` | un `x-ui.table.menu-item` |
-| Acciones masivas | un método por acción | un `menu-item`, y `x-ui.table.bulk-form` si pide un valor |
+| Exportar, eliminar y restaurar lo elegido | `HasBulkActions`, de Platform, con `$viewPermission` y `$entityLabel` | un `menu-item` por acción |
+| Otra acción masiva | un método por acción, con `applyToSelected()` | un `menu-item`, y `x-ui.table.bulk-form` si pide un valor |
 | Editar en la celda | `HasInlineEditing` y `->editable()` | — |
 | Que ocupe la pantalla y solo se desplace el cuerpo | — | `<div class="zygma-table-fit">` alrededor de la tabla, hijo directo de la raíz de la vista |
 | Vigentes, eliminados y todos | `HasSoftDeletes`, `baseQuery()`, `applyStatus()` | `x-ui.table.status` |
@@ -115,7 +117,9 @@ pieza comprueba también que su control esté en el HTML.
 
 Una acción masiva parte de `selectedModels()` sobre lo que la tabla lista, nunca
 de `$selected`: la selección llega del navegador. Y pide el mismo permiso que la
-acción de una sola fila.
+acción de una sola fila. Si la Policy del modelo tiene `delete` o `restore`,
+decide además sobre cada fila (R39): sola, la acción se niega; entre varias, la
+fila se queda como está.
 
 Si alguna fila no admite la acción, el diálogo dice cuántas se quedan y por qué:
 en Roles, `deletableQuery()` deja fuera los de plataforma y los que tienen
@@ -131,6 +135,9 @@ El resto de la API está en `vendor/zygma/tables/README.md` y en los PHPDoc de
   comparten la página.
 - **Cada filtro lee una propiedad pública `$filter{Clave}`**: `Filter::make(…, 'email')`
   busca `$filterEmail`. Sin ella, `applyTable()` lanza un error que lo dice.
+- **Un rango de fechas se filtra con `DateRange::on('columna')`**, de Platform:
+  `->using(DateRange::on('issued_at'))`. Lo que llega del navegador no siempre es
+  una fecha, y Postgres responde con un error donde MySQL no encuentra nada.
 - **Un conteo se declara como `{relación}_count`.** Con el nombre de la relación
   a secas, el número taparía la relación en el modelo.
 - **Agrupar no funciona con `zygma/tables` v0.2.0**: la vista del grupo no compila.

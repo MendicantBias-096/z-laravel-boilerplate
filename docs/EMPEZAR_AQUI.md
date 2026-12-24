@@ -138,6 +138,28 @@ JavaScript. Escribes PHP y la página se actualiza sola.
 **Migración pendiente vs aplicada** — `ddev artisan migrate:status` te dice
 cuáles se han ejecutado ya en tu base y cuáles no.
 
+## Tu primera pantalla
+
+Supón que necesitas llevar facturas. Escribe esto y contesta lo que pregunta:
+
+```bash
+ddev artisan make:crud
+```
+
+Te pide el módulo, el nombre de lo que vas a guardar, un icono y los campos uno
+a uno. Al terminar recarga la aplicación: en el menú está tu listado, con
+búsqueda, filtros, papelera y descarga a CSV, y desde ahí se da de alta y se
+edita. Los permisos también quedan creados, y el rol Admin ya los tiene.
+
+Todo lo que escribió es código tuyo, dentro de `app/Modules/`. Ábrelo y cámbialo.
+
+Para probarlo con sesenta registros inventados (cambia `Billing` e `Invoices`
+por los tuyos):
+
+```bash
+ddev artisan db:seed --class="App\Modules\Billing\Database\Seeders\InvoicesTableSeeder"
+```
+
 ## Cómo se trabaja aquí
 
 El ciclo de un cambio, de principio a fin:
