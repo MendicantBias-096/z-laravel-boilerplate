@@ -1,0 +1,9 @@
+<x-ui.table.filters :active="$activeFilters">
+        [[inputs]]
+        {{-- Los que declaran su control en `filters()` se pintan solos. --}}
+        @foreach ($this->tableFilters() as $filter)
+            <x-ui.table.filter :filter="$filter" />
+        @endforeach
+    </x-ui.table.filters>
+
+    

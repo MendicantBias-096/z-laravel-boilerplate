@@ -1,0 +1,6 @@
+                [
+                    'label' => '[[context]]::permissions.resources.[[resource]]',
+                    'route' => '[[context]].[[resource]].index',
+                    'active_route' => '[[context]].[[resource]].*',
+                    'permission' => '[[context]].[[resource]].view',
+                ],

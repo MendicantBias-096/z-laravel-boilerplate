@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\[[module]]\Livewire\Forms;
+
+[[enumImports]]
+use App\Modules\[[module]]\Data\[[Model]]Data;
+[[ruleImport]]
+use Livewire\Attributes\Locked;
+use Livewire\Form;
+
+class [[Model]]Form extends Form
+{
+    /** Qué registro se edita. Lo fija `mount()`; el navegador no puede (R57). */
+    #[Locked]
+    public ?string $id = null;
+
+    [[properties]]
+
+    /** @return array<string, mixed> */
+    public function rules(): array
+    {
+        return [
+            [[rules]]
+        ];
+    }
+
+    /** @return array<array-key, mixed> */
+    protected function validationAttributes(): array
+    {
+        return (array) __('[[texts]].fields');
+    }
+
+    /** Tras `validate()`. Un campo opcional que se vacía llega como `''`: es `null`. */
+    public function toData(): [[Model]]Data
+    {
+        return new [[Model]]Data(
+            [[formData]]
+        );
+    }
+}

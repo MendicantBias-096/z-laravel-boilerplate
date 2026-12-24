@@ -1,0 +1,3 @@
+<x-layouts.app fixed :title="__('[[context]]::permissions.resources.[[resource]]')">
+    @livewire('[[texts]].form')
+</x-layouts.app>

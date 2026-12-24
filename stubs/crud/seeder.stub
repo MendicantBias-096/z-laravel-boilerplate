@@ -1,0 +1,20 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\[[module]]\Database\Seeders;
+
+use App\Modules\[[module]]\Models\[[Model]];
+use Illuminate\Database\Seeder;
+
+/**
+ * Datos de ejemplo para desarrollo. No está en `DatabaseSeeder` a propósito:
+ * ese también corre al instalar en producción.
+ */
+class [[Models]]TableSeeder extends Seeder
+{
+    public function run(): void
+    {
+        [[Model]]::factory()->count(60)->create();
+    }
+}

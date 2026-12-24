@@ -1,0 +1,11 @@
+<?php
+
+declare(strict_types=1);
+
+/** El nombre del módulo y de sus recursos: en Roles, en el menú y en el rastro. */
+return [
+    'group' => [[title]],
+
+    'resources' => [
+    ],
+];

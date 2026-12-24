@@ -1,0 +1,24 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\[[module]]\Actions;
+
+use App\Modules\Access\Models\User;
+use App\Modules\[[module]]\Data\[[Model]]Data;
+use App\Modules\[[module]]\Models\[[Model]];
+use Illuminate\Support\Facades\Gate;
+
+/** Alta y edición. La misma puerta desde la pantalla, un comando o un job. */
+final class Save[[Model]]
+{
+    public function handle(User $actor, [[Model]]Data $data, ?[[Model]] $record = null): [[Model]]
+    {
+        Gate::forUser($actor)->authorize($record === null ? 'create' : 'update', $record ?? [[Model]]::class);
+
+        $record ??= new [[Model]];
+        $record->fill(get_object_vars($data))->save();
+
+        return $record;
+    }
+}

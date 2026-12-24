@@ -1,0 +1,19 @@
+[[enumUses]]<div class="flex min-h-0 flex-1 flex-col">
+    <div class="form-card flex min-h-0 flex-1 flex-col rounded-lg border border-line">
+        <x-ui.form-shell
+            action="save"
+            icon="[[icon]]"
+            :title="$record ? $record->[[first]] : __('[[texts]].create')"
+        >
+            <x-slot name="footer">
+                <x-ui.form-footer :cancel-route="route('[[context]].[[resource]].index')" />
+            </x-slot>
+
+            <x-ui.form-section :title="__('[[texts]].details')">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    [[inputs]]
+                </div>
+            </x-ui.form-section>
+        </x-ui.form-shell>
+    </div>
+</div>

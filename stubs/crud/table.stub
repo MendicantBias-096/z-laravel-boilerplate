@@ -1,0 +1,98 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\[[module]]\Livewire\[[Models]];
+
+[[enumImports]]
+use App\Modules\[[module]]\Models\[[Model]];
+use App\Modules\Platform\Services\DateRange;
+use App\Modules\Platform\Traits\Livewire\ExportsPlainText;
+use App\Modules\Platform\Traits\Livewire\HasBulkActions;
+use App\Modules\Platform\Traits\Livewire\HasSoftDeletes;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Livewire\Component;
+use TallStackUi\Traits\Interactions;
+use Zygma\Tables\Column;
+use Zygma\Tables\Concerns\HasExport;
+use Zygma\Tables\Concerns\HasPinnedRow;
+use Zygma\Tables\Concerns\HasSelection;
+use Zygma\Tables\Concerns\HasTable;
+use Zygma\Tables\Filter;
+
+class Table extends Component
+{
+    use ExportsPlainText, HasBulkActions, HasExport, HasPinnedRow, HasSelection, HasSoftDeletes, HasTable, Interactions;
+
+    protected string $viewPermission = '[[context]].[[resource]].view';
+
+    protected string $deletePermission = '[[context]].[[resource]].delete';
+
+    protected string $restorePermission = '[[context]].[[resource]].restore';
+
+    protected string $modelLabel = '[[texts]].model';
+
+    protected string $entityLabel = '[[texts]].entity';
+
+    [[filterProperties]]
+
+    /** @return list<Column> */
+    protected function columns(): array
+    {
+        return [
+            [[columns]]
+            Column::action(__('platform::table.headers.actions'))->width('6.25rem'),
+        ];
+    }
+
+    /** @return list<Filter> */
+    protected function filters(): array
+    {
+        return [
+            [[filters]]
+        ];
+    }
+
+    /** @return array{column: string, direction: string} */
+    protected function defaultSort(): array
+    {
+        return ['column' => '[[first]]', 'direction' => 'asc'];
+    }
+
+    /** El buscador deja elegir en qué columnas mira. */
+    protected function scopedSearch(): bool
+    {
+        return true;
+    }
+
+    /** El paquete lo saca del nombre de la clase, y aquí todas se llaman `Table`. */
+    public function pageName(): string
+    {
+        return '[[resource]]-page';
+    }
+
+    /**
+     * Lo que se lista, y por tanto lo único que una acción puede tocar.
+     *
+     * @return Builder<[[Model]]>
+     */
+    protected function baseQuery(): Builder
+    {
+        return [[Model]]::query();
+    }
+
+    public function render(): Factory|View
+    {
+        $query = $this->listedQuery();
+
+        return view('[[texts]]._index', [
+            'headers' => $this->headers(),
+            'rows' => $this->paginateTable($query),
+            'selectedCount' => $this->selectedCount($query),
+            // Sin búsqueda ni filtros: la fila fijada se queda aunque no los cumpla.
+            'pinnedRow' => $this->resolvePinnedRow($this->applyStatus($this->baseQuery())),
+        ]);
+    }
+}

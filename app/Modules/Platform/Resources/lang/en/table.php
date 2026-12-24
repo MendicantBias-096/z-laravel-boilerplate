@@ -49,6 +49,9 @@ return [
         'status' => 'Status',
         'actions' => 'Actions',
     ],
+    'yes' => 'Yes',
+    'no' => 'No',
+    'any' => 'Any',
     'status_active' => 'Active',
     'status_deleted' => 'Deleted',
 

@@ -1,0 +1,15 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\[[module]]\Data;
+
+[[enumImports]]
+
+/** Lo que se guarda, ya validado. Cada propiedad se llama como su columna. */
+final readonly class [[Model]]Data
+{
+    public function __construct(
+        [[dataProperties]]
+    ) {}
+}

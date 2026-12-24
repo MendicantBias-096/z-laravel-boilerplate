@@ -1,0 +1,14 @@
+Breadcrumbs::for('[[context]].[[resource]].index', function (BreadcrumbTrail $trail): void {
+    $trail->parent('[[context]]');
+    $trail->push(__('[[context]]::permissions.resources.[[resource]]'), route('[[context]].[[resource]].index'));
+});
+
+Breadcrumbs::for('[[context]].[[resource]].create', function (BreadcrumbTrail $trail): void {
+    $trail->parent('[[context]].[[resource]].index');
+    $trail->push(__('[[texts]].create'), route('[[context]].[[resource]].create'));
+});
+
+Breadcrumbs::for('[[context]].[[resource]].edit', function (BreadcrumbTrail $trail, [[Model]] $record): void {
+    $trail->parent('[[context]].[[resource]].index');
+    $trail->push($record->[[first]], route('[[context]].[[resource]].edit', $record));
+});

@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\[[module]]\Models;
+
+use App\Modules\[[module]]\Database\Factories\[[Model]]Factory;
+[[enumImports]]
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
+
+/**
+ * @property string $id
+[[phpDoc]]
+ * @property Carbon|null $deleted_at
+ */
+class [[Model]] extends Model
+{
+    /** @use HasFactory<[[Model]]Factory> */
+    use HasFactory, HasUuids, SoftDeletes;
+
+    protected $table = '[[table]]';
+
+    protected $fillable = [
+        [[fillable]]
+    ];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            [[casts]]
+        ];
+    }
+
+    /** El resolver de Eloquent no busca dentro de un módulo (R6). */
+    protected static function newFactory(): [[Model]]Factory
+    {
+        return [[Model]]Factory::new();
+    }
+}
