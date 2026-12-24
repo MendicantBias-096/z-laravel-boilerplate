@@ -141,6 +141,13 @@ step "Installing JS dependencies (bun install)"
 ddev bun install
 ok "JS dependencies installed (Alpine.js · Tailwind v4 · Vite)"
 
+# AGENTS.md manda usar estas skills y .claude/ no se versiona: sin este paso, el
+# agente de quien clona trabaja sin ellas. Va después de `bun install`: la de Echo
+# viene en su paquete de JavaScript.
+step "Writing the agent skills (Laravel Boost)"
+ddev artisan boost:update --no-discover --no-interaction
+ok "Skills ready in .claude/skills"
+
 # Sin compilar, la primera pantalla es un error: falta el manifiesto de Vite.
 step "Building assets (bun run build)"
 ddev bun run build
