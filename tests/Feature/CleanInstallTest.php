@@ -87,7 +87,12 @@ class CleanInstallTest extends TestCase
         $this->assertTrue($setup->successful(), $setup->output().$setup->errorOutput());
         $this->assertStringContainsString("APP_URL=https://tienda.ddev.site\n", File::get($dir.'/.env'));
 
-        $steps = ['composer install --no-interaction', 'bun install', 'bun run build'];
+        $steps = [
+            'composer install --no-interaction',
+            'bun install',
+            'artisan boost:update --no-discover --no-interaction',
+            'bun run build',
+        ];
         $this->assertSame(
             $steps,
             array_values(array_intersect(explode("\n", File::get($dir.'/ddev.log')), $steps)),
@@ -95,6 +100,20 @@ class CleanInstallTest extends TestCase
         );
 
         File::deleteDirectory($dir);
+    }
+
+    /**
+     * AGENTS.md manda usar unas skills que no se versionan: las escribe Boost.
+     *
+     * Si además reescribiera las instrucciones, un clon recién hecho nacería con
+     * cambios sin commit.
+     */
+    public function test_boost_writes_the_skills_and_leaves_agents_md_alone(): void
+    {
+        $boost = File::json(base_path('boost.json'));
+
+        $this->assertNotEmpty($boost['skills']);
+        $this->assertFalse($boost['guidelines']);
     }
 
     /**
