@@ -14,7 +14,7 @@ use App\Console\Commands\ArchCheck;
  */
 class StructureChecks
 {
-    private bool $fallo = false;
+    private bool $failed = false;
 
     public function __construct(private readonly ArchCheck $cmd) {}
 
@@ -49,7 +49,7 @@ class StructureChecks
             $this->checkModulesDeclarePermissions();
         }
 
-        return $this->fallo;
+        return $this->failed;
     }
 
     /** @param  list<string>  $found */
@@ -58,7 +58,7 @@ class StructureChecks
         $this->cmd->line($found === [] ? "<fg=green>{$pass}" : "<fg=red>{$fail}");
 
         foreach ($found as $line) {
-            $this->fallo = true;
+            $this->failed = true;
             $this->cmd->line("      {$line}");
         }
     }
@@ -77,7 +77,7 @@ class StructureChecks
             return;
         }
 
-        $this->fallo = true;
+        $this->failed = true;
         $this->cmd->line('<fg=red>✗ R4</>   README que ya no coincide con el código: '.implode(', ', array_map(basename(...), $old)));
         $this->cmd->line('      php artisan module:sync-docs');
     }
@@ -90,29 +90,29 @@ class StructureChecks
      */
     private function checkActionsHaveTests(): void
     {
-        $faltan = [];
+        $missing = [];
 
         foreach (glob(base_path('app/Modules/*/Actions/*.php')) ?: [] as $action) {
-            $modulo = basename(dirname($action, 2));
-            $nombre = basename($action, '.php');
-            $esperado = base_path("app/Modules/{$modulo}/Tests/Unit/{$nombre}Test.php");
+            $module = basename(dirname($action, 2));
+            $name = basename($action, '.php');
+            $expected = base_path("app/Modules/{$module}/Tests/Unit/{$name}Test.php");
 
-            if (! is_file($esperado)) {
-                $faltan[] = str_replace(base_path().'/', '', $action);
+            if (! is_file($expected)) {
+                $missing[] = str_replace(base_path().'/', '', $action);
             }
         }
 
-        if ($faltan === []) {
+        if ($missing === []) {
             $this->cmd->line('<fg=green>✓ R45</>  todo Action tiene su test');
 
             return;
         }
 
-        $this->fallo = true;
-        $this->cmd->line(sprintf('<fg=red>✗ R45</>  %d Actions sin test:', count($faltan)));
+        $this->failed = true;
+        $this->cmd->line(sprintf('<fg=red>✗ R45</>  %d Actions sin test:', count($missing)));
 
-        foreach (array_slice($faltan, 0, 8) as $accion) {
-            $this->cmd->line('      '.$accion);
+        foreach (array_slice($missing, 0, 8) as $name) {
+            $this->cmd->line('      '.$name);
         }
     }
 
@@ -125,36 +125,36 @@ class StructureChecks
      */
     private function checkMenuRoutes(): void
     {
-        $rotas = [];
-        $nombres = $this->menuRoutes(config('menu.menu', []));
+        $broken = [];
+        $names = $this->menuRoutes(config('menu.menu', []));
 
         // Un check que no encontró nada que mirar no pasa: informa de que no
         // pudo comprobar (R56). Se descubrió leyendo `menu.items`, que no
         // existe —la clave es `menu.menu`— y dando verde con la lista vacía.
-        if ($nombres === []) {
-            $this->fallo = true;
+        if ($names === []) {
+            $this->failed = true;
             $this->cmd->line('<fg=red>✗ R41</>  el menú no declara ninguna ruta; ¿cambió la forma de config/menu.php?');
 
             return;
         }
 
-        foreach ($nombres as $nombre) {
-            if (! app('router')->has($nombre)) {
-                $rotas[] = $nombre;
+        foreach ($names as $name) {
+            if (! app('router')->has($name)) {
+                $broken[] = $name;
             }
         }
 
-        if ($rotas === []) {
+        if ($broken === []) {
             $this->cmd->line('<fg=green>✓ R41</>  toda entrada del menú apunta a una ruta que existe');
 
             return;
         }
 
-        $this->fallo = true;
-        $this->cmd->line(sprintf('<fg=red>✗ R41</>  %d entradas del menú apuntan a rutas inexistentes:', count($rotas)));
+        $this->failed = true;
+        $this->cmd->line(sprintf('<fg=red>✗ R41</>  %d entradas del menú apuntan a rutas inexistentes:', count($broken)));
 
-        foreach ($rotas as $ruta) {
-            $this->cmd->line('      '.$ruta);
+        foreach ($broken as $route) {
+            $this->cmd->line('      '.$route);
         }
     }
 
@@ -168,30 +168,30 @@ class StructureChecks
      */
     private function checkModulesDeclarePermissions(): void
     {
-        $declarados = array_merge([], ...array_values(config('roles.permissions', [])));
-        $faltan = [];
+        $declared = array_merge([], ...array_values(config('roles.permissions', [])));
+        $missing = [];
 
-        foreach (glob(base_path('app/Modules/*/Routes/web.php')) ?: [] as $archivo) {
-            $modulo = strtolower(basename(dirname($archivo, 2)));
-            $trasLogin = preg_match('/[\'"]auth(:[^\'"]*)?[\'"]/', (string) file_get_contents($archivo)) === 1;
-            $propios = array_filter($declarados, fn (string $p): bool => str_starts_with($p, "{$modulo}."));
+        foreach (glob(base_path('app/Modules/*/Routes/web.php')) ?: [] as $file) {
+            $module = strtolower(basename(dirname($file, 2)));
+            $behindLogin = preg_match('/[\'"]auth(:[^\'"]*)?[\'"]/', (string) file_get_contents($file)) === 1;
+            $own = array_filter($declared, fn (string $permission): bool => str_starts_with($permission, "{$module}."));
 
-            if ($trasLogin && $propios === []) {
-                $faltan[] = $modulo;
+            if ($behindLogin && $own === []) {
+                $missing[] = $module;
             }
         }
 
-        if ($faltan === []) {
+        if ($missing === []) {
             $this->cmd->line('<fg=green>✓ R41</>  todo módulo con pantallas declara sus permisos');
 
             return;
         }
 
-        $this->fallo = true;
-        $this->cmd->line(sprintf('<fg=red>✗ R41</>  %d módulos con pantallas y sin permisos:', count($faltan)));
+        $this->failed = true;
+        $this->cmd->line(sprintf('<fg=red>✗ R41</>  %d módulos con pantallas y sin permisos:', count($missing)));
 
-        foreach ($faltan as $modulo) {
-            $this->cmd->line("      {$modulo}: decláralos en su Config/permissions.php y regístralos en su provider");
+        foreach ($missing as $module) {
+            $this->cmd->line("      {$module}: decláralos en su Config/permissions.php y regístralos en su provider");
         }
     }
 
@@ -201,18 +201,18 @@ class StructureChecks
      */
     private function menuRoutes(array $items): array
     {
-        $nombres = [];
+        $names = [];
 
         foreach ($items as $item) {
             if (is_string($item['route'] ?? null)) {
-                $nombres[] = $item['route'];
+                $names[] = $item['route'];
             }
 
             if (is_array($item['items'] ?? null)) {
-                $nombres = array_merge($nombres, $this->menuRoutes($item['items']));
+                $names = array_merge($names, $this->menuRoutes($item['items']));
             }
         }
 
-        return $nombres;
+        return $names;
     }
 }

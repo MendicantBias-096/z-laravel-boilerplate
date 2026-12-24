@@ -37,11 +37,11 @@ class ServeMarkdownTwin
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $quiereMarkdown = $this->stripSuffix($request) || $this->acceptsMarkdown($request);
+        $wantsMarkdown = $this->stripSuffix($request) || $this->acceptsMarkdown($request);
 
         $response = $next($request);
 
-        if (! $quiereMarkdown) {
+        if (! $wantsMarkdown) {
             return $response;
         }
 
@@ -73,17 +73,17 @@ class ServeMarkdownTwin
             return false;
         }
 
-        $limpio = substr($path, 0, -3);
+        $clean = substr($path, 0, -3);
 
         // La raíz es el caso especial de todo esquema de sufijos: `/.md` no
         // llega ni al framework —nginx bloquea lo que empieza por punto— y
         // `/` no admite sufijo. `/index.md` es la convención, y aquí se
         // traduce de vuelta.
-        if ($limpio === '/index') {
-            $limpio = '/';
+        if ($clean === '/index') {
+            $clean = '/';
         }
 
-        $request->server->set('REQUEST_URI', $limpio.
+        $request->server->set('REQUEST_URI', $clean.
             ($request->getQueryString() !== null ? '?'.$request->getQueryString() : ''));
 
         $request->initialize(

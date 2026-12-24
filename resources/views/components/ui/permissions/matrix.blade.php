@@ -39,7 +39,7 @@
             />
         </div>
 
-        {{ $acciones ?? '' }}
+        {{ $actions ?? '' }}
     </div>
 
     {{-- Alternar un módulo o una columna voltea varias casillas de una vez y el
@@ -111,7 +111,7 @@
                             @foreach ($table['rows'] as $module => $row)
                                 @php
                                     $moduleState = $this->moduleState($module);
-                                    $propios = config("roles.permissions.{$module}", []);
+                                    $ownPermissions = config("roles.permissions.{$module}", []);
                                 @endphp
                                 <tr wire:key="fila-{{ $module }}" class="border-b border-line bg-panel last:border-b-0">
                                     {{-- Fijada al inicio: la tabla se desplaza, y
@@ -140,7 +140,7 @@
                                                 {{ PermissionCatalog::moduleName($module) }}
                                             </span>
                                             <span class="ms-auto shrink-0 ps-3 text-xs font-medium tabular-nums text-content-subtle" aria-hidden="true">
-                                                {{ count(array_intersect($propios, $this->permissionList)) }}/{{ count($propios) }}
+                                                {{ count(array_intersect($ownPermissions, $this->permissionList)) }}/{{ count($ownPermissions) }}
                                             </span>
                                         </button>
                                     </th>
@@ -158,10 +158,10 @@
                                             </td>
                                         @else
                                             @php
-                                                $marcado = in_array($permission, $this->permissionList, true);
+                                                $isChecked = in_array($permission, $this->permissionList, true);
                                                 $id = 'celda-'.\Illuminate\Support\Str::slug($permission);
                                             @endphp
-                                            <td @class(['border-s border-line p-0', 'bg-primary-500/[0.08]' => $marcado])>
+                                            <td @class(['border-s border-line p-0', 'bg-primary-500/[0.08]' => $isChecked])>
                                                 <label @class([
                                                     'flex h-11 items-center justify-center',
                                                     'cursor-pointer transition-colors hover:bg-panel-alt' => ! $disabled,

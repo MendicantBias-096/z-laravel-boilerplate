@@ -16,7 +16,7 @@
             :title="__('platform::app.user_nav_title')"
         >
             @if ($record)
-                <x-slot:pie>
+                <x-slot:footer>
                     <dl class="space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <dt class="text-content-muted">{{ __('platform::app.user_status_active') }}</dt>
@@ -26,7 +26,7 @@
                             </dd>
                         </div>
                     </dl>
-                </x-slot:pie>
+                </x-slot:footer>
             @endif
         </x-ui.form-rail>
 
@@ -169,7 +169,7 @@
                     :description="__('platform::app.user_permissions_desc')"
                 >
                     <x-ui.permissions.matrix :matrix="$this->permissionMatrix">
-                        <x-slot name="acciones">
+                        <x-slot name="actions">
                             @if ($record && $permissionList !== $originalPermissions)
                                 <button
                                     type="button"

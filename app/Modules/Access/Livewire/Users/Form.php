@@ -117,12 +117,12 @@ class Form extends Component
             return [];
         }
 
-        $perfil = $this->record->profile;
+        $profile = $this->record->profile;
 
         return [
             'identity' => $this->photo !== null
-                || $this->form->first_name !== ($perfil->first_name ?? '')
-                || $this->form->last_name !== ($perfil->last_name ?? '')
+                || $this->form->first_name !== ($profile->first_name ?? '')
+                || $this->form->last_name !== ($profile->last_name ?? '')
                 || $this->form->username !== $this->record->username,
             'account' => $this->form->email !== $this->record->email
                 || $this->form->password !== ''

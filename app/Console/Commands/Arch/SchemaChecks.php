@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  */
 class SchemaChecks
 {
-    private bool $fallo = false;
+    private bool $failed = false;
 
     public function __construct(private readonly ArchCheck $cmd) {}
 
@@ -30,11 +30,11 @@ class SchemaChecks
     public function run(?string $only): bool
     {
         try {
-            /** @var list<array{tabla: string, referida: string, al_borrar: string}> $fks */
+            /** @var list<array{table_name: string, referenced: string, on_delete: string}> $fks */
             $fks = $this->rows("
-                select tc.table_name as tabla,
-                       ccu.table_name as referida,
-                       rc.delete_rule as al_borrar
+                select tc.table_name,
+                       ccu.table_name as referenced,
+                       rc.delete_rule as on_delete
                 from information_schema.table_constraints tc
                 join information_schema.constraint_column_usage ccu
                     on ccu.constraint_name = tc.constraint_name
@@ -43,9 +43,9 @@ class SchemaChecks
                 where tc.constraint_type = 'FOREIGN KEY'
                   and tc.table_schema = current_schema()
             ");
-            /** @var list<array{tabla: string, tipo: string}> $claves */
-            $claves = $this->rows("
-                select c.table_name as tabla, c.data_type as tipo
+            /** @var list<array{table_name: string, data_type: string}> $keys */
+            $keys = $this->rows("
+                select c.table_name, c.data_type
                 from information_schema.columns c
                 join information_schema.table_constraints tc
                     on tc.table_name = c.table_name and tc.constraint_type = 'PRIMARY KEY'
@@ -53,28 +53,28 @@ class SchemaChecks
                     on k.constraint_name = tc.constraint_name and k.column_name = c.column_name
                 where c.table_schema = current_schema() and c.column_name = 'id'
             ");
-        } catch (\Throwable $fallo) {
-            $this->cmd->line('<fg=yellow>! R27 R30 R32</>  sin base de datos: '.$fallo->getMessage());
+        } catch (\Throwable $failure) {
+            $this->cmd->line('<fg=yellow>! R27 R30 R32</>  sin base de datos: '.$failure->getMessage());
 
             return false;
         }
 
-        $exentas = config('arch.exempt_tables', []);
-        $prefijos = config('arch.module_prefixes', []);
+        $exempt = config('arch.exempt_tables', []);
+        $prefixes = config('arch.module_prefixes', []);
 
         if ($only === null || $only === 'R27') {
             $this->checkCascades($fks);
         }
 
         if ($only === null || $only === 'R32') {
-            $this->checkCrossModuleKeys($fks, $exentas, $prefijos);
+            $this->checkCrossModuleKeys($fks, $exempt, $prefixes);
         }
 
         if ($only === null || $only === 'R30') {
-            $this->checkKeyTypes($claves, array_values(array_map(strval(...), array_merge($exentas, config('arch.integer_key_tables', [])))));
+            $this->checkKeyTypes($keys, array_values(array_map(strval(...), array_merge($exempt, config('arch.integer_key_tables', [])))));
         }
 
-        return $this->fallo;
+        return $this->failed;
     }
 
     /**
@@ -87,23 +87,23 @@ class SchemaChecks
     {
         return array_values(array_map(
             /** @return array<string, string> */
-            fn (object $fila): array => array_map(strval(...), (array) $fila),
+            fn (object $row): array => array_map(strval(...), (array) $row),
             DB::select($sql)
         ));
     }
 
-    /** @param  list<array{tabla: string, referida: string, al_borrar: string}>  $fks */
+    /** @param  list<array{table_name: string, referenced: string, on_delete: string}>  $fks */
     private function checkCascades(array $fks): void
     {
-        $malas = [];
+        $cascades = [];
 
         foreach ($fks as $fk) {
-            if ($fk['al_borrar'] === 'CASCADE') {
-                $malas[] = "{$fk['tabla']} → {$fk['referida']}";
+            if ($fk['on_delete'] === 'CASCADE') {
+                $cascades[] = "{$fk['table_name']} → {$fk['referenced']}";
             }
         }
 
-        if ($malas === []) {
+        if ($cascades === []) {
             $this->cmd->line('<fg=green>✓ R27</>  ninguna FK borra en cascada');
 
             return;
@@ -111,91 +111,91 @@ class SchemaChecks
 
         // Aviso y no error: `access_profiles` cascadea a propósito, y la regla
         // habla de las FK entre módulos de negocio. Con el primero se decide.
-        $this->cmd->line(sprintf('<fg=yellow>! R27</>  %d FK en cascada, revisar que el ciclo de vida sea el querido:', count($malas)));
+        $this->cmd->line(sprintf('<fg=yellow>! R27</>  %d FK en cascada, revisar que el ciclo de vida sea el querido:', count($cascades)));
 
-        foreach (array_slice($malas, 0, 6) as $mala) {
-            $this->cmd->line('      '.$mala);
+        foreach (array_slice($cascades, 0, 6) as $cascade) {
+            $this->cmd->line('      '.$cascade);
         }
     }
 
     /**
-     * @param  list<array{tabla: string, referida: string, al_borrar: string}>  $fks
-     * @param  list<string>  $exentas
-     * @param  list<string>  $prefijos
+     * @param  list<array{table_name: string, referenced: string, on_delete: string}>  $fks
+     * @param  list<string>  $exempt
+     * @param  list<string>  $prefixes
      */
-    private function checkCrossModuleKeys(array $fks, array $exentas, array $prefijos): void
+    private function checkCrossModuleKeys(array $fks, array $exempt, array $prefixes): void
     {
-        $cruzadas = [];
+        $crossings = [];
 
         foreach ($fks as $fk) {
-            $origen = $this->modulo($fk['tabla'], $prefijos);
-            $destino = $this->modulo($fk['referida'], $prefijos);
+            $source = $this->module($fk['table_name'], $prefixes);
+            $target = $this->module($fk['referenced'], $prefixes);
 
-            if ($origen === null || $destino === null || $origen === $destino) {
+            if ($source === null || $target === null || $source === $target) {
                 continue;
             }
 
             // Apuntar a una tabla de plataforma o de paquete está permitido:
             // lo que R32 prohíbe es atar dos módulos de negocio.
-            if (in_array($fk['referida'], $exentas, true)) {
+            if (in_array($fk['referenced'], $exempt, true)) {
                 continue;
             }
 
-            $cruzadas[] = "{$fk['tabla']} → {$fk['referida']}";
+            $crossings[] = "{$fk['table_name']} → {$fk['referenced']}";
         }
 
-        if ($cruzadas === []) {
+        if ($crossings === []) {
             $this->cmd->line('<fg=green>✓ R32</>  ninguna FK cruza la frontera de un módulo');
 
             return;
         }
 
-        $this->fallo = true;
-        $this->cmd->line(sprintf('<fg=red>✗ R32</>  %d FK cruzan módulos:', count($cruzadas)));
+        $this->failed = true;
+        $this->cmd->line(sprintf('<fg=red>✗ R32</>  %d FK cruzan módulos:', count($crossings)));
 
-        foreach ($cruzadas as $cruzada) {
-            $this->cmd->line('      '.$cruzada);
+        foreach ($crossings as $crossing) {
+            $this->cmd->line('      '.$crossing);
         }
     }
 
     /**
-     * @param  list<array{tabla: string, tipo: string}>  $claves
-     * @param  list<string>  $exentas
+     * @param  list<array{table_name: string, data_type: string}>  $keys
+     * @param  list<string>  $exempt
      */
-    private function checkKeyTypes(array $claves, array $exentas): void
+    private function checkKeyTypes(array $keys, array $exempt): void
     {
-        $enteras = [];
+        $integerKeys = [];
 
-        foreach ($claves as $clave) {
-            if (in_array($clave['tabla'], $exentas, true)) {
+        foreach ($keys as $key) {
+            if (in_array($key['table_name'], $exempt, true)) {
                 continue;
             }
 
-            if (! in_array($clave['tipo'], ['uuid', 'character', 'character varying', 'text'], true)) {
-                $enteras[] = "{$clave['tabla']} ({$clave['tipo']})";
+            if (! in_array($key['data_type'], ['uuid', 'character', 'character varying', 'text'], true)) {
+                $integerKeys[] = "{$key['table_name']} ({$key['data_type']})";
             }
         }
 
-        if ($enteras === []) {
+        if ($integerKeys === []) {
             $this->cmd->line('<fg=green>✓ R30</>  toda tabla de dominio tiene clave no enumerable');
 
             return;
         }
 
-        $this->fallo = true;
-        $this->cmd->line(sprintf('<fg=red>✗ R30</>  %d tablas con clave entera fuera de la lista exenta:', count($enteras)));
+        $this->failed = true;
+        $this->cmd->line(sprintf('<fg=red>✗ R30</>  %d tablas con clave entera fuera de la lista exenta:', count($integerKeys)));
 
-        foreach ($enteras as $entera) {
-            $this->cmd->line('      '.$entera);
+        foreach ($integerKeys as $integerKey) {
+            $this->cmd->line('      '.$integerKey);
         }
     }
 
-    /** @param  list<string>  $prefijos */
-    private function modulo(string $tabla, array $prefijos): ?string
+    /** @param  list<string>  $prefixes */
+    private function module(string $table, array $prefixes): ?string
     {
-        foreach ($prefijos as $prefijo) {
-            if (str_starts_with($tabla, $prefijo.'_')) {
-                return $prefijo;
+        foreach ($prefixes as $prefix) {
+            if (str_starts_with($table, $prefix.'_')) {
+                return $prefix;
             }
         }
 
