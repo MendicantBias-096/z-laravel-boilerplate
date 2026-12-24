@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Documentación',
     'on_this_page' => 'En esta página',

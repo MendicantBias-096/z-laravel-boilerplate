@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Modules\Access\Tests\Feature\Users;
 
 use App\Modules\Access\Livewire\Auth\Login;

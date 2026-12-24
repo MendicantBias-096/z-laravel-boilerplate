@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'tooltips' => [
         'edit' => 'Edit :model',

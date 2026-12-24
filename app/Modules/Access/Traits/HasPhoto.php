@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Modules\Access\Traits;
 
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
