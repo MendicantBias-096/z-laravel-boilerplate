@@ -57,12 +57,16 @@ lint() {
 }
 
 # La base de la suite queda con las tablas de la muestra: es donde arch:check
-# puede mirar las claves y las FK que se acaban de generar.
+# puede mirar las claves y las FK que se acaban de generar. Sin base solo avisa
+# y sale con 0: aquí eso es una falla.
 behaviour() {
-    local database
-    database=$(sed -n 's/.*name="DB_DATABASE" value="\([^"]*\)".*/\1/p' "$CONFIG")
-    php artisan test --compact -c "$CONFIG" "$MODULE" tests/Feature &&
-    DB_DATABASE="$database" php artisan arch:check
+    local database output code
+    database=$(sed -n '/name="DB_DATABASE"/{s/.*value="\([^"]*\)".*/\1/p;q;}' "$CONFIG")
+    php artisan test --compact -c "$CONFIG" "$MODULE" tests/Feature || return 1
+    output=$(DB_DATABASE="$database" php artisan arch:check)
+    code=$?
+    echo "$output"
+    ((code == 0)) && [[ "$output" != *'sin base de datos'* ]]
 }
 
 types() { vendor/bin/phpstan analyse --no-progress --memory-limit=1G; }
