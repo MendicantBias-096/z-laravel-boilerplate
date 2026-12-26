@@ -37,9 +37,10 @@ cd mi-proyecto
 make setup
 ```
 
-`make setup` es interactivo: pregunta el nombre del proyecto y hace el resto —
-crea la configuración, arranca los contenedores, instala dependencias, crea la
-base de datos y la llena con datos de prueba.
+`make setup` pregunta el nombre del proyecto, el motor de base de datos y los
+complementos, y hace el resto: crea la configuración, arranca los contenedores,
+instala dependencias, crea la base de datos y la llena con datos de prueba. En un
+proyecto que ya tiene nombre no vuelve a preguntarlos.
 
 La primera vez tarda varios minutos porque Docker descarga las imágenes. Las
 siguientes son segundos.

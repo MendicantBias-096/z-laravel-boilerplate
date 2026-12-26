@@ -1,13 +1,10 @@
 # ── Elegir MySQL 8.4 al instanciar el proyecto ───────────────────────────────
-# `trunk` nace en Postgres 16. Un proyecto que quiera MySQL copia este archivo,
-# antes del primer `ddev start`, y lo commitea:
-#
-#   cp .ddev/config.mysql.yaml.example .ddev/config.mysql.yaml
-#   rm .ddev/docker-compose.db.yaml
+# `trunk` nace en Postgres 16. Si se elige MySQL, `make setup` copia este archivo
+# como config.mysql.yaml y borra docker-compose.db.yaml. Los dos cambios se
+# commitean en el producto.
 #
 # DDEV lo aplica encima de config.yaml: cambia el motor y pisa, variable por
-# variable, las `DB_*` de `web_environment`. Los pasos completos están en
-# docs/INSTALACION.md.
+# variable, las `DB_*` de `web_environment`.
 #
 # La base, el usuario y la clave son los que DDEV crea solo en MySQL (`db`):
 # no hay nada que renombrar ni que crear, salvo `laravel_testing`.
