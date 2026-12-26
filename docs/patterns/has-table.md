@@ -138,6 +138,10 @@ El resto de la API está en `vendor/zygma/tables/README.md` y en los PHPDoc de
 - **Un rango de fechas se filtra con `DateRange::on('columna')`**, de Platform:
   `->using(DateRange::on('issued_at'))`. Lo que llega del navegador no siempre es
   una fecha, y Postgres responde con un error donde MySQL no encuentra nada.
+- **Lo que una celda lee de otra tabla se carga en `with()`.** Sin eso hay una
+  consulta por cada fila. En las pruebas rompe; en local se anota en el registro. Las
+  imágenes y los permisos cargan su relación solos y no rompen: cada listado
+  lleva su prueba con `assertQueriesDoNotGrowWithRows()`, y `make:crud` la escribe.
 - **Un conteo se declara como `{relación}_count`.** Con el nombre de la relación
   a secas, el número taparía la relación en el modelo.
 - **Agrupar no funciona con `zygma/tables` v0.2.0**: la vista del grupo no compila.

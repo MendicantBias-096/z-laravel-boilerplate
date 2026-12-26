@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Platform\Tests\Feature\Notifications;
 
+use App\Modules\Access\Models\User;
 use App\Modules\Platform\Livewire\Notifications\Index;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -24,12 +25,7 @@ class PaginacionTest extends TestCase
         $this->actingAs($user);
 
         foreach (range(1, 26) as $number) {
-            $user->notifications()->create([
-                'id' => (string) Str::uuid7(),
-                'type' => 'aviso-de-prueba',
-                'data' => ['title' => sprintf('Aviso %02d', $number), 'message' => 'Texto'],
-                'created_at' => now()->subMinutes($number),
-            ]);
+            $this->notify($user, $number);
         }
 
         Livewire::test(Index::class)
@@ -38,5 +34,23 @@ class PaginacionTest extends TestCase
             ->call('nextPage')
             ->assertSee('Aviso 26')
             ->assertDontSee('Aviso 01');
+    }
+
+    public function test_more_rows_do_not_mean_more_queries(): void
+    {
+        $user = $this->createAdmin();
+        $this->actingAs($user);
+
+        $this->assertQueriesDoNotGrowWithRows(Index::class, fn (int $number) => $this->notify($user, $number));
+    }
+
+    private function notify(User $user, int $number): void
+    {
+        $user->notifications()->create([
+            'id' => (string) Str::uuid7(),
+            'type' => 'aviso-de-prueba',
+            'data' => ['title' => sprintf('Aviso %02d', $number), 'message' => 'Texto'],
+            'created_at' => now()->subMinutes($number),
+        ]);
     }
 }

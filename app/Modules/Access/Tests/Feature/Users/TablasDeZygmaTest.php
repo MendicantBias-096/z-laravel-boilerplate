@@ -84,6 +84,14 @@ class TablasDeZygmaTest extends TestCase
         $this->assertSame('roles-page', Livewire::test(RolesTable::class)->instance()->pageName());
     }
 
+    public function test_more_rows_do_not_mean_more_queries(): void
+    {
+        $this->actingAs($this->createAdmin());
+
+        $this->assertQueriesDoNotGrowWithRows(UsersTable::class, fn (): User => $this->createUser());
+        $this->assertQueriesDoNotGrowWithRows(RolesTable::class, fn (int $number): Role => Role::create(['name' => "rol-{$number}"]));
+    }
+
     public function test_a_user_row_offers_the_actions_of_its_state(): void
     {
         $this->actingAs($this->createAdmin());

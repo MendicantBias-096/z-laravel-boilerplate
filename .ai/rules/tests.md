@@ -11,6 +11,9 @@ paths:
   one. The `testing-best-practices` skill has the criteria.
 - PHPUnit, with factories. The tests of a module live in the module; `tests/` is for
   what crosses modules.
+- A listing has a test with `assertQueriesDoNotGrowWithRows()`: it goes red when a
+  cell queries once per row. A relation read without loading it breaks any test by
+  itself, but only when the query brought two records or more.
 - Run the narrowest set that covers the change, and `scripts/check.sh` at the end.
 
 `phpunit.xml` fixes the database (`laravel_testing`), never the engine: the suite

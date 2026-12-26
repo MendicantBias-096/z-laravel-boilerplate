@@ -93,7 +93,7 @@ class SyncRolesAndPermissions extends Command
 
             $affected = 0;
 
-            User::whereHas('roles', fn ($q) => $q->where('name', $roleName))
+            User::with('permissions')->whereHas('roles', fn ($q) => $q->where('name', $roleName))
                 ->chunk(100, function ($users) use ($created, &$affected): void {
                     foreach ($users as $user) {
                         $user->givePermissionTo($created);

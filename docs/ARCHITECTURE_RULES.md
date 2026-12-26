@@ -2067,7 +2067,7 @@ Dicho en voz alta, para que no se confunda «no normado» con «olvidado».
 | **Seguridad** más allá de autorización | merece `docs/SECURITY_RULES.md` propio: se agrupa por tipo de dato, no por estructura de código |
 | **Frontend, Blade, Tailwind** | otro dominio; R52 y R6 cubren lo que cruza con arquitectura |
 | **API REST** | hay un endpoint. Normar lo inexistente es adivinar |
-| **Performance y N+1** | R12 cubre el caso cruzado, que es el caro. El resto lo ven Larastan y Debugbar |
+| **Performance y N+1** | R12 cubre el caso cruzado, que es el caro. El resto rompe en las pruebas: una relación leída sin cargarla (`AppServiceProvider`) y un listado que consulta por cada fila (`assertQueriesDoNotGrowWithRows()`) |
 | **Versionado y deploy** | fuera **salvo** R36, que R35 necesita |
 | **Observabilidad** | Sentry está instalado sin DSN. Es una conversación aparte |
 | **i18n** | `lang/` funciona; R40 resolvió lo que cruzaba |
