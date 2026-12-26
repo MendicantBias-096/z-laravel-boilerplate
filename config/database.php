@@ -81,7 +81,10 @@ return [
             'password' => env('DB_PASSWORD', ''),
             'unix_socket' => env('DB_SOCKET', ''),
             'charset' => env('DB_CHARSET', 'utf8mb4'),
-            'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
+            // La pareja de `utf8mb4_0900_as_ci` de MySQL: distingue acentos y no
+            // mayúsculas. `nopad`, porque en los otros motores «ana» y «ana »
+            // son distintos. La cubre BusquedaEnTablasTest.
+            'collation' => env('DB_COLLATION', 'utf8mb4_uca1400_nopad_as_ci'),
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,

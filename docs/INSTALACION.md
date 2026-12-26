@@ -36,23 +36,26 @@ Para comprobarlo: `docker run hello-world` y `ddev version`.
 
 ## Elegir el motor
 
-El boilerplate corre en Postgres 16 y en MySQL 8.4, y `make setup` pregunta cuál
-quieres. MariaDB no sirve: le falta la intercalación con la que las búsquedas
-distinguen acentos.
+El boilerplate corre en Postgres 16, MySQL 8.4 y MariaDB 11.4, y `make setup` pregunta
+cuál quieres. Elige el que tendrá tu servidor. Si te da igual, Postgres.
+
+En MariaDB, la versión más vieja que sirve es la 10.11, y en Laravel el driver es
+`mariadb`, no `mysql`. En la 11.8 apaga `innodb_snapshot_isolation`: encendido, que es
+como viene, leer una fila y después bloquearla puede fallar con el error 1020.
 
 Se elige una vez, porque cambiarlo borra la base. Si de verdad lo quieres, y el
 proyecto está en Postgres:
 
 ```bash
 ddev delete -O
-cp .ddev/config.mysql.yaml.example .ddev/config.mysql.yaml
+cp .ddev/config.mysql.yaml.example .ddev/config.mysql.yaml   # o mariadb en los dos
 rm .ddev/docker-compose.db.yaml
 make setup
 ```
 
-De MySQL a Postgres se borra `.ddev/config.mysql.yaml` y se recupera
-`.ddev/docker-compose.db.yaml` del historial de git, con el nombre de base que diga
-`.ddev/config.yaml`.
+Entre MySQL y MariaDB, además, borra el archivo del que dejas. De vuelta a Postgres se
+borra ese `.ddev/config.*.yaml` y se recupera `.ddev/docker-compose.db.yaml` del
+historial de git, con el nombre de base que diga `.ddev/config.yaml`.
 
 ## Complementos
 
@@ -72,6 +75,9 @@ Trae su propia tabla `audits`, y el paso 4 borra la que ya tienes, con su histor
 un proyecto con datos no corras ese paso: sigue [«Si `audits` ya tiene filas»][con-filas],
 que copia el historial con la aplicación en mantenimiento. Aquí sus dos migraciones van
 en `app/Modules/Platform/Database/Migrations`, no en `database/migrations` (R26).
+
+La v0.2.0 acepta MariaDB 10.11 y rechaza la 11.4, así que con ese motor `make setup` no
+la ofrece.
 
 [guia-trace]: https://github.com/Zagashi-SS/zygma-trace/blob/trunk/INSTALL.md
 [con-filas]: https://github.com/Zagashi-SS/zygma-trace/blob/trunk/INSTALL.md#si-audits-ya-tiene-filas
@@ -97,8 +103,8 @@ migración. Qué se toca y por qué está en
 - El nombre del proyecto, sus direcciones y el nombre de su base, en
   `.ddev/config.yaml` y en el `.env`. Las de `.ddev/config.yaml` ganan: si un enlace
   sale con otra dirección, es esa.
-- El motor, con `.ddev/config.mysql.yaml` si elegiste MySQL, y los complementos, en
-  `composer.json`. Haz un commit con todo: quien clone tu producto ya no elige.
+- El motor, con `.ddev/config.mysql.yaml` o `.ddev/config.mariadb.yaml` si no es
+  Postgres, y los complementos, en `composer.json`. Haz un commit con todo: quien clone tu producto ya no elige.
 - Crea dos bases: la de la aplicación y `laravel_testing`, la de las pruebas.
 - Activa los hooks de git, que revisan el formato en cada commit. Si tu máquina
   ya tiene los suyos en `core.hooksPath`, los respeta.
@@ -112,7 +118,7 @@ así, y se pierde la base recién creada:
 ```bash
 ddev delete -O
 git checkout .ddev composer.json composer.lock
-rm -f .env .ddev/config.local.yaml .ddev/config.mysql.yaml
+rm -f .env .ddev/config.local.yaml .ddev/config.mysql.yaml .ddev/config.mariadb.yaml
 make setup
 ```
 
@@ -120,8 +126,8 @@ Si otro programa ya usa el puerto de Vite o el de Reverb, propone otros. Para
 cambiarlos tú, reemplaza el número en todas sus líneas de `.ddev/config.local.yaml` y
 corre `ddev restart`.
 
-La base vive en el contenedor de tu proyecto, así que no choca con otra. En MySQL
-se llama `db`; en Postgres, como tu proyecto: `mi_producto_db`.
+La base vive en el contenedor de tu proyecto, así que no choca con otra. En
+Postgres se llama como tu proyecto, `mi_producto_db`; en los otros dos, `db`.
 
 ### Sin preguntas
 
@@ -154,8 +160,8 @@ ddev start
 ## Sin DDEV: Herd o Laragon
 
 Funciona, y la configuración de Vite ya lo contempla. Necesitas PHP 8.5, Bun y
-dos bases en Postgres 16 o MySQL 8.4: la tuya y `laravel_testing`, la de las
-pruebas.
+dos bases en Postgres 16, MySQL 8.4 o MariaDB 11.4: la tuya y `laravel_testing`, la
+de las pruebas.
 
 ```bash
 cp .env.example .env      # y pon tu APP_URL y tus DB_*

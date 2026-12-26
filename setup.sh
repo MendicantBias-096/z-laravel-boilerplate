@@ -39,7 +39,7 @@ usage() {
 Uso: bash setup.sh [opciones]
 
   --nombre=NOMBRE     el proyecto, y su dirección: https://NOMBRE.ddev.site
-  --motor=MOTOR       postgres (por defecto) o mysql
+  --motor=MOTOR       postgres (por defecto), mysql o mariadb
   --con=CLAVES        complementos, separados por comas
   --no-interaction    no pregunta: lo que falte toma su valor por defecto
 
@@ -47,6 +47,13 @@ Complementos:
 $(awk -F'|' '{ printf "  %-18s  %s\n", $1, $4 }' <<<"$ADDONS")
 HELP
 }
+
+engine_name() {
+    case "$1" in postgres) echo 'PostgreSQL 16' ;; mysql) echo 'MySQL 8.4' ;; mariadb) echo 'MariaDB 11.4' ;; esac
+}
+
+# zygma/trace v0.2.0 acepta MariaDB 10.11 y rechaza la 11.4. Se quita con DTR-52.
+fits_engine() { [[ "$1/$ENGINE" != trace/mariadb ]]; }
 
 valid_name() { [[ ${#1} -le 40 && "$1" =~ ^[a-z]([a-z0-9-]*[a-z0-9])?$ ]]; }
 
@@ -81,7 +88,7 @@ WANTED="${WANTED//,/ }"
 for key in $WANTED; do
     grep -q "^$key|" <<<"$ADDONS" || error "No conozco el complemento «$key». Los que hay: $(cut -d'|' -f1 <<<"$ADDONS" | paste -sd' ' -)"
 done
-case "$ENGINE" in '' | postgres | mysql) ;; *) error "El motor es postgres o mysql, no «$ENGINE»." ;; esac
+case "$ENGINE" in '' | postgres | mysql | mariadb) ;; *) error "El motor es postgres, mysql o mariadb, no «$ENGINE»." ;; esac
 
 [[ -f .ddev/config.yaml ]] || error "Córrelo desde la raíz del proyecto, donde está .ddev/."
 command -v ddev >/dev/null || error "Falta DDEV. Cómo instalarlo en tu sistema: docs/INSTALACION.md"
@@ -96,7 +103,10 @@ if [[ "$CURRENT" != laravel-boilerplate || -f .ddev/config.local.yaml ]]; then
     NAME=$CURRENT ASK_ADDONS=0
     FIXED_ENGINE=postgres
 fi
-[[ ! -f .ddev/config.mysql.yaml ]] || FIXED_ENGINE=mysql
+[[ ! -f .ddev/config.mysql.yaml || ! -f .ddev/config.mariadb.yaml ]] || error 'Hay dos motores, y DDEV leería los dos: borra .ddev/config.mysql.yaml o .ddev/config.mariadb.yaml.'
+for other in mysql mariadb; do
+    [[ ! -f ".ddev/config.$other.yaml" ]] || FIXED_ENGINE=$other
+done
 if [[ -n "${FIXED_ENGINE:-}" ]]; then
     [[ -z "$ENGINE" || "$ENGINE" == "$FIXED_ENGINE" ]] || error "Este proyecto ya usa $FIXED_ENGINE. Cambiarlo borra su base: mira «Elegir el motor» en docs/INSTALACION.md."
     ENGINE=$FIXED_ENGINE
@@ -123,11 +133,12 @@ done
 if [[ -z "$ENGINE" ]] && ((ASK)); then
     echo
     say "Base de datos. Se elige una vez: cambiarla después la borra."
-    say "  1  PostgreSQL 16"
-    say "  2  MySQL 8.4"
-    until [[ "$ENGINE" == postgres || "$ENGINE" == mysql ]]; do
+    say "  1  $(engine_name postgres)"
+    say "  2  $(engine_name mysql)"
+    say "  3  $(engine_name mariadb)"
+    until [[ -n "$(engine_name "$ENGINE")" ]]; do
         ask ENGINE 'Motor' 1
-        case "$ENGINE" in 1) ENGINE=postgres ;; 2) ENGINE=mysql ;; esac
+        case "$ENGINE" in 1) ENGINE=postgres ;; 2) ENGINE=mysql ;; 3) ENGINE=mariadb ;; esac
     done
 fi
 ENGINE=${ENGINE:-postgres}
@@ -136,10 +147,14 @@ if ((ASK && ASK_ADDONS)); then
     echo
     say "Complementos. Después también se puede, pero con datos cuesta más."
     while IFS='|' read -r key package _ label <&3; do
+        fits_engine "$key" || { say "$package todavía no acepta $(engine_name "$ENGINE")."; continue; }
         ask ANSWER "$label ($package). ¿Lo agrego? s/n" n
         [[ ! "$ANSWER" =~ ^[SsYy] ]] || WANTED="$WANTED $key"
     done 3<<<"$ADDONS"
 fi
+for key in $WANTED; do
+    fits_engine "$key" || error "El complemento «$key» todavía no acepta $(engine_name "$ENGINE")."
+done
 
 VITE=5172 REVERB=8084
 if [[ ! -f .ddev/config.local.yaml ]]; then
@@ -149,7 +164,7 @@ fi
 # ── Resumen ──────────────────────────────────────────────────────────────────
 echo
 say "Proyecto      ${BOLD}$NAME${RESET}, en https://$NAME.ddev.site"
-[[ "$ENGINE" == mysql ]] && say 'Base          MySQL 8.4' || say 'Base          PostgreSQL 16'
+say "Base          $(engine_name "$ENGINE")"
 say "Complementos  $(xargs <<<"${WANTED:-ninguno}")"
 ((VITE == 5172)) || say "Vite          puerto $((VITE + 1)): otro programa usa el 5173"
 ((REVERB == 8084)) || say "Reverb        puerto $((REVERB + 1)): otro programa usa el 8085"
@@ -165,12 +180,12 @@ fi
 RETRY="bash setup.sh${WANTED:+ --con=$(xargs <<<"$WANTED" | tr ' ' ,)}"
 trap 'warn "Se detuvo a medias. Cuando lo arregles, repite: $RETRY"' ERR
 
-# Lo que ya existe no se toca: el .env guarda las claves de quien trabaja, y
-# config.mysql.yaml lo que el producto haya ajustado.
+# Lo que ya existe no se toca: el .env guarda las claves de quien trabaja, y el
+# archivo del motor lo que el producto haya ajustado.
 RENAME="s/laravel-boilerplate/$NAME/g; s/laravel_boilerplate/${NAME//-/_}/g"
 step 'Configurando el proyecto'
-if [[ "$ENGINE" == mysql && ! -f .ddev/config.mysql.yaml ]]; then
-    cp .ddev/config.mysql.yaml.example .ddev/config.mysql.yaml
+if [[ "$ENGINE" != postgres && ! -f ".ddev/config.$ENGINE.yaml" ]]; then
+    cp ".ddev/config.$ENGINE.yaml.example" ".ddev/config.$ENGINE.yaml"
     rm -f .ddev/docker-compose.db.yaml
 fi
 if [[ "$CURRENT" == laravel-boilerplate ]]; then
@@ -210,7 +225,7 @@ ddev artisan migrate --no-interaction --seed
 
 # La suite usa su propia base, y DDEV solo crea la de la aplicación.
 step 'Base de las pruebas, laravel_testing'
-if [[ "$ENGINE" == mysql ]]; then
+if [[ "$ENGINE" != postgres ]]; then
     ddev mysql -uroot -proot -e "CREATE DATABASE IF NOT EXISTS laravel_testing; GRANT ALL ON laravel_testing.* TO 'db'@'%';"
 else
     ddev exec -s db 'export PGPASSWORD="$POSTGRES_PASSWORD"; psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -lqtA | cut -d"|" -f1 | grep -qx laravel_testing || createdb -U "$POSTGRES_USER" laravel_testing'

@@ -2,8 +2,8 @@
 
 The base that new products are copied from: Laravel 13, Livewire 4 and Tailwind 4,
 with the house packages `zygma/ui` (components, `x-zygma-*`) and `zygma/tables`
-(listings). What reaches `trunk` has to hold for every product, on Postgres 16
-and on MySQL 8.4.
+(listings). What reaches `trunk` has to hold for every product, on Postgres 16,
+MySQL 8.4 and MariaDB 11.4.
 
 ## Read before you start
 

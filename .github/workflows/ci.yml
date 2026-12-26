@@ -60,9 +60,9 @@ jobs:
       - name: Lint
         run: scripts/check.sh arch-lint composer-audit bun-audit pint phpstan arch-check
 
-  # Un check por motor: «Tests (Postgres 16)» y «Tests (MySQL 8.4)». El
-  # boilerplate corre en los dos, y que la suite pase en uno no dice nada del
-  # otro: cada afirmación falla con su propio nombre (R56).
+  # Un check por motor, como «Tests (Postgres 16)». El boilerplate corre en los
+  # tres, y que la suite pase en uno no dice nada de los otros: cada afirmación
+  # falla con su propio nombre (R56).
   #
   # `CRUD generator` es otra afirmación más: que lo que escribe `make:crud`
   # funciona y cumple las reglas. Las plantillas no son PHP, así que ni la
@@ -91,11 +91,16 @@ jobs:
             image: mysql:8.4
             port: 3306
             health: mysqladmin ping -h 127.0.0.1 -utesting -ptesting
+          - name: MariaDB 11.4
+            connection: mariadb
+            image: mariadb:11.4
+            port: 3306
+            health: healthcheck.sh --connect --innodb_initialized
     services:
       db:
         image: ${{ matrix.engine.image }}
         # Las dos familias de variables a la vez: cada imagen lee las suyas e
-        # ignora las de la otra.
+        # ignora las de la otra. MariaDB también lee las `MYSQL_*`.
         env:
           POSTGRES_USER: testing
           POSTGRES_PASSWORD: testing

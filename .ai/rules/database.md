@@ -11,19 +11,19 @@ paths:
 
 # Database
 
-## Postgres 16 and MySQL 8.4 behave the same
+## Postgres 16, MySQL 8.4 and MariaDB 11.4 behave the same
 
-`trunk` runs on both and the CI runs the suite on each.
+`trunk` runs on the three and the CI runs the suite on each.
 
-- **Search with `whereLike` / `orWhereLike`.** On both engines it ignores case and
-  distinguishes accents: `jose` finds `JOSE`, not `José`. A hand-written `ilike` is
-  a SQL error on MySQL. `zygma/tables` already searches through it; inside a
-  filter's `->using()` you write it yourself.
-- **The MySQL collation is `utf8mb4_0900_as_ci`**, in `config/database.php`: the
-  accent half of that contract depends on it. `BusquedaEnTablasTest` goes red on
-  MySQL if it changes.
-- **`=` and unique indexes differ**: MySQL ignores case (`Ana` = `ana`), Postgres
-  does not. Write code that is correct under either.
+- **Search with `whereLike` / `orWhereLike`.** It ignores case and distinguishes
+  accents: `jose` finds `JOSE`, not `José`. A hand-written `ilike` is a SQL error
+  outside Postgres. `zygma/tables` already searches through it; inside a filter's
+  `->using()` you write it yourself.
+- **The accent half of that contract is the `collation`** of `config/database.php`:
+  `utf8mb4_0900_as_ci` on MySQL, `utf8mb4_uca1400_nopad_as_ci` on MariaDB.
+  `BusquedaEnTablasTest` goes red there if it changes.
+- **`=` and unique indexes differ**: MySQL and MariaDB ignore case (`Ana` = `ana`),
+  Postgres does not. Write code that is correct under both.
 
 To run the suite on MySQL from a Postgres checkout, see `.ai/rules/tests.md`.
 

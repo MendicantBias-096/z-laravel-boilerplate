@@ -4,8 +4,8 @@ La base de la que salen los productos nuevos: lo que todo sistema necesita y
 nadie quiere volver a escribir ya está hecho, y un comando escribe cada
 pantalla nueva.
 
-Laravel 13 · Livewire 4 · Tailwind CSS 4 · Alpine 3 · PHP 8.5 · Postgres 16 o
-MySQL 8.4
+Laravel 13 · Livewire 4 · Tailwind CSS 4 · Alpine 3 · PHP 8.5 · Postgres 16,
+MySQL 8.4 o MariaDB 11.4
 
 ## Arrancar
 

@@ -86,7 +86,7 @@ pregunta. Es el único punto de estas reglas donde debe parar.
 | `pre-commit` | ~2 s | Pint y `arch-lint.sh` sobre lo que entra en el commit |
 | `pre-push` | ~5 s con caché | PHPStan (con PHPat y disallowed-calls) + `arch:check` |
 | `make check` | ~60 s | todo: lo anterior, la suite, el build, el generador de CRUD y los avisos de seguridad de Composer y Bun |
-| CI | ~2 min | lo mismo, con la suite y el generador en Postgres y en MySQL; es la única fuente de verdad |
+| CI | ~2 min | lo mismo, con la suite y el generador en Postgres, MySQL y MariaDB; es la única fuente de verdad |
 
 Las cuatro llaman a **`scripts/check.sh`**, que es el único sitio donde se dice
 qué se corre: `scripts/check.sh --list` da los nombres y `scripts/check.sh pint
