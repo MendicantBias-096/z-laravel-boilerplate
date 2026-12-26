@@ -148,11 +148,10 @@ El resto de la API está en `vendor/zygma/tables/README.md` y en los PHPDoc de
   Llega con la versión que cierre LDT-152.
 - **`showFilters` lo pone la vista**, en el `x-data` de su contenedor: es lo que
   abre y cierra el panel de filtros.
-- **Postgres y MySQL:** la búsqueda del paquete pasa por `whereLike`, que en los
-  dos motores no distingue mayúsculas y sí acentos: `jose` encuentra `JOSE`, no
-  `José`. Dentro de `->using()` y de `->searchable(fn…)` la escribes tú: usa
-  `whereLike` también ahí. En MySQL depende de la colación
-  `utf8mb4_0900_as_ci` de `config/database.php`.
+- **La búsqueda es igual en los tres motores:** pasa por `whereLike`, que no
+  distingue mayúsculas y sí acentos: `jose` encuentra `JOSE`, no `José`. Dentro de
+  `->using()` y de `->searchable(fn…)` la escribes tú: usa `whereLike` también ahí.
+  En MySQL y en MariaDB depende de la `collation` de `config/database.php`.
 - **Los colores salen de `resources/css/theme/_tokens.css`.** Si una versión
   nueva pide un token que falta en el tema, o que en oscuro pintaría el color
   del claro, `TemaDePaquetesTest` falla y dice cuál.

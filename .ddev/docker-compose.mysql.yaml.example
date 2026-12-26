@@ -1,7 +1,7 @@
 # ── El otro motor, solo para la suite — NO commitear la copia activa ─────────
-# El boilerplate corre en Postgres 16 y en MySQL 8.4, pero un proyecto DDEV
-# levanta un solo motor (`database:` en config.yaml). Este servicio levanta
-# MySQL 8.4 al lado, para ver la suite en verde en los dos antes del push:
+# El boilerplate corre en tres motores, pero un proyecto DDEV levanta uno solo
+# (`database:` en config.yaml). Este servicio levanta MySQL 8.4 al lado, para
+# ver la suite en verde también ahí antes del push:
 #
 #   cp .ddev/docker-compose.mysql.yaml.example .ddev/docker-compose.mysql.yaml
 #   ddev restart

@@ -24,3 +24,6 @@ cp .ddev/docker-compose.mysql.yaml.example .ddev/docker-compose.mysql.yaml   # o
 ddev restart                                                                 # once
 ddev exec 'DB_CONNECTION=mysql DB_HOST=mysql DB_PORT=3306 DB_USERNAME=testing DB_PASSWORD=testing php artisan test --compact'
 ```
+
+MariaDB is the same with `image: mariadb:11.4` and its `healthcheck.sh --connect` in
+that file, and `DB_CONNECTION=mariadb`.

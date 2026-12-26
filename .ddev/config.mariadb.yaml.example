@@ -1,0 +1,24 @@
+# ── Elegir MariaDB 11.4 al instanciar el proyecto ────────────────────────────
+# `trunk` nace en Postgres 16. Si se elige MariaDB, `make setup` copia este archivo
+# como config.mariadb.yaml y borra docker-compose.db.yaml. Los dos cambios se
+# commitean en el producto.
+#
+# DDEV lo aplica encima de config.yaml: cambia el motor y pisa, variable por
+# variable, las `DB_*` de `web_environment`.
+#
+# La base, el usuario y la clave son los que DDEV crea solo en MariaDB (`db`):
+# no hay nada que renombrar ni que crear, salvo `laravel_testing`.
+#
+# Cambiar de motor en un proyecto que ya arrancó borra su base: `ddev delete -O`
+# primero, y luego `ddev start`.
+
+database:
+  type: mariadb
+  version: "11.4"
+
+web_environment:
+  - DB_CONNECTION=mariadb
+  - DB_PORT=3306
+  - DB_DATABASE=db
+  - DB_USERNAME=db
+  - DB_PASSWORD=db

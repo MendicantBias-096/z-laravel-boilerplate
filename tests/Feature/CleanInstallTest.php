@@ -107,9 +107,28 @@ class CleanInstallTest extends TestCase
         $this->assertStringContainsString('composer require zygma/trace', $log);
     }
 
+    /** Trazabilidad no acepta MariaDB 11.4: no se pregunta por ella. */
+    public function test_setup_installs_mariadb(): void
+    {
+        $this->assertSetupSucceeds($this->runSetup(input: "tienda\n3\ns\n"));
+
+        $this->assertStringContainsString('DB_CONNECTION=mariadb', $this->setupFile('.ddev/config.mariadb.yaml'));
+        $this->assertFileDoesNotExist($this->setupPath('.ddev/config.mysql.yaml'));
+        $this->assertFileDoesNotExist($this->setupPath('.ddev/docker-compose.db.yaml'));
+        $this->assertStringContainsString('CREATE DATABASE IF NOT EXISTS laravel_testing', $this->setupFile('ddev.log'));
+
+        $this->editSetupFile('.env', 'APP_KEY=', 'APP_KEY=base64:mia');
+        $this->assertRepeatingChangesNothing(['.env', '.ddev/config.yaml', '.ddev/config.mariadb.yaml', '.ddev/config.local.yaml']);
+        $this->assertFalse($this->runSetup('--motor=mysql --no-interaction', fresh: false)->successful());
+
+        // Con los dos archivos, DDEV arrancaría uno y el resumen diría el otro.
+        File::copy($this->setupPath('.ddev/config.mysql.yaml.example'), $this->setupPath('.ddev/config.mysql.yaml'));
+        $this->assertStringContainsString('dos motores', $this->runSetup('--no-interaction', fresh: false)->errorOutput());
+    }
+
     public function test_setup_changes_nothing_when_an_answer_is_wrong_or_not_confirmed(): void
     {
-        $wrong = ['--nombre=Mi_Tienda', '--motor=mariadb', '--con=facturas', '--motro=mysql'];
+        $wrong = ['--nombre=Mi_Tienda', '--motor=oracle', '--con=facturas', '--motro=mysql', '--motor=mariadb --con=trace'];
 
         foreach ($wrong as $option) {
             $this->assertFalse($this->runSetup("{$option} --no-interaction")->successful(), $option);
@@ -200,7 +219,7 @@ class CleanInstallTest extends TestCase
             File::makeDirectory($this->setupPath('.ddev'));
             File::makeDirectory($this->setupPath('scripts'));
 
-            foreach (['setup.sh', '.env.example', '.ddev/config.local.yaml.example', '.ddev/config.mysql.yaml.example', 'scripts/install-hooks.sh'] as $file) {
+            foreach (['setup.sh', '.env.example', '.ddev/config.local.yaml.example', '.ddev/config.mysql.yaml.example', '.ddev/config.mariadb.yaml.example', 'scripts/install-hooks.sh'] as $file) {
                 File::copy(base_path($file), $this->setupPath($file));
             }
 

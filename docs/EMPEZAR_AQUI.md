@@ -202,8 +202,8 @@ make stop                     # apagar
 - **Reglas de arquitectura** — las 58 reglas que ordenan el proyecto. Cada una
   tiene un número citable (R25), una explicación en lenguaje llano y el motivo
   por el que existe. No se lee de corrido: se consulta.
-- **Instalación** — Docker y DDEV en tu sistema, MySQL en vez de Postgres, y qué
-  hacer cuando Vite no recarga.
+- **Instalación** — Docker y DDEV en tu sistema, MySQL o MariaDB en vez de Postgres, y
+  qué hacer cuando Vite no recarga.
 - **Patrones** — piezas de código reutilizables que ya han demostrado servir en
   proyectos reales: tablas, documentos adjuntos, validaciones mexicanas.
 
