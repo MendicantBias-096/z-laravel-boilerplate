@@ -111,8 +111,8 @@ en el host, así que cualquier comando de Laravel arranca en ~1 s
 
 La línea entre las dos primeras: *si el check necesita entender el código y no
 solo su texto, va a PHP.* La tercera se separa porque leer las migraciones para
-adivinar el esquema es reimplementar Laravel, y preguntárselo a Postgres son
-dos consultas exactas.
+adivinar el esquema es reimplementar Laravel, y su `Schema` lo lee ya migrado,
+igual en cada motor.
 
 Válvula: `--no-verify` en los hooks locales, `--admin` en el merge. Las dos
 dejan rastro; ninguna es el camino por defecto.

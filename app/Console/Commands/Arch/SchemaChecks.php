@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands\Arch;
 
 use App\Console\Commands\ArchCheck;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Las reglas que solo sabe el esquema ya migrado: R27, R30 y R32.
@@ -17,6 +17,9 @@ use Illuminate\Support\Facades\DB;
  */
 class SchemaChecks
 {
+    /** Como llama cada motor al tipo de una clave que no se adivina contando. */
+    private const array NOT_ENUMERABLE = ['uuid', 'char', 'bpchar', 'varchar', 'text'];
+
     private bool $failed = false;
 
     public function __construct(private readonly ArchCheck $cmd) {}
@@ -30,29 +33,7 @@ class SchemaChecks
     public function run(?string $only): bool
     {
         try {
-            /** @var list<array{table_name: string, referenced: string, on_delete: string}> $fks */
-            $fks = $this->rows("
-                select tc.table_name,
-                       ccu.table_name as referenced,
-                       rc.delete_rule as on_delete
-                from information_schema.table_constraints tc
-                join information_schema.constraint_column_usage ccu
-                    on ccu.constraint_name = tc.constraint_name
-                join information_schema.referential_constraints rc
-                    on rc.constraint_name = tc.constraint_name
-                where tc.constraint_type = 'FOREIGN KEY'
-                  and tc.table_schema = current_schema()
-            ");
-            /** @var list<array{table_name: string, data_type: string}> $keys */
-            $keys = $this->rows("
-                select c.table_name, c.data_type
-                from information_schema.columns c
-                join information_schema.table_constraints tc
-                    on tc.table_name = c.table_name and tc.constraint_type = 'PRIMARY KEY'
-                join information_schema.key_column_usage k
-                    on k.constraint_name = tc.constraint_name and k.column_name = c.column_name
-                where c.table_schema = current_schema() and c.column_name = 'id'
-            ");
+            [$fks, $keys] = $this->schema();
         } catch (\Throwable $failure) {
             $this->cmd->line('<fg=yellow>! R27 R30 R32</>  sin base de datos: '.$failure->getMessage());
 
@@ -78,18 +59,30 @@ class SchemaChecks
     }
 
     /**
-     * `DB::select` devuelve stdClass y level 8 no puede tipar sus propiedades;
-     * como array con forma declarada sí.
+     * Las FK y el tipo de cada clave `id`, leídos con el `Schema` de Laravel y
+     * no con `information_schema`: cada motor lo escribe a su manera, y con la
+     * consulta de Postgres los demás se saltaban las tres reglas (ZBLP-30).
      *
-     * @return list<array<string, string>>
+     * @return array{list<array{table_name: string, referenced: string, on_delete: string}>, list<array{table_name: string, data_type: string}>}
      */
-    private function rows(string $sql): array
+    private function schema(): array
     {
-        return array_values(array_map(
-            /** @return array<string, string> */
-            fn (object $row): array => array_map(strval(...), (array) $row),
-            DB::select($sql)
-        ));
+        $fks = [];
+        $keys = [];
+
+        foreach (Schema::getTableListing(Schema::getCurrentSchemaName(), schemaQualified: false) as $table) {
+            foreach (Schema::getForeignKeys($table) as $fk) {
+                $fks[] = ['table_name' => $table, 'referenced' => $fk['foreign_table'], 'on_delete' => strtoupper((string) $fk['on_delete'])];
+            }
+
+            foreach (Schema::getIndexes($table) as $index) {
+                if ($index['primary'] && in_array('id', $index['columns'], true)) {
+                    $keys[] = ['table_name' => $table, 'data_type' => Schema::getColumnType($table, 'id')];
+                }
+            }
+        }
+
+        return [$fks, $keys];
     }
 
     /** @param  list<array{table_name: string, referenced: string, on_delete: string}>  $fks */
@@ -171,7 +164,7 @@ class SchemaChecks
                 continue;
             }
 
-            if (! in_array($key['data_type'], ['uuid', 'character', 'character varying', 'text'], true)) {
+            if (! in_array($key['data_type'], self::NOT_ENUMERABLE, true)) {
                 $integerKeys[] = "{$key['table_name']} ({$key['data_type']})";
             }
         }

@@ -24,5 +24,3 @@ cp .ddev/docker-compose.mysql.yaml.example .ddev/docker-compose.mysql.yaml   # o
 ddev restart                                                                 # once
 ddev exec 'DB_CONNECTION=mysql DB_HOST=mysql DB_PORT=3306 DB_USERNAME=testing DB_PASSWORD=testing php artisan test --compact'
 ```
-
-On MySQL, `arch:check` skips R27, R30 and R32 and still exits with 0 (ZBLP-30).
