@@ -72,6 +72,19 @@ class PermisosPorModuloTest extends TestCase
         $this->assertDatabaseHas('permissions', ['name' => 'billing.invoices.restore']);
     }
 
+    /** Con dos usuarios: si repite una consulta por cada uno, rompe. */
+    public function test_the_sync_command_hands_a_new_permission_to_its_users(): void
+    {
+        $users = [$this->createAdmin(), $this->createAdmin()];
+        Permission::findByName('billing.invoices.restore')->delete();
+
+        $this->artisan('roles:sync', ['--assign' => true, '--role' => Roles::ADMIN->value])->assertSuccessful();
+
+        foreach ($users as $user) {
+            $this->assertSame(['billing.invoices.restore'], $user->fresh()?->permissions->pluck('name')->all());
+        }
+    }
+
     public function test_the_matrix_shows_them_with_the_names_the_module_gives(): void
     {
         $form = Livewire::actingAs($this->createAdmin())->test(Form::class);

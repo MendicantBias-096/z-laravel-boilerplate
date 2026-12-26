@@ -40,6 +40,8 @@ class AppServiceProvider extends ServiceProvider
         // que hay que descubrir semanas después leyendo filas incoherentes.
         Model::preventSilentlyDiscardingAttributes();
 
+        $this->flagLazyLoading();
+
         $this->refuseToBootWithDebugInProduction();
 
         // Aquí vivía un `Gate::before` que devolvía true para el rol admin.
@@ -81,6 +83,23 @@ class AppServiceProvider extends ServiceProvider
                 'APP_DEBUG=true con APP_ENV=production: expone la traza de cada error y enciende debugbar. Pon APP_DEBUG=false.'
             );
         }
+    }
+
+    /**
+     * Una relación leída sin cargarla antes es una consulta por cada fila del
+     * listado. En las pruebas rompe; en local solo se anota, porque ahí están
+     * los datos reales y una pantalla que ninguna prueba recorre dejaría de
+     * abrir. Laravel lo mira solo cuando la consulta trajo dos o más.
+     */
+    private function flagLazyLoading(): void
+    {
+        Model::preventLazyLoading(! $this->app->isProduction());
+
+        Model::handleLazyLoadingViolationUsing($this->app->runningUnitTests()
+            ? null
+            : fn (Model $model, string $relation) => Log::warning(
+                "Se consulta [{$relation}] una vez por cada ".$model::class.': cárgala con with().'
+            ));
     }
 
     private function validateMenuRoutes(): void

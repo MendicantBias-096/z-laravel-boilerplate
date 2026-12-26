@@ -118,6 +118,13 @@ class [[Model]]CrudTest extends TestCase
             ->assertDontSee($other->[[first]]);
     }
 
+    public function test_more_rows_do_not_mean_more_queries(): void
+    {
+        $this->actingAs($this->createAdmin());
+
+        $this->assertQueriesDoNotGrowWithRows(Table::class, fn () => [[Model]]::factory()->create());
+    }
+
 [[filtersTest]]    public function test_without_permission_nothing_opens_or_changes(): void
     {
         $record = [[Model]]::factory()->create();
