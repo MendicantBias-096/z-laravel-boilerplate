@@ -36,19 +36,43 @@ Para comprobarlo: `docker run hello-world` y `ddev version`.
 
 ## Elegir el motor
 
-El boilerplate corre en Postgres 16 y en MySQL 8.4. Nace en Postgres: si es el
-que quieres, no hay nada que hacer. Para MySQL, antes de `make setup`:
+El boilerplate corre en Postgres 16 y en MySQL 8.4, y `make setup` pregunta cuál
+quieres. MariaDB no sirve: le falta la intercalación con la que las búsquedas
+distinguen acentos.
+
+Se elige una vez, porque cambiarlo borra la base. Si de verdad lo quieres, y el
+proyecto está en Postgres:
 
 ```bash
+ddev delete -O
 cp .ddev/config.mysql.yaml.example .ddev/config.mysql.yaml
 rm .ddev/docker-compose.db.yaml
+make setup
 ```
 
-Los dos cambios van en el repositorio de tu producto. MariaDB no sirve: le falta
-la intercalación con la que las búsquedas distinguen acentos.
+De MySQL a Postgres se borra `.ddev/config.mysql.yaml` y se recupera
+`.ddev/docker-compose.db.yaml` del historial de git, con el nombre de base que diga
+`.ddev/config.yaml`.
 
-Cambiar de motor más adelante borra la base. Si de verdad lo quieres:
-`ddev delete -O`, cambia los archivos y corre `make setup` otra vez.
+## Complementos
+
+Paquetes de la casa que no todo producto necesita. `make setup` pregunta por cada
+uno, lo agrega con Composer y al final te dice dónde está su guía, porque
+configurarlo pide decisiones tuyas.
+
+| Clave | Paquete | Cuándo conviene |
+|---|---|---|
+| `trace` | `zygma/trace` | Alguien va a pedir cuentas: quién cambió un dato, desde dónde, y la prueba de que nadie alteró el registro. Sin eso, basta el historial de cambios que ya trae la base |
+
+Para agregar uno después:
+
+```bash
+ddev composer config repositories.zygma-trace vcs https://github.com/Zagashi-SS/zygma-trace
+ddev composer require zygma/trace
+```
+
+Y sigue su `INSTALL.md`, dentro de `vendor/`, desde el paso 2. Un complemento nuevo se
+ofrece con una línea en `ADDONS`, al principio de `setup.sh`, y su fila en esta tabla.
 
 ## Si tu producto lleva sucursales o departamentos
 
@@ -58,19 +82,45 @@ migración. Qué se toca y por qué está en
 
 ## Lo que `make setup` cambia
 
-- El nombre del proyecto y sus direcciones, en `.ddev/config.yaml` y en el `.env`.
-  Las de `.ddev/config.yaml` ganan: si un enlace sale con otra dirección, es esa.
+- El nombre del proyecto, sus direcciones y el nombre de su base, en
+  `.ddev/config.yaml` y en el `.env`. Las de `.ddev/config.yaml` ganan: si un enlace
+  sale con otra dirección, es esa.
+- El motor, con `.ddev/config.mysql.yaml` si elegiste MySQL, y los complementos, en
+  `composer.json`. Haz un commit con todo: quien clone tu producto ya no elige.
 - Crea dos bases: la de la aplicación y `laravel_testing`, la de las pruebas.
 - Activa los hooks de git, que revisan el formato en cada commit. Si tu máquina
   ya tiene los suyos en `core.hooksPath`, los respeta.
 
-Si otro proyecto ya usa los mismos puertos, cámbialos en
-`.ddev/config.local.yaml` y corre `ddev restart`.
+Correrlo otra vez no pisa tu configuración ni borra datos: sirve para terminar una
+instalación que se quedó a medias. Solo devuelve su clave a los dos usuarios de prueba.
+
+¿Te equivocaste de nombre o de motor? Antes de tu primer commit se empieza de nuevo
+así, y se pierde la base recién creada:
+
+```bash
+ddev delete -O
+git checkout .ddev composer.json composer.lock
+rm -f .env .ddev/config.local.yaml .ddev/config.mysql.yaml
+make setup
+```
+
+Si otro programa ya usa el puerto de Vite o el de Reverb, propone otros. Para
+cambiarlos tú, reemplaza el número en todas sus líneas de `.ddev/config.local.yaml` y
+corre `ddev restart`.
 
 La base vive en el contenedor de tu proyecto, así que no choca con otra. En MySQL
-se llama `db`. En Postgres, `laravel_boilerplate_db`; para darle otro nombre,
-cámbialo antes del primer arranque en `.ddev/docker-compose.db.yaml` y en
-`.ddev/config.yaml`, con el mismo valor.
+se llama `db`; en Postgres, como tu proyecto: `mi_producto_db`.
+
+### Sin preguntas
+
+Cada respuesta se puede pasar como opción. Con `--no-interaction`, lo que falte toma
+su valor por defecto: el nombre de la carpeta, Postgres y ningún complemento.
+
+```bash
+bash setup.sh --nombre=mi-producto --motor=mysql --con=trace --no-interaction
+```
+
+`bash setup.sh --help` enseña las opciones y las claves de los complementos.
 
 ## Cuando Vite no recarga
 

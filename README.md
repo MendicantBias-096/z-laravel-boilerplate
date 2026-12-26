@@ -19,13 +19,14 @@ cd mi-producto
 make setup
 ```
 
-Pregunta el nombre del proyecto y hace el resto. La primera vez tarda unos
-minutos, porque Docker descarga las imágenes. Al terminar tienes la aplicación en
+Pregunta el nombre del proyecto, el motor de base de datos y qué complementos
+quieres, y hace el resto. La primera vez tarda unos minutos, porque Docker descarga
+las imágenes. Al terminar tienes la aplicación en
 `https://mi-producto.ddev.site`, con dos usuarios de prueba: la pantalla de
 acceso trae un botón para entrar con cada uno.
 
-¿MySQL en lugar de Postgres? Se elige
-[antes de `make setup`](docs/INSTALACION.md#elegir-el-motor).
+También se puede correr [sin preguntas](docs/INSTALACION.md#sin-preguntas), para un
+agente o un servidor.
 
 ## Qué trae
 
