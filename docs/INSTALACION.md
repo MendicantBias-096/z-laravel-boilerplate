@@ -64,6 +64,18 @@ configurarlo pide decisiones tuyas.
 |---|---|---|
 | `trace` | `zygma/trace` | Alguien va a pedir cuentas: quién cambió un dato, desde dónde, y la prueba de que nadie alteró el registro. Sin eso, basta el historial de cambios que ya trae la base |
 
+**Trazabilidad se decide al crear el proyecto.** Lee antes [su guía][guia-trace]: pide
+un worker de cola, una segunda cuenta en la base y una llave que hay que guardar, porque
+sin ella el registro ya no se puede comprobar.
+
+Trae su propia tabla `audits`, y el paso 4 borra la que ya tienes, con su historial. En
+un proyecto con datos no corras ese paso: sigue [«Si `audits` ya tiene filas»][con-filas],
+que copia el historial con la aplicación en mantenimiento. Aquí sus dos migraciones van
+en `app/Modules/Platform/Database/Migrations`, no en `database/migrations` (R26).
+
+[guia-trace]: https://github.com/Zagashi-SS/zygma-trace/blob/trunk/INSTALL.md
+[con-filas]: https://github.com/Zagashi-SS/zygma-trace/blob/trunk/INSTALL.md#si-audits-ya-tiene-filas
+
 Para agregar uno después:
 
 ```bash

@@ -134,7 +134,7 @@ ENGINE=${ENGINE:-postgres}
 
 if ((ASK && ASK_ADDONS)); then
     echo
-    say "Complementos. Se pueden agregar después."
+    say "Complementos. Después también se puede, pero con datos cuesta más."
     while IFS='|' read -r key package _ label <&3; do
         ask ANSWER "$label ($package). ¿Lo agrego? s/n" n
         [[ ! "$ANSWER" =~ ^[SsYy] ]] || WANTED="$WANTED $key"
