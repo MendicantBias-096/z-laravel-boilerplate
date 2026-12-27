@@ -76,9 +76,6 @@ un proyecto con datos no corras ese paso: sigue [«Si `audits` ya tiene filas»]
 que copia el historial con la aplicación en mantenimiento. Aquí sus dos migraciones van
 en `app/Modules/Platform/Database/Migrations`, no en `database/migrations` (R26).
 
-La v0.2.0 acepta MariaDB 10.11 y rechaza la 11.4, así que con ese motor `make setup` no
-la ofrece.
-
 [guia-trace]: https://github.com/Zagashi-SS/zygma-trace/blob/trunk/INSTALL.md
 [con-filas]: https://github.com/Zagashi-SS/zygma-trace/blob/trunk/INSTALL.md#si-audits-ya-tiene-filas
 

@@ -107,15 +107,16 @@ class CleanInstallTest extends TestCase
         $this->assertStringContainsString('composer require zygma/trace', $log);
     }
 
-    /** Trazabilidad no acepta MariaDB 11.4: no se pregunta por ella. */
     public function test_setup_installs_mariadb(): void
     {
-        $this->assertSetupSucceeds($this->runSetup(input: "tienda\n3\ns\n"));
+        $this->assertSetupSucceeds($this->runSetup(input: "tienda\n3\ns\ns\n"));
 
         $this->assertStringContainsString('DB_CONNECTION=mariadb', $this->setupFile('.ddev/config.mariadb.yaml'));
         $this->assertFileDoesNotExist($this->setupPath('.ddev/config.mysql.yaml'));
         $this->assertFileDoesNotExist($this->setupPath('.ddev/docker-compose.db.yaml'));
-        $this->assertStringContainsString('CREATE DATABASE IF NOT EXISTS laravel_testing', $this->setupFile('ddev.log'));
+        $log = $this->setupFile('ddev.log');
+        $this->assertStringContainsString('CREATE DATABASE IF NOT EXISTS laravel_testing', $log);
+        $this->assertStringContainsString('composer require zygma/trace', $log);
 
         $this->editSetupFile('.env', 'APP_KEY=', 'APP_KEY=base64:mia');
         $this->assertRepeatingChangesNothing(['.env', '.ddev/config.yaml', '.ddev/config.mariadb.yaml', '.ddev/config.local.yaml']);
@@ -128,7 +129,7 @@ class CleanInstallTest extends TestCase
 
     public function test_setup_changes_nothing_when_an_answer_is_wrong_or_not_confirmed(): void
     {
-        $wrong = ['--nombre=Mi_Tienda', '--motor=oracle', '--con=facturas', '--motro=mysql', '--motor=mariadb --con=trace'];
+        $wrong = ['--nombre=Mi_Tienda', '--motor=oracle', '--con=facturas', '--motro=mysql'];
 
         foreach ($wrong as $option) {
             $this->assertFalse($this->runSetup("{$option} --no-interaction")->successful(), $option);

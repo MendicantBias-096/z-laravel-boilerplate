@@ -52,9 +52,6 @@ engine_name() {
     case "$1" in postgres) echo 'PostgreSQL 16' ;; mysql) echo 'MySQL 8.4' ;; mariadb) echo 'MariaDB 11.4' ;; esac
 }
 
-# zygma/trace v0.2.0 acepta MariaDB 10.11 y rechaza la 11.4. Se quita con DTR-52.
-fits_engine() { [[ "$1/$ENGINE" != trace/mariadb ]]; }
-
 valid_name() { [[ ${#1} -le 40 && "$1" =~ ^[a-z]([a-z0-9-]*[a-z0-9])?$ ]]; }
 
 # El router de DDEV es el mismo para todos los proyectos: lo que ocupa él se comparte.
@@ -147,14 +144,10 @@ if ((ASK && ASK_ADDONS)); then
     echo
     say "Complementos. Después también se puede, pero con datos cuesta más."
     while IFS='|' read -r key package _ label <&3; do
-        fits_engine "$key" || { say "$package todavía no acepta $(engine_name "$ENGINE")."; continue; }
         ask ANSWER "$label ($package). ¿Lo agrego? s/n" n
         [[ ! "$ANSWER" =~ ^[SsYy] ]] || WANTED="$WANTED $key"
     done 3<<<"$ADDONS"
 fi
-for key in $WANTED; do
-    fits_engine "$key" || error "El complemento «$key» todavía no acepta $(engine_name "$ENGINE")."
-done
 
 VITE=5172 REVERB=8084
 if [[ ! -f .ddev/config.local.yaml ]]; then
