@@ -87,6 +87,6 @@ make stop       # apagar
 |---|---|
 | [Empezar aquí](docs/EMPEZAR_AQUI.md) | Si es tu primera vez en el proyecto: qué es cada cosa y cómo se trabaja |
 | [Instalación](docs/INSTALACION.md) | Docker y DDEV por sistema, el motor de base, Vite, Herd y producción |
-| [Reglas de arquitectura](docs/ARCHITECTURE_RULES.md) | Las 58 reglas numeradas que ordenan el código, y por qué existe cada una |
+| [Reglas de arquitectura](docs/ARCHITECTURE_RULES.md) | Las 59 reglas numeradas que ordenan el código, y por qué existe cada una |
 | [Patrones](docs/patterns/README.md) | Piezas que ya sirvieron en otros proyectos, con cuándo usarlas y cuándo no |
 | [AGENTS.md](AGENTS.md) | Lo que leen los agentes de IA antes de tocar el código |

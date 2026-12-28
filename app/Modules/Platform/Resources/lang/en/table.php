@@ -42,6 +42,14 @@ return [
         'restored' => ':count record restored.|:count records restored.',
         'nothing' => 'None of the selected records allow that action.',
     ],
+    // What another record uses is not deleted (R59).
+    'in_use' => [
+        'title' => 'It cannot be deleted',
+        'description' => 'It is in use: :uses.',
+        'other' => 'other records',
+        'kept' => ':count of the selected records stays: it is in use.|:count of the selected records stay: they are in use.',
+        'nothing' => 'All the selected records are in use.',
+    ],
     'showing' => 'Showing',
     'results' => 'results of',
 

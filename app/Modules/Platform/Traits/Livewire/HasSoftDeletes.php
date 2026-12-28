@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Platform\Traits\Livewire;
 
+use App\Modules\Platform\Services\RecordUsage;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -117,6 +118,12 @@ trait HasSoftDeletes
     {
         $this->authorize($this->deletePermission);
 
+        $model = $this->findInScope($id);
+
+        if ($model !== null && $this->warnIfInUse($model)) {
+            return;
+        }
+
         $this->dialog()
             ->question(
                 __('platform::table.dialog.delete.title', ['model' => __($this->modelLabel)]),
@@ -160,6 +167,11 @@ trait HasSoftDeletes
         }
 
         $this->authorizeRecord('delete', $model);
+
+        if ($this->warnIfInUse($model)) {
+            return;
+        }
+
         $model->delete();
         $this->afterSoftDelete($model);
         $this->forgetSelected($id);
@@ -217,6 +229,22 @@ trait HasSoftDeletes
         if (! $this->recordAllows($ability, $model)) {
             throw new AuthorizationException;
         }
+    }
+
+    /** El modelo también lo impide; aquí se dice por qué, y sin preguntar antes (R59). */
+    private function warnIfInUse(Model $model): bool
+    {
+        $uses = app(RecordUsage::class)->of($model);
+
+        if ($uses === []) {
+            return false;
+        }
+
+        $this->toast()->error(__('platform::table.in_use.title'), __('platform::table.in_use.description', [
+            'uses' => app(RecordUsage::class)->describe($uses),
+        ]))->send();
+
+        return true;
     }
 
     private function rowNotFound(): void

@@ -71,7 +71,7 @@ class DocsTest extends TestCase
 
         $rules = array_filter($outline, fn (array $entry): bool => $entry['rule'] !== null);
 
-        $this->assertCount(58, $rules, 'El documento declara 58 reglas.');
+        $this->assertCount(59, $rules, 'El documento declara 59 reglas.');
         $this->assertSame('R1', reset($rules)['rule']);
     }
 
@@ -88,9 +88,9 @@ class DocsTest extends TestCase
             ->html();
 
         $this->assertSame(
-            58,
+            59,
             substr_count($html, '<p class="plain">'),
-            'Las 58 reglas deben tener su párrafo «Qué significa».'
+            'Las 59 reglas deben tener su párrafo «Qué significa».'
         );
     }
 

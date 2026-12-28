@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Console\Commands\Arch;
 
 use App\Console\Commands\ArchCheck;
+use App\Modules\Platform\Services\RecordUsage;
+use App\Modules\Platform\Traits\KeptWhileInUse;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Las reglas que solo sabe el esquema ya migrado: R27, R30 y R32.
+ * Las reglas que solo sabe el esquema ya migrado: R27, R30, R32 y R59.
  *
  * Viven fuera del comando por dos razones. Comparten la consulta —preguntar
  * tres veces por separado triplica el coste de abrir la conexión— y son las
@@ -25,7 +28,7 @@ class SchemaChecks
     public function __construct(private readonly ArchCheck $cmd) {}
 
     /**
-     * R27, R30 y R32 · lo que solo sabe el esquema ya migrado.
+     * R27, R30, R32 y R59 · lo que solo sabe el esquema ya migrado.
      *
      * Van juntas porque comparten la consulta: preguntar tres veces por
      * separado triplica el coste de arrancar la conexión.
@@ -35,7 +38,7 @@ class SchemaChecks
         try {
             [$fks, $keys] = $this->schema();
         } catch (\Throwable $failure) {
-            $this->cmd->line('<fg=yellow>! R27 R30 R32</>  sin base de datos: '.$failure->getMessage());
+            $this->cmd->line('<fg=yellow>! R27 R30 R32 R59</>  sin base de datos: '.$failure->getMessage());
 
             return false;
         }
@@ -53,6 +56,10 @@ class SchemaChecks
 
         if ($only === null || $only === 'R30') {
             $this->checkKeyTypes($keys, array_values(array_map(strval(...), array_merge($exempt, config('arch.integer_key_tables', [])))));
+        }
+
+        if ($only === null || $only === 'R59') {
+            $this->checkGuards();
         }
 
         return $this->failed;
@@ -180,6 +187,40 @@ class SchemaChecks
 
         foreach ($integerKeys as $integerKey) {
             $this->cmd->line('      '.$integerKey);
+        }
+    }
+
+    /** La llave detiene un `DELETE`; archivar es un `UPDATE`, y lo cuida el modelo. */
+    private function checkGuards(): void
+    {
+        $unguarded = [];
+        $references = app(RecordUsage::class)->references();
+
+        foreach (glob(app_path('Modules/*/Models/*.php')) ?: [] as $path) {
+            $class = 'App\\'.str_replace('/', '\\', substr($path, strlen(app_path()) + 1, -4));
+
+            if (! is_subclass_of($class, Model::class) || in_array(KeptWhileInUse::class, class_uses_recursive($class), true)) {
+                continue;
+            }
+
+            $users = array_keys($references[(new $class)->getTable()] ?? []);
+
+            if ($users !== []) {
+                $unguarded[] = "{$class} ← ".implode(', ', $users);
+            }
+        }
+
+        if ($unguarded === []) {
+            $this->cmd->line('<fg=green>✓ R59</>  todo modelo que otra tabla usa lleva `KeptWhileInUse`');
+
+            return;
+        }
+
+        $this->failed = true;
+        $this->cmd->line(sprintf('<fg=red>✗ R59</>  %d modelos en uso sin `KeptWhileInUse`:', count($unguarded)));
+
+        foreach ($unguarded as $model) {
+            $this->cmd->line('      '.$model);
         }
     }
 

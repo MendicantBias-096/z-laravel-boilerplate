@@ -63,6 +63,9 @@ parameters:
             allowIn:
                 - database/migrations/*
                 - app/Modules/*/Database/Migrations/*
+                # Cuenta quién usa un registro antes de eliminarlo (R59). Lo mismo
+                # que haría la base con la llave foránea, que la papelera se salta.
+                - app/Modules/Platform/Services/RecordUsage.php
 
         # R42 · Lo que sale de la aplicación va a cola.
         #

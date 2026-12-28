@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Access\Models;
 
+use App\Modules\Platform\Traits\KeptWhileInUse;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use OwenIt\Auditing\Auditable;
@@ -16,7 +17,7 @@ use Spatie\Permission\Models\Role as SpatieRole;
  */
 class Role extends SpatieRole implements AuditableContract
 {
-    use Auditable;
+    use Auditable, KeptWhileInUse;
 
     /**
      * Un rol protegido es el que declara `Access/Config/permissions.php`.

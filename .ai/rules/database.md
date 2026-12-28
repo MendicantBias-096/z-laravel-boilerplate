@@ -43,6 +43,23 @@ public ?string $id = null;       // Form object
 `audits.auditable_id` and `media.model_id` are integers: before auditing a UUID
 model or giving it media, migrate them to `uuidMorphs`.
 
+## What another record uses is never deleted (R59)
+
+The foreign key says what the relation is, so choose it on purpose:
+
+| In the migration | Means | Deleting or archiving the parent |
+| --- | --- | --- |
+| `constrained()` | the row **uses** the parent | refused |
+| `cascadeOnDelete()` | the row is **part of** the parent | goes with it |
+| `nullOnDelete()` | the row can live without it | allowed |
+
+- The parent model needs `KeptWhileInUse`: the trash is an `UPDATE`, which no foreign key
+  stops. `make:crud` writes it, and `arch:check` goes red when it is missing.
+- Between business modules there is no foreign key (R27). The module that uses the
+  record declares it in a `usage.php` inside its `Config/`: `return ['sales_customers' =>
+  ['billing_invoices.customer_id']];`, merged as `usage.{context}` in its provider.
+- The way out for the user is to deactivate the record: give it a `boolean` field.
+
 ## Polymorphic columns
 
 They store the class name as text, so renaming a namespace orphans the rows in
