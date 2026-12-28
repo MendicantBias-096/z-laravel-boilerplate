@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Platform\Traits\Livewire;
 
+use App\Modules\Platform\Services\RecordUsage;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -58,10 +60,21 @@ trait HasBulkActions
     {
         $this->authorize($this->deletePermission);
 
+        $current = $this->hasSelection()
+            ? $this->selectedModels($this->listedQuery())->whereNull('deleted_at')
+            : new Collection;
+        $kept = app(RecordUsage::class)->among($current)->count();
+
+        if ($kept > 0 && $kept === $current->count()) {
+            $this->toast()->warning(__('platform::table.in_use.title'), __('platform::table.in_use.nothing'))->send();
+
+            return;
+        }
+
         $this->dialog()
             ->question(
-                trans_choice("{$this->bulkTexts()}.delete_title", $this->currentSelectedCount()),
-                $this->deleteWarning(),
+                trans_choice("{$this->bulkTexts()}.delete_title", $current->count() - $kept),
+                $this->deleteWarning().($kept > 0 ? ' '.trans_choice('platform::table.in_use.kept', $kept) : ''),
             )
             ->confirm(__('platform::table.dialog.delete.confirm'), 'deleteSelected')
             ->cancel(__('platform::table.dialog.cancel'))
@@ -112,6 +125,10 @@ trait HasBulkActions
         $models = $this->selectedModels($this->listedQuery())
             ->filter(fn (Model $model): bool => ($model->getAttribute('deleted_at') !== null) === $trashed)
             ->filter(fn (Model $model): bool => $ability === null || $this->recordAllows($ability, $model));
+
+        if ($ability === 'delete') {
+            $models = $models->diff(app(RecordUsage::class)->among($models));
+        }
 
         DB::transaction(fn () => $models->each(function (Model $model) use ($change): void {
             $change($model);

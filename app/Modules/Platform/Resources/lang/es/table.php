@@ -43,6 +43,14 @@ return [
         'restored' => 'Se restauró :count registro.|Se restauraron :count registros.',
         'nothing' => 'Ninguno de los seleccionados admite esa acción.',
     ],
+    // Lo que otro registro usa no se elimina (R59).
+    'in_use' => [
+        'title' => 'No se puede eliminar',
+        'description' => 'Está en uso: :uses.',
+        'other' => 'otros registros',
+        'kept' => 'Se queda :count de los seleccionados: está en uso.|Se quedan :count de los seleccionados: están en uso.',
+        'nothing' => 'Todos los seleccionados están en uso.',
+    ],
     'showing' => 'Mostrando',
     'results' => 'resultados de',
 

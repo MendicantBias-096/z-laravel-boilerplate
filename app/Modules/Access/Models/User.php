@@ -6,6 +6,7 @@ namespace App\Modules\Access\Models;
 
 use App\Modules\Access\Database\Factories\UserFactory;
 use App\Modules\Platform\Models\DatabaseNotification;
+use App\Modules\Platform\Traits\KeptWhileInUse;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -54,7 +55,7 @@ class User extends Authenticatable implements AuditableContract, MustVerifyEmail
     }
 
     /** @use HasFactory<UserFactory> */
-    use Auditable, HasApiTokens, HasFactory, HasRoles, Notifiable, PasskeyAuthenticatable, SoftDeletes, TwoFactorAuthenticatable;
+    use Auditable, HasApiTokens, HasFactory, HasRoles, KeptWhileInUse, Notifiable, PasskeyAuthenticatable, SoftDeletes, TwoFactorAuthenticatable;
 
     protected $fillable = [
         'username',

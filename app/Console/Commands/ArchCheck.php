@@ -62,9 +62,9 @@ class ArchCheck extends Command
             $this->failed = (new StructureChecks($this))->run($only) || $this->failed;
         }
 
-        // Los tres de esquema comparten conexión, así que viven juntos en su
+        // Los de esquema comparten conexión, así que viven juntos en su
         // propia clase: aquí solo se delega.
-        if ($only === null || in_array($only, ['R27', 'R30', 'R32'], true)) {
+        if ($only === null || in_array($only, ['R27', 'R30', 'R32', 'R59'], true)) {
             $this->failed = (new SchemaChecks($this))->run($only) || $this->failed;
         }
 

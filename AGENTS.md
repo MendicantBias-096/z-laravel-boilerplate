@@ -10,7 +10,7 @@ MySQL 8.4 and MariaDB 11.4.
 | You are about to… | Read |
 | --- | --- |
 | edit or plan a change to any file | `.ai/rules/index.md`, and every rule file whose glob matches the path |
-| design something new, or review | `docs/ARCHITECTURE_RULES.md`: 58 rules, cited by number ("this violates R13") |
+| design something new, or review | `docs/ARCHITECTURE_RULES.md`: 59 rules, cited by number ("this violates R13") |
 | write a listing | `docs/patterns/has-table.md` |
 | encrypt a column, or store private files | `docs/patterns/README.md` |
 | start a product from this repo, or choose its database engine | `docs/INSTALACION.md` |
@@ -111,7 +111,9 @@ the Spanish name in singular and plural, and the fields.
 
 By hand, when the resource needs it:
 
-- **Relations**: the `foreignUuid` column, the relation and its select.
+- **Relations**: the `foreignUuid` column, the relation and its select. The key decides
+  what happens on delete (R59): `constrained()` means *uses it*, and then the parent can
+  be neither deleted nor archived; `cascadeOnDelete()` means *is part of it*.
 - **Rules about one record** (its owner, its state): in the generated Policy, which
   starts out checking only the permission. Routes, form, action, archive and
   restore all ask it (R39). The buttons of a row look only at the permission: hide

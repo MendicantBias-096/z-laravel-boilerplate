@@ -179,9 +179,9 @@ para esto, porque protege a una persona.
 
 ## Gotchas
 
-- **La papelera se salta la base.** Para ella es un `update`, así que una empresa con
-  sucursales se puede archivar aunque lleve `restrictOnDelete`. Por eso
-  `access_companies` no lleva `softDeletes`, y se suspende.
+- **La papelera se salta la base.** Para ella es un `update`, así que `restrictOnDelete`
+  no la detiene: lo hace `KeptWhileInUse` en el modelo (R59). `access_companies` ni
+  siquiera lleva `softDeletes`, porque una empresa se suspende.
 - **Al cambiar de sucursal, el usuario conserva los permisos de la anterior** hasta
   que se olvidan sus relaciones:
   `$user->unsetRelation('roles')->unsetRelation('permissions')`.

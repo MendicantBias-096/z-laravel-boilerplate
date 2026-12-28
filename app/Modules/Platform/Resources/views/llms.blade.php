@@ -26,4 +26,4 @@ mismo: añadiendo `.md` a su URL, o pidiéndola con la cabecera
 
 ## Opcional
 
-- [Documentación de arquitectura]({{ route('platform.docs.index') }}): 58 reglas numeradas. Requiere sesión iniciada.
+- [Documentación de arquitectura]({{ route('platform.docs.index') }}): 59 reglas numeradas. Requiere sesión iniciada.
