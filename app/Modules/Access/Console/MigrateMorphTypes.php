@@ -25,6 +25,9 @@ use Illuminate\Support\Facades\Schema;
  * Con el morph map registrado en `AccessServiceProvider` esto no vuelve a
  * hacer falta: lo que se guarda pasa a ser el alias, que no cambia al mover
  * una clase de sitio.
+ *
+ * La auditoría encadenada del paquete de trazabilidad no se reescribe: el nombre
+ * de la clase va dentro del hash de cada fila y la base rechaza el cambio.
  */
 class MigrateMorphTypes extends Command
 {
@@ -61,6 +64,16 @@ class MigrateMorphTypes extends Command
 
         foreach (self::COLUMNS as $table => $column) {
             if (! Schema::hasTable($table) || ! Schema::hasColumn($table, $column)) {
+                continue;
+            }
+
+            if ($table === 'audits' && Schema::hasColumn($table, 'hash')) {
+                $kept = DB::table($table)->whereIn($column, array_keys(self::MAP))->count();
+
+                if ($kept > 0) {
+                    $this->warn("  audits está encadenada y no se reescribe. Filas que se quedan con el nombre viejo: {$kept}.");
+                }
+
                 continue;
             }
 
