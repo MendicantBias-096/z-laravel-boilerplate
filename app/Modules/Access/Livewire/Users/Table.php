@@ -209,6 +209,8 @@ class Table extends Component
 
         $this->applyToSelected(function (Model $user) use ($role): void {
             assert($user instanceof User);
+            // Spatie vuelve a leer los roles de cada quien después de quitárselos.
+            $user->preventsLazyLoading = false;
             $user->syncRoles([$role])->syncPermissions($role->permissions);
         }, 'role_changed');
 

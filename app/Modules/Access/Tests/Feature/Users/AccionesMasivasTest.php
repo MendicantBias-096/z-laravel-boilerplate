@@ -98,6 +98,21 @@ class AccionesMasivasTest extends TestCase
         );
     }
 
+    /** Con dos o más, Laravel vigila las relaciones que se leen sin cargar. */
+    public function test_the_role_changes_for_every_selected_user(): void
+    {
+        $this->actingAs($this->createAdmin());
+        $users = collect([$this->createUser(), $this->createUser()]);
+
+        Livewire::test(Table::class)
+            ->set('selected', $users->map(fn (User $user): string => (string) $user->id)->all())
+            ->set('bulkRole', 'admin')
+            ->call('changeRoleSelected')
+            ->assertDispatched('bulk-done');
+
+        $users->each(fn (User $user) => $this->assertSame(['admin'], $user->fresh()?->getRoleNames()->all()));
+    }
+
     public function test_a_role_without_a_label_shows_its_name(): void
     {
         $this->actingAs($this->createAdmin());
