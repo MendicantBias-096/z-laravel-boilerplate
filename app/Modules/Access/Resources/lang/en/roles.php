@@ -22,6 +22,7 @@ return [
         'protected_error' => 'Cannot edit',
         'permissions_matrix_desc' => 'Tick what this role can do. Changes reach everyone who has it.',
         'permissions_count' => '{0} No permissions|{1} :count permission granted|[2,*] :count permissions granted',
+        'beyond' => 'You cannot change this role',
         'taking_away' => 'Remove :count permission from this role?|Remove :count permissions from this role?',
         'losing' => ':count person will no longer be able to do it once you save.|:count people will no longer be able to do it once you save.',
         'keeping' => ':count person keeps what was given to them apart.|:count people keep what was given to them apart.',
@@ -71,7 +72,11 @@ return [
     ],
 
     // La matriz de permisos: encabezados, y lo que oye un lector de pantalla.
+    'beyond_reach' => 'It includes permissions you cannot grant or remove: :permissions. Only someone who has them with no end date can.',
+
     'matrix' => [
+        'beyond' => 'You cannot grant or remove the dimmed ones: you do not have them, or you have them with an end date.',
+        'and_more' => 'and :count more|and :count more',
         'filter' => 'Filter by module',
         'filter_ph' => 'All modules',
         'no_results' => 'No module matches the filter.',

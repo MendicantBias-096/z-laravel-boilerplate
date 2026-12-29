@@ -22,6 +22,7 @@ return [
         'protected_error' => 'No se puede editar',
         'permissions_matrix_desc' => 'Marca lo que este rol podrá hacer. A quien lo tenga le llegan los cambios.',
         'permissions_count' => '{0} Sin permisos|{1} :count permiso concedido|[2,*] :count permisos concedidos',
+        'beyond' => 'No puedes cambiar este rol',
         'taking_away' => '¿Quitarle :count permiso a este rol?|¿Quitarle :count permisos a este rol?',
         'losing' => ':count persona deja de poder hacerlo al guardar.|:count personas dejan de poder hacerlo al guardar.',
         'keeping' => ':count persona conserva lo que se le dio aparte.|:count personas conservan lo que se les dio aparte.',
@@ -71,7 +72,11 @@ return [
     ],
 
     // La matriz de permisos: encabezados, y lo que oye un lector de pantalla.
+    'beyond_reach' => 'Incluye permisos que no puedes asignar ni quitar: :permissions. Solo puede hacerlo quien los tenga sin vencimiento.',
+
     'matrix' => [
+        'beyond' => 'Los atenuados no los puedes asignar ni quitar: no los tienes, o los tienes con vencimiento.',
+        'and_more' => 'y :count más|y :count más',
         'filter' => 'Filtrar por módulo',
         'filter_ph' => 'Todos los módulos',
         'no_results' => 'Ningún módulo coincide con el filtro.',

@@ -9,6 +9,7 @@ use App\Modules\Access\Models\User;
 use App\Modules\Access\Notifications\UserCreatedNotification;
 use App\Modules\Access\Notifications\UserUpdatedNotification;
 use App\Modules\Platform\Services\NotificationsService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Spatie\Permission\Events\PermissionAttachedEvent;
@@ -26,6 +27,7 @@ final class SaveUser
     public function handle(User $actor, UserData $data, ?User $record = null): User
     {
         Gate::forUser($actor)->authorize($record === null ? 'create' : 'update', $record ?? User::class);
+        throw_if($record !== null && $actor->beyondReach($record) !== [], AuthorizationException::class);
 
         return DB::transaction(function () use ($actor, $data, $record): User {
             $user = $record ?? new User;

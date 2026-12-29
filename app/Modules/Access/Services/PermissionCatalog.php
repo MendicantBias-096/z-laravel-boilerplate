@@ -93,6 +93,19 @@ class PermissionCatalog
         return ($module === null ? '' : self::moduleName((string) $module).' › ').self::permissionName($permission);
     }
 
+    /**
+     * Varios, para una frase: los primeros y cuántos más.
+     *
+     * @param  list<string>  $permissions
+     */
+    public static function summary(array $permissions, int $shown = 3): string
+    {
+        $labels = array_map(self::label(...), array_slice($permissions, 0, $shown));
+        $more = count($permissions) - count($labels);
+
+        return implode(', ', $labels).($more > 0 ? ' '.trans_choice('access::roles.matrix.and_more', $more) : '');
+    }
+
     public static function permissionDescription(string $permission): string
     {
         $context = Str::before($permission, '.');

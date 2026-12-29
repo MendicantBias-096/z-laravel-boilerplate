@@ -40,8 +40,8 @@ return [
     'contains' => 'The :attribute field is missing a required value.',
     'current_password' => 'The password is incorrect.',
     // Nobody hands out power they do not hold.
-    'grant_beyond_own' => 'You cannot grant ":permission" because you do not have it.',
-    'grant_role_beyond_own' => 'You cannot grant the ":role" role: it includes :count permission(s) you do not have.',
+    'grant_beyond_own' => 'You cannot grant ":permission": you do not have it, or you have it with an end date.',
+    'grant_role_beyond_own' => 'You cannot grant the ":role" role: it includes :count permission(s) you do not have, or have with an end date.',
 
     'date' => 'The :attribute field must be a valid date.',
     'date_equals' => 'The :attribute field must be a date equal to :date.',

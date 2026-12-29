@@ -10,6 +10,7 @@ use App\Modules\Access\Models\User;
 use App\Modules\Access\Notifications\RoleCreatedNotification;
 use App\Modules\Access\Notifications\RoleUpdatedNotification;
 use App\Modules\Platform\Services\NotificationsService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Spatie\Permission\PermissionRegistrar;
@@ -27,6 +28,7 @@ final class SaveRole
     public function handle(User $actor, RoleData $data, ?Role $record = null): Role
     {
         Gate::forUser($actor)->authorize($record === null ? 'create' : 'update', $record ?? Role::class);
+        throw_if($record !== null && $actor->beyondReach($record) !== [], AuthorizationException::class);
 
         return DB::transaction(function () use ($data, $record): Role {
             $role = $record ?? new Role;

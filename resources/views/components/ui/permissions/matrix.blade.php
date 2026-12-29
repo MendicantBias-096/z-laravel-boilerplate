@@ -16,7 +16,8 @@
     Espera del componente que la use el trait `WithPermissionMatrix`: de ahí
     salen `moduleOptions`, `columnState`, `moduleState` y
     `permissionAnnouncement`. Lo que diga `lockedPermissions` se ve marcado en
-    gris y no se toca: en la ficha de un usuario, lo que le da su rol.
+    gris y no se toca: en la ficha de un usuario, lo que le da su rol. Lo de
+    `deniedPermissions` se ve como está y tampoco se toca.
 
     Ranura `acciones`: lo que va junto al filtro y no es común a las dos.
 --}}
@@ -26,6 +27,9 @@
     $locked = $this->lockedPermissions;
     $lockedReason = $locked === [] ? '' : $this->lockedReason();
     $granted = $this->grantedPermissions();
+    $denied = $this->deniedPermissions;
+    $deniedReason = __('access::roles.matrix.beyond');
+    $isStuck = fn (array $permissions): bool => $disabled || $this->changeable($permissions) === [];
 @endphp
 
 <div>
@@ -67,6 +71,17 @@
         </div>
     @endif
 
+    @if ($denied !== [] && ! $disabled && $this->beyondReach === [])
+        <p class="mb-4 flex items-center gap-1.5 text-xs text-content-muted">
+            @svg('lucide-lock', 'size-3.5 shrink-0', ['aria-hidden' => 'true'])
+            {{ $deniedReason }}
+        </p>
+    @endif
+
+    @foreach (collect($errors->get('permissionList.*'))->flatten()->unique() as $message)
+        <p role="alert" class="mb-4 text-sm text-danger">{{ $message }}</p>
+    @endforeach
+
     @if ($matrix['tables'] === [] && $matrix['blocks'] === [])
         <p class="py-12 text-center text-sm text-content-muted">
             {{ __('access::roles.matrix.no_results') }}
@@ -101,7 +116,10 @@
                                 </th>
 
                                 @foreach ($table['columns'] as $verb)
-                                    @php $columnState = $this->columnState($group, $verb); @endphp
+                                    @php
+                                        $columnState = $this->columnState($group, $verb);
+                                        $columnStuck = $isStuck($this->columnPermissions($group, $verb));
+                                    @endphp
                                     <th scope="col" class="w-24 border-s border-line p-0">
                                         <button
                                             type="button"
@@ -109,10 +127,10 @@
                                             role="checkbox"
                                             aria-checked="{{ ['all' => 'true', 'some' => 'mixed', 'none' => 'false'][$columnState] }}"
                                             aria-label="{{ __('access::roles.matrix.toggle_col', ['verb' => __("access::roles.verbs.{$verb}")]) }}"
-                                            @disabled($disabled)
+                                            @disabled($columnStuck)
                                             @class([
                                                 'flex w-full flex-col items-center gap-1.5 px-2 py-2 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-content-muted',
-                                                'cursor-pointer transition-colors hover:bg-panel hover:text-content' => ! $disabled,
+                                                'cursor-pointer transition-colors hover:bg-panel hover:text-content' => ! $columnStuck,
                                             ])
                                         >
                                             {{ __("access::roles.verbs.{$verb}") }}
@@ -132,6 +150,7 @@
                                 @php
                                     $moduleState = $this->moduleState($module);
                                     $ownPermissions = config("roles.permissions.{$module}", []);
+                                    $rowStuck = $isStuck($ownPermissions);
                                 @endphp
                                 <tr wire:key="fila-{{ $module }}" class="border-b border-line bg-panel last:border-b-0">
                                     {{-- Fijada al inicio: la tabla se desplaza, y
@@ -149,10 +168,10 @@
                                             role="checkbox"
                                             aria-checked="{{ ['all' => 'true', 'some' => 'mixed', 'none' => 'false'][$moduleState] }}"
                                             aria-label="{{ __('access::roles.matrix.toggle_all', ['module' => PermissionCatalog::moduleName($module)]) }}"
-                                            @disabled($disabled)
+                                            @disabled($rowStuck)
                                             @class([
                                                 'flex h-full min-h-11 w-full min-w-44 items-center gap-2.5 px-4',
-                                                'cursor-pointer transition-colors hover:bg-panel-alt' => ! $disabled,
+                                                'cursor-pointer transition-colors hover:bg-panel-alt' => ! $rowStuck,
                                             ])
                                         >
                                             <x-ui.permissions.box :state="$moduleState" />
@@ -180,12 +199,16 @@
                                             @php
                                                 $isLocked = in_array($permission, $locked, true);
                                                 $isChecked = in_array($permission, $granted, true);
+                                                $isDenied = ! $isLocked && in_array($permission, $denied, true);
+                                                $reason = $isLocked ? $lockedReason : ($isDenied ? $deniedReason : null);
+                                                $isOff = $disabled || $reason !== null;
                                                 $id = 'celda-'.\Illuminate\Support\Str::slug($permission);
                                             @endphp
                                             <td @class(['border-s border-line p-0', 'bg-primary-500/[0.08]' => $isChecked && ! $isLocked])>
-                                                <label @if ($isLocked) title="{{ $lockedReason }}" @endif @class([
+                                                <label @if ($reason) title="{{ $reason }}" @endif @class([
                                                     'flex h-11 items-center justify-center',
-                                                    'cursor-pointer transition-colors hover:bg-panel-alt' => ! $disabled && ! $isLocked,
+                                                    'cursor-pointer transition-colors hover:bg-panel-alt' => ! $isOff,
+                                                    'opacity-40' => $isDenied,
                                                 ])>
                                                     <span class="relative size-4">
                                                         <input
@@ -193,10 +216,10 @@
                                                             {{-- Con otra clave: al cambiar de rol, la casilla se rehace. --}}
                                                             @if ($isLocked) checked wire:key="{{ $id }}-rol" @else wire:model.live="permissionList" wire:key="{{ $id }}" @endif
                                                             value="{{ $permission }}"
-                                                            aria-label="{{ __('access::roles.matrix.cell', ['permission' => PermissionCatalog::permissionName($permission), 'module' => PermissionCatalog::moduleName($module)]) }}{{ $isLocked ? '. '.$lockedReason : '' }}"
+                                                            aria-label="{{ __('access::roles.matrix.cell', ['permission' => PermissionCatalog::permissionName($permission), 'module' => PermissionCatalog::moduleName($module)]) }}{{ $reason ? '. '.$reason : '' }}"
                                                             aria-describedby="{{ $id }}-desc"
-                                                            @disabled($disabled || $isLocked)
-                                                            @class(['peer absolute inset-0 opacity-0', 'cursor-pointer' => ! $disabled && ! $isLocked])
+                                                            @disabled($isOff)
+                                                            @class(['peer absolute inset-0 opacity-0', 'cursor-pointer' => ! $isOff])
                                                         />
                                                         <span @class([
                                                             'pointer-events-none absolute inset-0 rounded border border-content-subtle',
@@ -225,6 +248,7 @@
                                                     :granted="in_array($extra, $granted, true)"
                                                     :disabled="$disabled"
                                                     :locked="in_array($extra, $locked, true) ? $lockedReason : null"
+                                                    :denied="in_array($extra, $denied, true) ? $deniedReason : null"
                                                 />
                                             @endforeach
                                         </div>
@@ -259,6 +283,7 @@
                                         :granted="in_array($permission, $granted, true)"
                                         :disabled="$disabled"
                                         :locked="in_array($permission, $locked, true) ? $lockedReason : null"
+                                        :denied="in_array($permission, $denied, true) ? $deniedReason : null"
                                     />
                                 @endforeach
                             </div>

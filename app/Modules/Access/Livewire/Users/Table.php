@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Access\Livewire\Users;
 
+use App\Modules\Access\Livewire\Concerns\InteractsWithCurrentUser;
 use App\Modules\Access\Models\Role;
 use App\Modules\Access\Models\User;
 use App\Modules\Access\Notifications\UserDeletedNotification;
@@ -31,7 +32,7 @@ use Zygma\Tables\Filter;
 
 class Table extends Component
 {
-    use ExportsPlainText, HasArchive, HasBulkActions, HasExport, HasPinnedRow, HasSelection, HasTable, Interactions;
+    use ExportsPlainText, HasArchive, HasBulkActions, HasExport, HasPinnedRow, HasSelection, HasTable, Interactions, InteractsWithCurrentUser;
 
     protected string $viewPermission = 'access.users.view';
 
@@ -232,6 +233,19 @@ class Table extends Component
             ['bulkRole' => ['required', 'string', 'exists:roles,name', new GrantableRole(auth()->user())]],
             attributes: ['bulkRole' => __('access::users.table.headers.role')],
         );
+
+        // El rol que tienen se les quita, y eso también es repartir.
+        $beyond = $this->selectedModels($this->listedQuery())
+            ->loadMissing(['roles.permissions', 'permissions', 'profile'])
+            ->filter(fn (Model $user): bool => $user instanceof User && $this->currentUser()->beyondReach($user) !== []);
+
+        if ($beyond->isNotEmpty()) {
+            $this->addError('bulkRole', trans_choice('access::users.table.bulk.beyond', $beyond->count(), [
+                'names' => $beyond->take(3)->pluck('name')->join(', '),
+            ]));
+
+            return;
+        }
 
         $role = Role::findByName($this->bulkRole);
 
