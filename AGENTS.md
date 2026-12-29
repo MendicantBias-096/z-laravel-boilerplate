@@ -11,6 +11,7 @@ MySQL 8.4 and MariaDB 11.4.
 | --- | --- |
 | edit or plan a change to any file | `.ai/rules/index.md`, and every rule file whose glob matches the path |
 | design something new, or review | `docs/ARCHITECTURE_RULES.md`: 59 rules, cited by number ("this violates R13") |
+| make one business module use another: an id, a key, a question | R27 in `docs/ARCHITECTURE_RULES.md`: loose, dependent or one module |
 | write a listing | `docs/patterns/has-table.md` |
 | encrypt a column, or store private files | `docs/patterns/README.md` |
 | start a product from this repo, or choose its database engine | `docs/INSTALACION.md` |
@@ -114,7 +115,8 @@ By hand, when the resource needs it:
 - **Relations**: the `foreignUuid` column, the relation and its select. The key decides
   what happens on delete (R59): `constrained()` means *uses it*, and then the parent
   stays in the database, marked; `cascadeOnDelete()` means *is part of it*. Towards a
-  model that is deleted, `belongsTo()` takes `->withTrashed()`.
+  model that is deleted, `belongsTo()` takes `->withTrashed()`. Towards another business
+  module, R27 first.
 - **Rules about one record** (its owner, its state): in the generated Policy, which
   starts out checking only the permission. Routes, form, action, archive and
   delete all ask it (R39). The buttons of a row look only at the permission: hide

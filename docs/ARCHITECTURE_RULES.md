@@ -430,7 +430,7 @@ Platform; Platform no puede usar a nadie. Es una escalera: se mira hacia
 abajo, nunca hacia arriba.
 
 ```
-Negocio    →  Negocio (solo R8, sin ciclos: R10)
+Negocio    →  Negocio (solo R8, sin ciclos: R10; con FK, solo declarado: R27)
 Negocio    →  Access (solo R8)  →  Platform
 Negocio    →  Platform
 Platform   →  (nada)
@@ -482,6 +482,8 @@ obliga.
 **Qué significa.** Dos módulos no pueden depender uno del otro en círculo,
 porque entonces ninguno se puede separar del otro. Los avisos (eventos) sí
 pueden ir en ambos sentidos, porque quien avisa no espera respuesta.
+
+La lista de dependencias de R27 tampoco admite círculos, y esa ya se comprueba.
 
 Un ciclo importa por una sola razón: si A y B se necesitan mutuamente, no se
 puede extraer ninguno. Pero las dos direcciones no son iguales:
@@ -1047,22 +1049,69 @@ El prefijo de R25 lo hace imposible por construcción, así que el check es el
 mismo: el nombre de una migración de módulo empieza por el prefijo de su tabla
 —`create_billing_settings_table`— y dos módulos ya no pueden coincidir.
 
-## R27 — Una FK puede apuntar a plataforma pero no a otro módulo de negocio, y nunca lleva `cascadeOnDelete` cruzando frontera.
+## R27 — Dos módulos de negocio están sueltos, o uno declara que depende del otro; solo entonces hay FK, y nunca en cascada.
 
 > Enforcement: script propio · `php artisan arch:check` (tras `migrate`) · Severidad: error
 > Escape: puntual
 
-**Qué significa.** Una tabla tuya puede apuntar a las tablas de usuarios, pero
-no a las tablas de otro módulo de negocio. Y nunca con borrado en cascada: que
-borrar un usuario borre sus facturas es lo contrario de lo que quiere
-cualquier contador.
+**Qué significa.** Cada módulo se puede poner y quitar sin romper a los demás. Son
+como servicios distintos que se hablan entre sí. Pero algunos sí dependen de otro, y
+para esos hay una salida escrita, no una excepción por caso.
+
+La pregunta que lo decide: **si este producto no tuviera ese módulo, ¿el mío
+seguiría teniendo sentido?**
+
+| Respuesta | Qué son | Cómo se relacionan |
+|---|---|---|
+| Sí. Marketing vive sin Clientes | **Sueltos**. Es lo normal en un módulo nuevo | El id sin llave, preguntas por contrato y avisos por evento (R11, R28) |
+| No. Una factura siempre es de un cliente | **Uno depende del otro** | Se declara en `config/arch.php`, en un solo sentido, y el id lleva llave |
+| Ninguno de los dos tiene sentido solo | **Un solo módulo** | Se juntan |
+
+```php
+// config/arch.php
+'module_dependencies' => [
+    'Billing' => ['Customers'],    // una factura siempre es de un cliente
+],
+```
+
+**Qué cambia al declararla.** La base rechaza borrar un cliente que tiene facturas,
+aunque la factura llegue en ese mismo instante. A cambio, Customers ya no se quita
+mientras esté Billing.
+
+**Qué no cambia.** El modelo y las tablas del otro siguen siendo privados (R8, R29), y
+lo que se le pregunta va por su contrato. La llave cuida que la fila exista; no abre la
+puerta a leerla. Y nunca en cascada: borrar algo de un módulo no borra lo de otro.
+
+**Para volver a soltarlos**, por ejemplo porque uno se va a otro servidor:
+
+1. Declarar la columna en el `Config/usage.php` del que depende (R59).
+2. Quitar la llave con una migración. La columna se queda.
+3. Borrar la línea de `module_dependencies`.
+
+**Para quitar un módulo** se van su carpeta, su provider, su línea de la lista y sus
+tablas, con una migración. Si las tablas se quedan, lo que declaraba en `usage.php`
+deja de contarse y nadie protege esas filas.
+
+Access y Platform van en todos los productos (R5), así que apuntar a sus tablas no se
+declara: `foreignId('user_id')->constrained()` vale en cualquier módulo. Al revés no hay
+salida: la base no depende de un módulo de negocio (R9), y `arch:check` la rechaza en la
+lista. En cascada tampoco se les apunta, salvo a `users`, que solo da aviso: puede ser una
+parte del usuario, como sus preferencias.
+
+`arch:check` falla con una llave sin declarar, con una en cascada, con un círculo en la
+lista y con un módulo que está en ella y no en `app/Modules`. La lista es central, y no
+una por módulo, por lo mismo que R8: lo más barato para quien choca con la regla es
+añadirse, y así esa línea se ve en la revisión.
+
+**Señal de que ya son uno:** los dos se preguntan cosas, o hace falta una pivote entre
+ellos (R32). En Dayacount, 48 de las 84 llaves cruzan entre Cuentas, Movimientos y
+Contactos: eso no son tres módulos.
 
 Una FK es la dependencia más difícil de deshacer que existe: un import se borra
 en un commit; una FK entre tablas en bases distintas no se «arregla», es
 imposible.
 
-Pero el argumento más inmediato es otro: **la FK cruzada impone una semántica
-de ciclo de vida que el negocio casi nunca quiere.**
+Y según cómo se escriba, **decide el ciclo de vida del otro**:
 
 ```php
 $table->foreignId('user_id')->constrained()->cascadeOnDelete();
@@ -1075,24 +1124,23 @@ mientras tenga facturas*, y esa es la regla de la casa (R59).
 Cuando el ciclo de vida sí deba propagarse, se hace con un listener del evento
 de borrado, en el módulo que decide qué significa ese borrado para él.
 
-Al esquema se le pregunta con SQL. Leer las migraciones obligaría a
+La lista se compara con el esquema ya migrado. Leer las migraciones obligaría a
 reimplementar la inferencia de Laravel —`constrained()` deduce la tabla por
 convención, `foreign()->references()->on()` es otra forma, y un `Schema::table`
-posterior puede quitar la FK que otra puso—; ocho de las veinte migraciones
-actuales son `ALTER` sobre tablas de este mismo repositorio, así que el caso no
-es teórico. El check corre después de `migrate` y lee `pg_constraint`, donde
-`confdeltype = 'c'` es exactamente `cascadeOnDelete`. Dos consultas, sin falsos
-positivos. Lo mismo vale para el tipo de clave de R30, que está en el esquema y
-no repartido entre el texto de una migración y el trait del modelo.
+posterior puede quitar la FK que otra puso—. Por eso el check corre después de
+`migrate` y lee las llaves con el `Schema` de Laravel, igual en los tres motores. Lo
+mismo vale para el tipo de clave de R30, que está en el esquema y no repartido entre el
+texto de una migración y el trait del modelo.
 
 ## R28 — Sin FK cruzada, la existencia se valida por contrato al escribir y se mantiene por evento al borrar.
 
 > Enforcement: script propio · `php artisan arch:check` · Severidad: error
 > Escape: aceptada
 
-**Qué significa.** Como no hay conexión forzada entre tablas de módulos
-distintos, al guardar se comprueba que el dato exista preguntando al módulo
-dueño, y cuando algo se borra, el dueño avisa. Si tu módulo no puede quedarse sin
+**Qué significa.** Entre dos módulos sueltos la base no comprueba nada, así que al
+guardar se le pregunta al módulo dueño si el dato existe, y cuando algo se borra, el
+dueño avisa. Con la dependencia declarada también se pregunta: si no, el error sale de
+la base y no del formulario. Si tu módulo no puede quedarse sin
 ese dato, lo declara como uso y el dueño no llega a borrarlo (R59).
 
 ```php
@@ -1140,7 +1188,7 @@ La llave foránea ya dice qué es cada relación, así que se elige al escribirl
 | `cascadeOnDelete()` | es **parte** de él | se va con él |
 | `nullOnDelete()` | puede quedarse sin él | la columna queda vacía |
 
-Entre dos módulos de negocio no hay llave (R27), así que el que usa lo declara en
+Entre dos módulos sueltos no hay llave (R27), así que el que usa lo declara en
 su `Config/usage.php`, registrado en su provider como `usage.{contexto}`:
 
 ```php
@@ -1167,8 +1215,12 @@ Access declara `audits.user_id`.
 Cicatriz: la pantalla de Roles ya se negaba a borrar uno con usuarios, pero solo la
 pantalla. Desde código, Spatie se lo quitaba a todos y lo borraba sin un aviso.
 
-`RecordUsage` cuenta filas de tablas de cualquier módulo, y es la única excepción de
-R29: hace lo mismo que la base al revisar la llave.
+**Quién contesta «¿alguien lo usa?».** Un intermediario de Platform, `RecordUsage`: cuenta
+filas de tablas de cualquier módulo, y es la única excepción de R29, aprobada el
+28-dic-2026. No lee qué dicen esas filas ni las cambia; hace lo mismo que la base al
+revisar la llave. Se descartó que cada módulo contestara con su propio código, porque
+al que se le olvide nadie lo nota. Una columna sin declarar, en cambio, sale en
+`arch:check`.
 
 ## R29 — Ningún módulo consulta tablas, modelos ni reglas de validación de otro.
 
@@ -1308,7 +1360,7 @@ barato. El test del nombre falla hacia el lado barato.
 modela como algo con nombre propio dentro del módulo donde ocurre el hecho.
 
 La relación se modela como entidad en el módulo **donde ocurre el hecho**, con
-el id del otro sin FK (R27).
+el id del otro, con FK solo si la dependencia está declarada (R27).
 
 ```
 mal:  billing_invoice_x_inventory_item

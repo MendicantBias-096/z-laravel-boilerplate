@@ -44,14 +44,23 @@ class SchemaChecks
         }
 
         $exempt = config('arch.exempt_tables', []);
-        $prefixes = config('arch.module_prefixes', []);
+        $modules = new ModuleDependencies($fks);
 
         if ($only === null || $only === 'R27') {
+            $this->report(
+                $modules->problems(),
+                '✓ R27</>  todo módulo que depende de otro lo declara, en un solo sentido',
+                '✗ R27</>  dependencias entre módulos por corregir:',
+            );
             $this->checkCascades($fks);
         }
 
         if ($only === null || $only === 'R32') {
-            $this->checkCrossModuleKeys($fks, $exempt, $prefixes);
+            $this->report(
+                $modules->pivots(array_column($keys, 'table_name')),
+                '✓ R32</>  ninguna pivote une dos módulos',
+                '✗ R32</>  una pivote une dos módulos; hazla una entidad de uno de los dos:',
+            );
         }
 
         if ($only === null || $only === 'R30') {
@@ -60,6 +69,7 @@ class SchemaChecks
 
         if ($only === null || $only === 'R59') {
             $this->checkGuards();
+            $this->checkUndeclaredIds($modules);
         }
 
         return $this->failed;
@@ -113,48 +123,25 @@ class SchemaChecks
         // habla de las FK entre módulos de negocio. Con el primero se decide.
         $this->cmd->line(sprintf('<fg=yellow>! R27</>  %d FK en cascada, revisar que el ciclo de vida sea el querido:', count($cascades)));
 
-        foreach (array_slice($cascades, 0, 6) as $cascade) {
+        foreach ($cascades as $cascade) {
             $this->cmd->line('      '.$cascade);
         }
     }
 
-    /**
-     * @param  list<array{table_name: string, referenced: string, on_delete: string}>  $fks
-     * @param  list<string>  $exempt
-     * @param  list<string>  $prefixes
-     */
-    private function checkCrossModuleKeys(array $fks, array $exempt, array $prefixes): void
+    /** @param  list<string>  $found */
+    private function report(array $found, string $passes, string $fails): void
     {
-        $crossings = [];
-
-        foreach ($fks as $fk) {
-            $source = $this->module($fk['table_name'], $prefixes);
-            $target = $this->module($fk['referenced'], $prefixes);
-
-            if ($source === null || $target === null || $source === $target) {
-                continue;
-            }
-
-            // Apuntar a una tabla de plataforma o de paquete está permitido:
-            // lo que R32 prohíbe es atar dos módulos de negocio.
-            if (in_array($fk['referenced'], $exempt, true)) {
-                continue;
-            }
-
-            $crossings[] = "{$fk['table_name']} → {$fk['referenced']}";
-        }
-
-        if ($crossings === []) {
-            $this->cmd->line('<fg=green>✓ R32</>  ninguna FK cruza la frontera de un módulo');
+        if ($found === []) {
+            $this->cmd->line("<fg=green>{$passes}");
 
             return;
         }
 
         $this->failed = true;
-        $this->cmd->line(sprintf('<fg=red>✗ R32</>  %d FK cruzan módulos:', count($crossings)));
+        $this->cmd->line("<fg=red>{$fails}");
 
-        foreach ($crossings as $crossing) {
-            $this->cmd->line('      '.$crossing);
+        foreach ($found as $line) {
+            $this->cmd->line('      '.$line);
         }
     }
 
@@ -224,15 +211,43 @@ class SchemaChecks
         }
     }
 
-    /** @param  list<string>  $prefixes */
-    private function module(string $table, array $prefixes): ?string
+    /**
+     * R59 · un `customer_id` sin llave que nadie declaró en un `usage.php`: su cliente
+     * se borraría sin avisar. Aviso y no error: puede ser el id de un sistema externo.
+     */
+    private function checkUndeclaredIds(ModuleDependencies $modules): void
     {
-        foreach ($prefixes as $prefix) {
-            if (str_starts_with($table, $prefix.'_')) {
-                return $prefix;
+        $declared = [];
+
+        foreach (app(RecordUsage::class)->references() as $users) {
+            foreach ($users as $table => $columns) {
+                $declared[$table] = [...$declared[$table] ?? [], ...array_keys($columns)];
             }
         }
 
-        return null;
+        $loose = [];
+
+        foreach (Schema::getTableListing(Schema::getCurrentSchemaName(), schemaQualified: false) as $table) {
+            if ($modules->owner($table) === null) {
+                continue;
+            }
+
+            $columns = Schema::getColumnListing($table);
+            $known = array_merge($declared[$table] ?? [], ...array_column(Schema::getForeignKeys($table), 'columns'));
+
+            foreach (array_diff($columns, $known) as $column) {
+                if (str_ends_with($column, '_id') && ! in_array(substr($column, 0, -3).'_type', $columns, true)) {
+                    $loose[] = "{$table}.{$column}";
+                }
+            }
+        }
+
+        if ($loose !== []) {
+            $this->cmd->line(sprintf('<fg=yellow>! R59</>  %d columnas sin llave ni `usage.php`. Si apuntan a otro registro, declararlas:', count($loose)));
+
+            foreach ($loose as $column) {
+                $this->cmd->line('      '.$column);
+            }
+        }
     }
 }

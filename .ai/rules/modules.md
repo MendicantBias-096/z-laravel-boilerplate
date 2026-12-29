@@ -23,6 +23,13 @@ subfolder get the same component name, and the first one wins without an error.
 
 Middleware, exceptions and route files are set in `bootstrap/app.php`.
 
+## One module that needs another
+
+Modules are loose by default: they ask through `Contracts/` and tell through `Events/`.
+The one that makes no sense without another says so in `module_dependencies` of
+`config/arch.php`. How to decide, and what each case writes: “A column that points to
+another business module” in `.ai/rules/database.md`, and R27 for the reasons.
+
 ## Permissions
 
 Each module declares its own in `Config/permissions.php`, and a package does it

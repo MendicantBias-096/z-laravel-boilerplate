@@ -17,9 +17,10 @@ use Illuminate\Support\Facades\Schema;
  * Quién usa un registro. Mientras alguien lo use, su fila no sale de la base (R59).
  *
  * Lo dice la llave foránea: sin cascada, la otra tabla lo usa; con cascada, es parte
- * suya; con `nullOnDelete`, puede quedarse sin él. Donde no puede haber llave, entre dos
- * módulos de negocio, el que usa lo declara en su `Config/usage.php`.
+ * suya; con `nullOnDelete`, puede quedarse sin él. Entre dos módulos sueltos no hay
+ * llave (R27): el que usa lo declara en su `Config/usage.php`.
  */
+// arch-accepted: R29 · cuenta usos en cualquier módulo · @MendicantBias-096
 #[Singleton]
 final class RecordUsage
 {
