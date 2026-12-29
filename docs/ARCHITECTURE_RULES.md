@@ -1109,27 +1109,36 @@ puede apuntar a ellas (R27).
 La forma correcta es una `Rule` propia que consulte el contrato en lote (R12),
 para que la validación siga siendo declarativa y sobreviva a la extracción.
 
-## R59 — Lo que otro registro usa no se elimina ni se archiva.
+## R59 — Lo que otro registro usa no sale de la base, y retirar algo tiene tres niveles.
 
 > Enforcement: script propio · `php artisan arch:check` (tras `migrate`) · Severidad: error
 > Escape: puntual
 
-**Qué significa.** Un rol que alguien tiene no se borra, y un cliente con una
-factura tampoco. Quitarlos dejaría a la persona sin rol y a la factura sin
-cliente, y con eso se pierde el rastro de lo que pasó.
+**Qué significa.** Un cliente con una factura no se borra: la factura se quedaría sin
+cliente, y con eso se pierde el rastro de lo que pasó. Pero quien lleva la lista sí
+necesita sacarlo de ahí.
+
+| Nivel | Qué pasa | Quién lo ve | ¿Vuelve? |
+|---|---|---|---|
+| **Archivar** | se marca `archived_at` | sale en «Archivados» | sí, se restaura |
+| **Eliminar** lo que alguien usa | se marca `deleted_at` | nadie, salvo en lo que ya lo usaba | no |
+| **Eliminar** lo que nadie usa | la fila se borra | nadie | no |
+
+El modelo lleva `Archivable`, que trae los tres: `archive()`, `unarchive()` y `delete()`,
+que elige entre los dos últimos. En pantalla hay un solo botón Eliminar, solo sobre lo
+archivado, y el diálogo dice antes qué va a pasar. El permiso `archive` archiva y
+restaura; `delete` elimina. `make:crud` ya lo escribe todo.
+
+Lo que no tiene archivo, como un rol, lleva solo `KeptWhileInUse`: si alguien lo usa no
+se elimina, y `delete()` lanza `RecordInUseException` con quién lo usa.
 
 La llave foránea ya dice qué es cada relación, así que se elige al escribirla:
 
-| La migración dice | Quiere decir | Al eliminar el padre |
+| La migración dice | Quiere decir | Al borrar la fila del padre |
 |---|---|---|
-| `constrained()` o `restrictOnDelete()` | lo **usa** | no se puede |
+| `constrained()` o `restrictOnDelete()` | lo **usa** | no se puede: se queda marcada |
 | `cascadeOnDelete()` | es **parte** de él | se va con él |
-| `nullOnDelete()` | puede quedarse sin él | se elimina, y al borrarlo de verdad la columna queda vacía |
-
-La base solo detiene un `DELETE`. Archivar es un `UPDATE`, y ahí la llave no se
-entera: por eso el modelo lleva `KeptWhileInUse`, que pregunta antes de eliminar o
-archivar y lanza `RecordInUseException` con quién lo usa. `make:crud` ya lo escribe.
-Cuenta también lo que está en «Eliminados»: al restaurarlo volvería roto.
+| `nullOnDelete()` | puede quedarse sin él | la columna queda vacía |
 
 Entre dos módulos de negocio no hay llave (R27), así que el que usa lo declara en
 su `Config/usage.php`, registrado en su provider como `usage.{contexto}`:
@@ -1138,12 +1147,22 @@ su `Config/usage.php`, registrado en su provider como `usage.{contexto}`:
 return ['sales_customers' => ['billing_invoices.customer_id']];
 ```
 
-**La salida es desactivar.** Quien ya no debe entrar o ya no compra se desactiva:
-deja de ofrecerse y todo lo suyo sigue en pie.
+Sin llave, la base tampoco detiene una factura que llega mientras se borra a su cliente.
+`delete()` bloquea la fila antes de contar, así que el contrato que valida al guardar
+(R28) la lee con `sharedLock()`, dentro de la misma transacción, y comprueba que siga
+vigente.
 
-Lo que esto no ve: una relación polimórfica, que no tiene llave ni se puede
-declarar, y un `Modelo::query()->delete()` sobre algo con papelera, que no pasa por
-el modelo. `audits` no cuenta como uso: el rastro sobrevive a lo que describe.
+Tres cosas que se escriben a mano cuando tocan:
+
+- **La relación hacia algo que se elimina** lleva `->withTrashed()`. Sin eso, la factura
+  conserva el `customer_id` y enseña un cliente vacío.
+- **Un selector** ofrece `Modelo::query()->current()`: lo archivado no se elige.
+- **Un campo único** no cuenta lo eliminado. Cómo, en `.ai/rules/database.md`.
+
+Lo que esto no ve: una relación polimórfica, que no tiene llave ni se puede declarar
+entera, y un `Modelo::query()->delete()`, que no pasa por el modelo y solo marca. El
+rastro de `audits` no detiene que se borre aquello de lo que habla, pero sí a su autor:
+Access declara `audits.user_id`.
 
 Cicatriz: la pantalla de Roles ya se negaba a borrar uno con usuarios, pero solo la
 pantalla. Desde código, Spatie se lo quitaba a todos y lo borraba sin un aviso.
@@ -1610,7 +1629,7 @@ no dónde se lee.
 return [
     'icon' => 'lucide-receipt',
     'resources' => [
-        'invoices',                    // view, create, update, delete, restore
+        'invoices',                    // view, create, update, archive, delete
         'credit-notes' => ['view'],    // solo estos
     ],
 ];
@@ -1618,10 +1637,9 @@ return [
 
 El provider lo registra como `permissions.billing` y `Access` los suma antes de
 que arranque ningún módulo (`PermissionCatalog`). Un recurso sin lista recibe
-los básicos, porque olvidarlos es justo el fallo silencioso de arriba. Archivar
-es `delete`; un modelo sin papelera lista los suyos y deja `restore` fuera. El
-nombre del permiso se arma con el módulo y el recurso, así que R40 se cumple
-sin escribirlo.
+los básicos, porque olvidarlos es justo el fallo silencioso de arriba. Un modelo sin
+archivo lista los suyos y deja `archive` fuera (R59). El nombre del permiso se arma
+con el módulo y el recurso, así que R40 se cumple sin escribirlo.
 
 `arch:check` falla si un módulo con pantallas tras el login no declara ninguno.
 

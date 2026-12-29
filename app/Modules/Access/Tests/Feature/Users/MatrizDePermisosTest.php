@@ -25,12 +25,12 @@ class MatrizDePermisosTest extends TestCase
     {
         $matriz = $this->componente()->instance()->permissionMatrix();
 
-        // Accesos tiene usuarios y roles, los dos con ver/crear/editar/eliminar.
+        // Accesos tiene usuarios y roles, y uno de los dos se archiva.
         $this->assertArrayHasKey('access', $matriz['tables']);
-        $this->assertSame(['view', 'create', 'update', 'delete'], $matriz['tables']['access']['columns']);
+        $this->assertSame(['view', 'create', 'update', 'archive', 'delete'], $matriz['tables']['access']['columns']);
 
         // Configuración tiene un único permiso que no es un verbo del eje, así
-        // que forzarlo a una tabla dejaría una fila con cuatro celdas vacías.
+        // que forzarlo a una tabla dejaría una fila de celdas vacías.
         $this->assertArrayHasKey('platform', $matriz['blocks']);
     }
 
@@ -44,10 +44,10 @@ class MatrizDePermisosTest extends TestCase
         $filas = $this->componente()->instance()->permissionMatrix()['tables']['access']['rows'];
 
         $this->assertSame('access.users.view', $filas['usuarios']['cells']['view']);
-        $this->assertContains('access.users.restore', $filas['usuarios']['extras']);
+        $this->assertSame('access.users.archive', $filas['usuarios']['cells']['archive']);
 
-        // Roles no tiene «restaurar», así que no aparece entre sus extras.
-        $this->assertSame([], $filas['roles']['extras']);
+        // Un rol no se archiva: o lo usa alguien, o se elimina.
+        $this->assertNull($filas['roles']['cells']['archive']);
     }
 
     public function test_la_maestra_de_columna_concede_el_verbo_en_todo_el_grupo(): void

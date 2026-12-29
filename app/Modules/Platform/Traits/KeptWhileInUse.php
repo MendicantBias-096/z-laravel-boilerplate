@@ -8,8 +8,8 @@ use App\Modules\Platform\Services\RecordUsage;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Un registro que otro usa no se elimina ni se archiva (R59): lanza
- * `RecordInUseException`.
+ * La fila que otro registro usa no sale de la base (R59): lanza `RecordInUseException`.
+ * Lo que tiene archivo lleva `Archivable`, que ya la incluye.
  *
  * En `booting` y no en un `boot…` del trait: Spatie suelta roles y permisos en
  * `deleting`, y entre traits el turno depende de cómo se ordenó el `use`. Si la guarda
@@ -22,7 +22,10 @@ trait KeptWhileInUse
         parent::booting();
 
         static::deleting(function (Model $record): void {
-            app(RecordUsage::class)->ensureUnused($record);
+            // Marcarla como eliminada la deja en su sitio para quien la usa.
+            if (! method_exists($record, 'isForceDeleting') || $record->isForceDeleting()) {
+                app(RecordUsage::class)->ensureUnused($record);
+            }
         });
     }
 }

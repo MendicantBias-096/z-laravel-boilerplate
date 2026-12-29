@@ -8,8 +8,8 @@ namespace App\Modules\[[module]]\Livewire\[[Models]];
 use App\Modules\[[module]]\Models\[[Model]];
 use App\Modules\Platform\Services\DateRange;
 use App\Modules\Platform\Traits\Livewire\ExportsPlainText;
+use App\Modules\Platform\Traits\Livewire\HasArchive;
 use App\Modules\Platform\Traits\Livewire\HasBulkActions;
-use App\Modules\Platform\Traits\Livewire\HasSoftDeletes;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,13 +24,13 @@ use Zygma\Tables\Filter;
 
 class Table extends Component
 {
-    use ExportsPlainText, HasBulkActions, HasExport, HasPinnedRow, HasSelection, HasSoftDeletes, HasTable, Interactions;
+    use ExportsPlainText, HasArchive, HasBulkActions, HasExport, HasPinnedRow, HasSelection, HasTable, Interactions;
 
     protected string $viewPermission = '[[context]].[[resource]].view';
 
-    protected string $deletePermission = '[[context]].[[resource]].delete';
+    protected string $archivePermission = '[[context]].[[resource]].archive';
 
-    protected string $restorePermission = '[[context]].[[resource]].restore';
+    protected string $deletePermission = '[[context]].[[resource]].delete';
 
     protected string $modelLabel = '[[texts]].model';
 

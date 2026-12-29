@@ -80,6 +80,7 @@ class RenamePermissions extends Command
 
         if (! $dry) {
             app(PermissionRegistrar::class)->forgetCachedPermissions();
+            $this->call(SplitDeletePermission::class); // El «eliminar» de entonces.
         }
 
         $this->newLine();

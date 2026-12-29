@@ -98,8 +98,8 @@ return [
         'view' => 'Ver',
         'create' => 'Crear',
         'update' => 'Editar',
+        'archive' => 'Archivar',
         'delete' => 'Eliminar',
-        'restore' => 'Restaurar',
         'manage' => 'Administrar',
     ],
 
@@ -127,8 +127,8 @@ return [
         'access.users.view' => 'Ver',
         'access.users.create' => 'Crear',
         'access.users.update' => 'Editar',
+        'access.users.archive' => 'Archivar',
         'access.users.delete' => 'Eliminar',
-        'access.users.restore' => 'Restaurar',
 
         'access.roles.view' => 'Ver',
         'access.roles.create' => 'Crear',
@@ -137,7 +137,7 @@ return [
 
         'access.notifications.user-created' => 'Usuario creado',
         'access.notifications.user-updated' => 'Usuario editado',
-        'access.notifications.user-deleted' => 'Usuario eliminado',
+        'access.notifications.user-deleted' => 'Usuario archivado o eliminado',
         'access.notifications.role-created' => 'Rol creado',
         'access.notifications.role-updated' => 'Rol actualizado',
         'access.notifications.role-deleted' => 'Rol eliminado',
@@ -150,8 +150,8 @@ return [
         'access.users.view' => 'Permite listar y consultar el detalle de los usuarios del sistema.',
         'access.users.create' => 'Permite registrar nuevos usuarios en el sistema.',
         'access.users.update' => 'Permite modificar los datos de usuarios existentes.',
-        'access.users.delete' => 'Permite desactivar usuarios del sistema.',
-        'access.users.restore' => 'Permite reactivar usuarios previamente eliminados.',
+        'access.users.archive' => 'Permite archivar usuarios y restaurarlos.',
+        'access.users.delete' => 'Permite eliminar para siempre usuarios archivados.',
 
         'access.roles.view' => 'Permite consultar los roles y sus permisos asignados.',
         'access.roles.create' => 'Permite crear nuevos roles y asignarles permisos.',
@@ -160,7 +160,7 @@ return [
 
         'access.notifications.user-created' => 'Recibe una notificación cuando se crea un nuevo usuario en el sistema.',
         'access.notifications.user-updated' => 'Recibe una notificación cuando se edita un usuario del sistema.',
-        'access.notifications.user-deleted' => 'Recibe una notificación cuando se elimina un usuario del sistema.',
+        'access.notifications.user-deleted' => 'Recibe una notificación cuando se archiva o se elimina un usuario.',
         'access.notifications.role-created' => 'Recibe una notificación cuando se crea un nuevo rol.',
         'access.notifications.role-updated' => 'Recibe una notificación cuando se modifican los permisos de un rol.',
         'access.notifications.role-deleted' => 'Recibe una notificación cuando se elimina un rol del sistema.',

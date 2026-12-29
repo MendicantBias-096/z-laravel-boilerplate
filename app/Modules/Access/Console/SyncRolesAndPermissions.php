@@ -17,6 +17,8 @@ class SyncRolesAndPermissions extends Command
 
     public function handle(): int
     {
+        $this->call(SplitDeletePermission::class);
+
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
         // 0. Validar consistencia del config

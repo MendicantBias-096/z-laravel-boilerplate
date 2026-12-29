@@ -46,6 +46,16 @@ negocio antes de guardar datos, porque las fechas ya guardadas no se convierten.
 Un producto que ya tenía usuarios corre una vez `access:drop-copied-permissions` al
 traer esto: antes, guardar a alguien le copiaba los permisos de su rol.
 
+**Archivar a alguien le cierra la puerta, y eliminarlo suelta lo suyo.** Una cuenta
+archivada no entra, ni con sesión abierta ni por la API, y no recibe avisos; todo vuelve
+al restaurarla. Al eliminarla pierde rol, permisos adicionales, tokens y llaves de
+acceso, y su correo y su usuario quedan libres para otra cuenta. Quien dejó acciones en
+el historial conserva la fila, para que el rastro tenga autor (R59).
+
+En un producto que ya tenía usuarios, la migración pasa los de «Eliminados» a
+«Archivados» y convierte el `delete` de cada quien en `archive`. Eliminar llega después,
+con `roles:sync`, y solo al rol Admin, que recibe todos los permisos.
+
 <!-- arch:auto:start -->
 <!-- La escribe `php artisan module:sync-docs`. A mano no dura. -->
 ## Contrato público

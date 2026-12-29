@@ -12,8 +12,8 @@ use App\Modules\Access\Rules\GrantableRole;
 use App\Modules\Access\Services\PermissionCatalog;
 use App\Modules\Platform\Services\NotificationsService;
 use App\Modules\Platform\Traits\Livewire\ExportsPlainText;
+use App\Modules\Platform\Traits\Livewire\HasArchive;
 use App\Modules\Platform\Traits\Livewire\HasBulkActions;
-use App\Modules\Platform\Traits\Livewire\HasSoftDeletes;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -31,13 +31,13 @@ use Zygma\Tables\Filter;
 
 class Table extends Component
 {
-    use ExportsPlainText, HasBulkActions, HasExport, HasPinnedRow, HasSelection, HasSoftDeletes, HasTable, Interactions;
+    use ExportsPlainText, HasArchive, HasBulkActions, HasExport, HasPinnedRow, HasSelection, HasTable, Interactions;
 
     protected string $viewPermission = 'access.users.view';
 
-    protected string $deletePermission = 'access.users.delete';
+    protected string $archivePermission = 'access.users.archive';
 
-    protected string $restorePermission = 'access.users.restore';
+    protected string $deletePermission = 'access.users.delete';
 
     protected string $modelLabel = 'access::users.table.model';
 
@@ -159,11 +159,27 @@ class Table extends Component
             ->where('is_protected', false);
     }
 
-    protected function afterSoftDelete(Model $model): void
+    protected function archiveWarning(): string
+    {
+        return __('access::users.table.archive_warning');
+    }
+
+    protected function afterArchive(Model $model): void
+    {
+        $this->notifyRemoval($model, 'user_archived');
+    }
+
+    protected function afterDelete(Model $model): void
+    {
+        $this->notifyRemoval($model, 'user_deleted');
+    }
+
+    /** @param  'user_archived'|'user_deleted'  $event */
+    private function notifyRemoval(Model $model, string $event): void
     {
         assert($model instanceof User);
 
-        NotificationsService::fire('user_deleted', new UserDeletedNotification($model->name));
+        NotificationsService::fire($event, new UserDeletedNotification($model->name, $event));
     }
 
     /** @return Builder<User> */
@@ -181,7 +197,7 @@ class Table extends Component
     protected function afterBulk(string $done, int $count): void
     {
         if ($done !== 'restored') {
-            $event = $done === 'deleted' ? 'user_deleted' : 'user_updated';
+            $event = in_array($done, ['archived', 'deleted'], true) ? "user_{$done}" : 'user_updated';
 
             NotificationsService::fire($event, new UsersChangedNotification($event, $count));
         }
@@ -248,7 +264,7 @@ class Table extends Component
     public function statusLabel(User $user): string
     {
         return __('access::users.table.'.match (true) {
-            $user->trashed() => 'status_deleted',
+            $user->isArchived() => 'status_archived',
             $user->is_active => 'status_active',
             default => 'status_inactive',
         });

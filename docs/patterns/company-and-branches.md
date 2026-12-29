@@ -172,16 +172,16 @@ para clientes que solo ven sus compras.
 
 **Siempre hay al menos un dueño activo.** Lo que no se puede borrar es el puesto, no
 la persona: antes de irse, el dueño se lo pasa a alguien. Quitarle el rol, cambiárselo,
-desactivarlo o mandarlo a la papelera, también en bloque, pasa por un Action que bloquea
+desactivarlo, archivarlo o eliminarlo, también en bloque, pasa por un Action que bloquea
 la fila de la empresa con `lockForUpdate()` y se niega si es el último. Sin el bloqueo,
 dos dueños que se quitan a la vez dejan la empresa sin ninguno. `is_protected` no sirve
 para esto, porque protege a una persona.
 
 ## Gotchas
 
-- **La papelera se salta la base.** Para ella es un `update`, así que `restrictOnDelete`
-  no la detiene: lo hace `KeptWhileInUse` en el modelo (R59). `access_companies` ni
-  siquiera lleva `softDeletes`, porque una empresa se suspende.
+- **Archivar se salta la base.** Para ella es un `update`, y `restrictOnDelete` no lo
+  detiene. `access_companies` no lleva `Archivable`, solo `KeptWhileInUse` (R59), porque
+  una empresa se suspende.
 - **Al cambiar de sucursal, el usuario conserva los permisos de la anterior** hasta
   que se olvidan sus relaciones:
   `$user->unsetRelation('roles')->unsetRelation('permissions')`.

@@ -33,6 +33,7 @@ class AccessServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__.'/Config/permissions.php', 'roles');
         $this->mergeConfigFrom(__DIR__.'/Config/notifications.php', 'notifications.events');
+        $this->mergeConfigFrom(__DIR__.'/Config/usage.php', 'usage.access');
 
         // Cuando ya se registraron todos y antes de que arranque el primero: un
         // módulo o un paquete posterior a Access también llega a tiempo.
@@ -62,6 +63,7 @@ class AccessServiceProvider extends ServiceProvider
                 Console\DropCopiedPermissions::class,
                 Console\MigrateMorphTypes::class,
                 Console\RenamePermissions::class,
+                Console\SplitDeletePermission::class,
                 Console\SyncRolesAndPermissions::class,
             ]);
         }

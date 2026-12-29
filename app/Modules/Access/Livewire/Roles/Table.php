@@ -44,7 +44,7 @@ class Table extends Component
                 ->exportUsing(fn (Role $role): string => $this->plainText($role->name)),
             Column::make(__('access::roles.table.headers.permissions'), 'permissions_count')->counts('permissions')
                 ->sortable()->cell()->width('9rem'),
-            Column::make(__('access::roles.table.headers.users'), 'users_count')->counts('assignedUsers')
+            Column::make(__('access::roles.table.headers.users'), 'users_count')->counts('users')
                 ->sortable()->width('9rem'),
             Column::action(__('access::roles.table.headers.actions'))->width('6.25rem'),
         ];
@@ -65,7 +65,7 @@ class Table extends Component
                     'con' => __('access::roles.table.use_with'),
                     'sin' => __('access::roles.table.use_without'),
                 ], __('access::roles.table.filter_use_all'))
-                ->using(fn (Builder $query, string $use) => $use === 'con' ? $query->has('assignedUsers') : $query->doesntHave('assignedUsers')),
+                ->using(fn (Builder $query, string $use) => $use === 'con' ? $query->has('users') : $query->doesntHave('users')),
         ];
     }
 
@@ -101,7 +101,7 @@ class Table extends Component
      */
     private function deletableQuery(): Builder
     {
-        return $this->selectedQuery($this->listedQuery())->where('is_protected', false)->doesntHave('assignedUsers');
+        return $this->selectedQuery($this->listedQuery())->where('is_protected', false)->doesntHave('users');
     }
 
     /** Baja lo seleccionado. «Todo» es seleccionar los que coinciden. */
@@ -180,7 +180,7 @@ class Table extends Component
             return;
         }
 
-        if ($role->assignedUsers()->exists()) {
+        if ($role->users()->exists()) {
             $this->toast()->error(__('access::roles.delete.error'), __('access::roles.delete.has_users', ['name' => $role->display_name]))->send();
 
             return;
@@ -215,7 +215,7 @@ class Table extends Component
             return;
         }
 
-        if ($role->assignedUsers()->exists()) {
+        if ($role->users()->exists()) {
             $this->toast()->error(__('access::roles.delete.error'), __('access::roles.delete.has_users', ['name' => $role->display_name]))->send();
 
             return;

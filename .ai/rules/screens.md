@@ -22,8 +22,9 @@ The first one that covers the need:
 
 Every listing uses `zygma/tables`: `docs/patterns/has-table.md`. Its pieces are the
 `<x-ui.table.*>` components, in `vendor/zygma/tables/resources/views/components/ui`.
-`<x-ui.table.actions>` takes `null` in `:delete-permission` (and in the other two) to
-leave a button out of one row.
+The buttons of a row that can be archived are `<x-ui.record-actions>`, and those of the
+selection `<x-ui.record-bulk-actions>`. `null` in `:delete-permission` (and in the other
+two) leaves a button out of one row.
 
 A change to a package goes in its own repo and comes back here as a version. Both
 packages paint with the `--ui-*` tokens of `resources/css/theme/_tokens.css`;
@@ -41,7 +42,7 @@ Integer keys satisfy both by accident, so a mistake shows up on the first UUID
 table. `ClaveNoNumericaTest` covers it.
 
 ```php
-public function softDelete(string|int $id): void    // it arrives as text
+public function archive(string|int $id): void    // it arrives as text
 ```
 
 ```blade

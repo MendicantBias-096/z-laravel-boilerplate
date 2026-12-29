@@ -111,13 +111,13 @@ class LoginTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_la_pantalla_explica_que_la_cuenta_fue_borrada(): void
+    public function test_la_pantalla_explica_que_la_cuenta_esta_archivada(): void
     {
         $user = User::factory()->create();
-        $user->delete();
+        $user->archive();
 
         $this->entrarPorLaPantalla($user->email, 'password')
-            ->assertSee(__('access::auth.account_deleted'))
+            ->assertSee(__('access::auth.account_archived'))
             ->assertNoRedirect();
 
         $this->assertGuest();

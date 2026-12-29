@@ -7,7 +7,6 @@ namespace App\Modules\Access\Tests\Feature\Users;
 use App\Modules\Access\Livewire\Users\Table;
 use App\Modules\Access\Models\User;
 use App\Modules\Access\Notifications\UserDeletedNotification;
-use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
@@ -26,43 +25,50 @@ class AlcanceDeLasAccionesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_a_user_cannot_delete_themselves_from_the_payload(): void
+    public function test_a_user_cannot_archive_or_delete_themselves_from_the_payload(): void
     {
         $admin = $this->createAdmin();
         $this->actingAs($admin);
 
-        Livewire::test(Table::class)->call('softDelete', $admin->id);
+        Livewire::test(Table::class)->call('archive', $admin->id);
+        $this->assertFalse($admin->refresh()->isArchived());
 
-        $this->assertNotSoftDeleted($admin);
+        $admin->archive();
+        Livewire::test(Table::class)->call('delete', $admin->id);
+        $this->assertModelExists($admin);
     }
 
-    /**
-     * Con `forceFill` y no con `delete()`: el modelo ya impide borrar una
-     * protegida, y la prueba pasaría sin haber probado nada.
-     */
     public function test_a_protected_account_cannot_be_restored_from_the_payload(): void
     {
         $this->actingAs($this->createAdmin());
         $protected = User::factory()->create(['is_protected' => true]);
-        $protected->forceFill(['deleted_at' => now()])->save();
+        $protected->archive();
 
         Livewire::test(Table::class)->call('restore', $protected->id);
 
-        $this->assertSoftDeleted($protected);
+        $this->assertTrue($protected->refresh()->isArchived());
     }
 
-    public function test_a_listed_row_can_be_deleted_and_restored(): void
+    public function test_a_listed_row_is_archived_restored_and_deleted(): void
     {
         $this->actingAs($this->createAdmin());
         $user = $this->createUser();
 
         Notification::fake();
-        Livewire::test(Table::class)->call('softDelete', $user->id);
-        $this->assertSoftDeleted($user);
+        Livewire::test(Table::class)->call('archive', $user->id);
+        $this->assertTrue($user->refresh()->isArchived());
         Notification::assertSentTimes(UserDeletedNotification::class, 1);
 
         Livewire::test(Table::class)->call('restore', $user->id);
-        $this->assertNotSoftDeleted($user);
+        $this->assertFalse($user->refresh()->isArchived());
+
+        // Solo desde «Archivados»: una vigente no se elimina de un paso.
+        Livewire::test(Table::class)->call('delete', $user->id);
+        $this->assertModelExists($user);
+
+        Livewire::test(Table::class)->call('archive', $user->id)->call('delete', $user->id);
+        $this->assertModelMissing($user);
+        Notification::assertSentTimes(UserDeletedNotification::class, 3);
     }
 
     /** El permiso no basta si la Policy del modelo decide sobre ese registro (R39). */
@@ -71,66 +77,84 @@ class AlcanceDeLasAccionesTest extends TestCase
         $this->actingAs($this->createAdmin());
         $kept = User::factory()->create(['username' => 'con.candado']);
         $free = User::factory()->create();
-        $trashed = User::factory()->create(['username' => 'con.candado.2']);
-        $trashed->delete();
+        $archived = User::factory()->create(['username' => 'con.candado.2']);
+        $archived->archive();
         Gate::policy(User::class, PolicyWithLock::class);
 
-        Livewire::test(Table::class)->call('softDelete', $kept->id)->assertForbidden();
-        Livewire::test(Table::class)->call('restore', $trashed->id)->assertForbidden();
-        Livewire::test(Table::class)->set('selected', [$kept->id, $free->id])->call('deleteSelected');
-        Livewire::test(Table::class)->set('status', 'eliminados')->set('selected', [$trashed->id])->call('restoreSelected');
+        Livewire::test(Table::class)->call('archive', $kept->id)->assertForbidden();
+        Livewire::test(Table::class)->call('restore', $archived->id)->assertForbidden();
+        Livewire::test(Table::class)->call('delete', $archived->id)->assertForbidden();
+        Livewire::test(Table::class)->set('selected', [$kept->id, $free->id])->call('archiveSelected');
+        foreach (['restoreSelected', 'deleteSelected'] as $action) {
+            Livewire::test(Table::class)->set('status', 'archivados')->set('selected', [$archived->id])->call($action);
+        }
 
-        $this->assertNotSoftDeleted($kept);
-        $this->assertSoftDeleted($free);
-        $this->assertSoftDeleted($trashed);
+        $this->assertFalse($kept->refresh()->isArchived());
+        $this->assertTrue($free->refresh()->isArchived());
+        $this->assertTrue($archived->refresh()->isArchived());
     }
 
-    public function test_deleted_users_are_only_listed_when_asked_for(): void
+    public function test_archived_users_are_only_listed_when_asked_for_and_deleted_ones_never(): void
     {
         $this->actingAs($this->createAdmin());
         User::factory()->create(['username' => 'sigue.aqui']);
-        User::factory()->create(['username' => 'ya.no.esta'])->delete();
+        User::factory()->create(['username' => 'en.la.papelera'])->archive();
+        User::factory()->create(['username' => 'ya.no.esta', 'archived_at' => now(), 'deleted_at' => now()]);
 
         Livewire::test(Table::class)
             ->assertSee('sigue.aqui')
+            ->assertDontSee('en.la.papelera')
             ->assertDontSee('ya.no.esta')
-            ->set('status', 'eliminados')
+            ->set('status', 'archivados')
             ->assertDontSee('sigue.aqui')
-            ->assertSee('ya.no.esta')
+            ->assertSee('en.la.papelera')
+            ->assertDontSee('ya.no.esta')
             ->set('status', 'todos')
             ->assertSee('sigue.aqui')
-            ->assertSee('ya.no.esta');
+            ->assertSee('en.la.papelera')
+            ->assertDontSee('ya.no.esta');
     }
 
-    /** «Eliminados» solo existe para quien puede restaurar. */
-    public function test_the_delete_dialog_only_promises_what_that_user_can_do(): void
+    /** Quien solo puede eliminar también necesita ver lo archivado: de ahí se elimina. */
+    public function test_each_permission_opens_its_own_actions(): void
     {
         $user = User::factory()->create();
-        $says = fn (string $text): Closure => fn (string $event, array $params): bool => str_contains((string) json_encode($params, JSON_UNESCAPED_UNICODE), $text);
-
-        $this->actingAs($this->createAdmin());
-        Livewire::test(Table::class)->call('confirmDelete', $user->id)
-            ->assertDispatched('ts-ui:dialog', $says('se puede restaurar'));
-
+        $user->archive();
         $deleter = $this->createUser();
         $deleter->givePermissionTo(['access.users.view', 'access.users.delete']);
         $this->actingAs($deleter);
-        Livewire::test(Table::class)->call('confirmDelete', $user->id)
-            ->assertDispatched('ts-ui:dialog', $says('alguien con permiso para restaurar'));
+
+        Livewire::test(Table::class)
+            ->set('status', 'archivados')
+            ->assertSeeHtml("confirmDelete({$user->id})")
+            ->assertDontSeeHtml("confirmRestore({$user->id})")
+            ->call('restore', $user->id)
+            ->assertForbidden();
+
+        $archiver = $this->createUser();
+        $archiver->givePermissionTo(['access.users.view', 'access.users.archive']);
+        $this->actingAs($archiver);
+
+        Livewire::test(Table::class)
+            ->set('status', 'archivados')
+            ->assertSeeHtml("confirmRestore({$user->id})")
+            ->assertDontSeeHtml("confirmDelete({$user->id})")
+            ->call('delete', $user->id)
+            ->assertForbidden();
     }
 
     /** `$status` llega del navegador: el selector escondido no es una defensa. */
-    public function test_without_the_restore_permission_deleted_users_stay_hidden(): void
+    public function test_without_those_permissions_archived_users_stay_hidden(): void
     {
         $reader = $this->createUser();
         $reader->givePermissionTo(Permission::findByName('access.users.view'));
         $this->actingAs($reader);
-        User::factory()->create(['username' => 'ya.no.esta'])->delete();
+        User::factory()->create(['username' => 'en.la.papelera'])->archive();
 
         Livewire::test(Table::class)
-            ->assertDontSee(__('platform::table.status.trashed'))
-            ->set('status', 'eliminados')
-            ->assertDontSee('ya.no.esta');
+            ->assertDontSee(__('platform::table.status.archived'))
+            ->set('status', 'archivados')
+            ->assertDontSee('en.la.papelera');
     }
 
     public function test_switching_what_is_listed_goes_back_to_the_first_page(): void
@@ -148,12 +172,12 @@ class AlcanceDeLasAccionesTest extends TestCase
 /** Una regla por registro, como la de una factura pagada que ya no se elimina. */
 class PolicyWithLock
 {
-    public function delete(User $actor, User $user): bool
+    public function archive(User $actor, User $user): bool
     {
         return ! str_starts_with($user->username, 'con.candado');
     }
 
-    public function restore(User $actor, User $user): bool
+    public function delete(User $actor, User $user): bool
     {
         return ! str_starts_with($user->username, 'con.candado');
     }

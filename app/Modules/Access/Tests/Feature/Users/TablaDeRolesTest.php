@@ -144,13 +144,13 @@ class TablaDeRolesTest extends TestCase
         $this->assertStringContainsString('2', $admin->notifications->sole()->data['message']);
     }
 
-    /** Al restaurarlo volvería sin rol y con los permisos que aquel le dio. */
-    public function test_a_role_whose_only_user_is_in_the_trash_counts_as_in_use(): void
+    /** Al restaurarlo volvería sin rol. */
+    public function test_a_role_whose_only_user_is_archived_counts_as_in_use(): void
     {
         $this->actingAs($this->createAdmin());
         $role = $this->role('ventas', 'Ventas');
         $user = User::factory()->create()->assignRole($role);
-        $user->delete();
+        $user->archive();
 
         Livewire::test(Table::class)
             ->set('filterUse', 'sin')
@@ -162,7 +162,7 @@ class TablaDeRolesTest extends TestCase
             ->call('deleteSelected');
 
         $this->assertModelExists($role);
-        $user->restore();
+        $user->unarchive();
         $this->assertSame(['ventas'], $user->fresh()?->getRoleNames()->all());
     }
 

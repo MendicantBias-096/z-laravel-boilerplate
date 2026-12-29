@@ -51,6 +51,8 @@ return Application::configure(basePath: dirname(__DIR__))
             LogRequestDuration::class,
         ]);
 
+        $middleware->api(append: EnsureUserIsActive::class);
+
         $middleware->alias([
             'abilities' => CheckAbilities::class,
             'ability' => CheckForAnyAbility::class,

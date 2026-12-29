@@ -4,9 +4,9 @@
 
     <x-ui.table.toolbar filters :active="$activeFilters">
         <x-slot:status>
-            <x-ui.table.status :show="$this->canRestore()" :current="$status" :options="[
+            <x-ui.table.status :show="$this->canSeeArchived()" :current="$status" :options="[
                 'activos' => __('platform::table.status.current'),
-                'eliminados' => __('platform::table.status.trashed'),
+                'archivados' => __('platform::table.status.archived'),
                 'todos' => __('platform::table.status.all'),
             ]" />
         </x-slot:status>
@@ -32,17 +32,7 @@
                     </x-ui.table.menu-item>
                 @endcan
 
-                @if ($this->canRestore() && $status !== 'activos')
-                    <x-ui.table.menu-item icon="lucide-rotate-ccw" wire:click="restoreSelected">
-                        {{ __('access::users.table.bulk.restore') }}
-                    </x-ui.table.menu-item>
-                @endif
-
-                @can('access.users.delete')
-                    <x-ui.table.menu-item icon="lucide-trash-2" danger wire:click="confirmDeleteSelected">
-                        {{ __('access::users.table.bulk.delete') }}
-                    </x-ui.table.menu-item>
-                @endcan
+                <x-ui.record-bulk-actions :status="$status" archive-permission="access.users.archive" delete-permission="access.users.delete" />
             </x-ui.table.selection>
         </x-slot:bulk>
 
@@ -152,24 +142,23 @@
             @cell('status', $row)
                 <x-ts-badge
                     :text="$this->statusLabel($row)"
-                    :color="$row->trashed() ? 'red' : ($row->is_active ? 'green' : 'yellow')"
+                    :color="$row->isArchived() ? 'gray' : ($row->is_active ? 'green' : 'yellow')"
                 />
             @endcell
 
             @cell('action', $row)
-                <x-ui.table.actions
+                <x-ui.record-actions
                     :row="$row"
                     edit-route="access.users.edit"
                     edit-permission="access.users.update"
+                    archive-permission="access.users.archive"
                     delete-permission="access.users.delete"
-                    restore-permission="access.users.restore"
                     :model="__('access::users.table.model')"
-                    pinnable
                 />
             @endcell
 
             <x-slot:empty>
-                <x-ui.table.empty :search="$search" :filters="$activeFilters" :status="$status" icon="lucide-users" />
+                <x-ui.table.empty :search="$search" :filters="$activeFilters" :title="$status === 'archivados' ? __('platform::table.empty_archived') : null" icon="lucide-users" />
             </x-slot:empty>
         </x-zygma-table>
     </div>

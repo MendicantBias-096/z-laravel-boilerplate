@@ -6,6 +6,7 @@ namespace App\Modules\Access\Livewire\Forms;
 
 use App\Modules\Access\Data\UserData;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 use Livewire\Form;
 
@@ -41,8 +42,8 @@ class UserForm extends Form
     public function rules(): array
     {
         return [
-            'username' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:users,username,'.($this->id ?? 'NULL')],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email,'.($this->id ?? 'NULL')],
+            'username' => ['required', 'string', 'max:255', 'alpha_dash', Rule::unique('users', 'username')->ignore($this->id)->withoutTrashed()],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->id)->withoutTrashed()],
             'first_name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
             'password' => $this->id ? ['nullable', 'string', 'min:8', 'confirmed'] : ['required', 'string', 'min:8', 'confirmed'],

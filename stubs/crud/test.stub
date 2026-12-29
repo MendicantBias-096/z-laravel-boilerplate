@@ -79,16 +79,21 @@ class [[Model]]CrudTest extends TestCase
         $this->assertDatabaseEmpty('[[table]]');
     }
 
-    public function test_a_record_is_archived_and_restored(): void
+    public function test_a_record_is_archived_restored_and_deleted(): void
     {
         $this->actingAs($this->createAdmin());
         $record = [[Model]]::factory()->create();
 
-        $table = Livewire::test(Table::class)->call('softDelete', $record->id);
-        $this->assertSoftDeleted($record);
+        $table = Livewire::test(Table::class)->call('archive', $record->id)->assertDontSee($record->[[first]]);
+        $this->assertTrue($record->refresh()->isArchived());
+        $this->get(route('[[context]].[[resource]].edit', $record))->assertForbidden();
 
-        $table->set('status', 'eliminados')->assertSee($record->[[first]])->call('restore', $record->id);
-        $this->assertNotSoftDeleted($record);
+        $table->set('status', 'archivados')->assertSee($record->[[first]])->call('restore', $record->id);
+        $this->assertFalse($record->refresh()->isArchived());
+
+        $record->archive();
+        $table->call('delete', $record->id);
+        $this->assertModelMissing($record);
     }
 
     public function test_the_selected_rows_are_archived_and_downloaded(): void
@@ -100,10 +105,10 @@ class [[Model]]CrudTest extends TestCase
             ->set('selected', [$chosen->id])
             ->call('exportSelected')
             ->assertFileDownloaded()
-            ->call('deleteSelected');
+            ->call('archiveSelected');
 
-        $this->assertSoftDeleted($chosen);
-        $this->assertNotSoftDeleted($other);
+        $this->assertTrue($chosen->refresh()->isArchived());
+        $this->assertFalse($other->refresh()->isArchived());
     }
 
     public function test_the_search_finds_a_record(): void
@@ -136,11 +141,12 @@ class [[Model]]CrudTest extends TestCase
 
         Livewire::test(Form::class)->set($this->formData())->call('save')->assertForbidden();
         Livewire::test(Form::class, ['record' => $record])->call('save')->assertForbidden();
-        Livewire::test(Table::class)->call('softDelete', $record->id)->assertForbidden();
+        Livewire::test(Table::class)->call('archive', $record->id)->assertForbidden();
+        Livewire::test(Table::class)->call('delete', $record->id)->assertForbidden();
         Livewire::test(Table::class)->set('selected', [$record->id])->call('exportSelected')->assertForbidden();
 
         $this->assertDatabaseCount('[[table]]', 1);
-        $this->assertNotSoftDeleted($record);
+        $this->assertFalse($record->refresh()->isArchived());
     }
 
     /** @return array<string, mixed> */

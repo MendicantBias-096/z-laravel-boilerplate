@@ -48,17 +48,15 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
 
         Fortify::authenticateUsing(function (Request $request) {
-            $user = User::withTrashed()
-                ->where('email', $request->email)
-                ->first();
+            $user = User::query()->where('email', $request->email)->first();
 
             if (! $user || ! Hash::check($request->password, $user->password)) {
                 return null;
             }
 
-            if ($user->trashed()) {
+            if ($user->isArchived()) {
                 throw ValidationException::withMessages([
-                    Fortify::username() => [__('access::auth.account_deleted')],
+                    Fortify::username() => [__('access::auth.account_archived')],
                 ]);
             }
 

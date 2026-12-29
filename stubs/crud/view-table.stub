@@ -3,9 +3,9 @@
 <div x-data="{ showFilters: false }">
     <x-ui.table.toolbar[[filtersProp]]>
         <x-slot:status>
-            <x-ui.table.status :show="$this->canRestore()" :current="$status" :options="[
+            <x-ui.table.status :show="$this->canSeeArchived()" :current="$status" :options="[
                 'activos' => __('platform::table.status.current'),
-                'eliminados' => __('platform::table.status.trashed'),
+                'archivados' => __('platform::table.status.archived'),
                 'todos' => __('platform::table.status.all'),
             ]" />
         </x-slot:status>
@@ -18,17 +18,7 @@
                     </x-ui.table.menu-item>
                 </x-slot:export>
 
-                @if ($this->canRestore() && $status !== 'activos')
-                    <x-ui.table.menu-item icon="lucide-rotate-ccw" wire:click="restoreSelected">
-                        {{ __('platform::table.bulk.restore') }}
-                    </x-ui.table.menu-item>
-                @endif
-
-                @can('[[context]].[[resource]].delete')
-                    <x-ui.table.menu-item icon="lucide-trash-2" danger wire:click="confirmDeleteSelected">
-                        {{ __('platform::table.bulk.delete') }}
-                    </x-ui.table.menu-item>
-                @endcan
+                <x-ui.record-bulk-actions :status="$status" archive-permission="[[context]].[[resource]].archive" delete-permission="[[context]].[[resource]].delete" />
             </x-ui.table.selection>
         </x-slot:bulk>
 
@@ -70,8 +60,8 @@
             @cell('[[first]]', $row)
                 <div class="flex min-w-0 items-center gap-3">
                     <span class="truncate" title="{{ $row->[[first]] }}">{{ $row->[[first]] }}</span>
-                    @if ($row->trashed())
-                        <x-zygma-badge tone="danger">{{ __('platform::table.status_deleted') }}</x-zygma-badge>
+                    @if ($row->isArchived())
+                        <x-zygma-badge>{{ __('platform::table.status_archived') }}</x-zygma-badge>
                     @endif
                 </div>
             @endcell
@@ -79,19 +69,18 @@
             [[cells]]
 
             @cell('action', $row)
-                <x-ui.table.actions
+                <x-ui.record-actions
                     :row="$row"
                     edit-route="[[context]].[[resource]].edit"
                     edit-permission="[[context]].[[resource]].update"
+                    archive-permission="[[context]].[[resource]].archive"
                     delete-permission="[[context]].[[resource]].delete"
-                    restore-permission="[[context]].[[resource]].restore"
                     :model="__('[[texts]].model')"
-                    pinnable
                 />
             @endcell
 
             <x-slot:empty>
-                <x-ui.table.empty :search="$search" :filters="$activeFilters" :status="$status" icon="[[icon]]" />
+                <x-ui.table.empty :search="$search" :filters="$activeFilters" :title="$status === 'archivados' ? __('platform::table.empty_archived') : null" icon="[[icon]]" />
             </x-slot:empty>
         </x-zygma-table>
     </div>

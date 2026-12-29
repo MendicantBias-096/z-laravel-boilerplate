@@ -85,7 +85,7 @@
                 {{-- El contenedor con desplazamiento necesita foco propio, o con
                      teclado no hay forma de llegar a las columnas que quedan
                      fuera de la vista. --}}
-                <div role="region" aria-labelledby="grupo-{{ $group }}" tabindex="0" class="overflow-x-auto rounded-lg border border-line">
+                <div role="region" aria-labelledby="grupo-{{ $group }}" tabindex="0" class="relative overflow-x-auto rounded-lg border border-line">
                     <table class="w-full border-collapse text-sm">
                         <caption class="sr-only">
                             {{ __('access::roles.matrix.table_caption', ['group' => PermissionCatalog::groupName($group)]) }}

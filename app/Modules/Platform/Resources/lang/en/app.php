@@ -15,8 +15,6 @@ return [
     'success' => 'Success',
     'error' => 'Error',
     'not_found' => 'The :model was not found. Someone else may have deleted it.',
-    'soft_deleted' => ':Model deleted successfully.',
-    'restored' => ':Model restored successfully.',
     'created' => ':Model created successfully.',
     'updated' => ':Model updated successfully.',
 

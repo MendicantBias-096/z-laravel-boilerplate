@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Access\Tests\Feature\Users;
 
-use App\Modules\Platform\Traits\Livewire\HasSoftDeletes;
+use App\Modules\Platform\Traits\Archivable;
+use App\Modules\Platform\Traits\Livewire\HasArchive;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
@@ -22,7 +22,7 @@ use Zygma\Tables\Column;
 use Zygma\Tables\Concerns\HasTable;
 
 /**
- * `HasSoftDeletes` con una clave que no es un entero.
+ * `HasArchive` con una clave que no es un entero.
  *
  * El id llega como texto desde el navegador. Con `$table->id()` PHP coacciona
  * `"12"` a `12` sin quejarse, así que las firmas tipadas `int` funcionaban por
@@ -47,34 +47,41 @@ class ClaveNoNumericaTest extends TestCase
             $table->uuid('id')->primary();
             $table->string('nombre');
             $table->timestamps();
+            $table->timestamp('archived_at')->nullable();
             $table->softDeletes();
         });
     }
 
-    public function test_a_row_with_a_uuid_key_can_be_soft_deleted(): void
+    public function test_a_row_with_a_uuid_key_can_be_archived_and_deleted(): void
     {
         $this->actingAs($this->createAdmin());
         $registro = RegistroDePrueba::create(['nombre' => 'Uno']);
 
         // El id viaja como texto, igual que desde el navegador.
         Livewire::test(TablaDePrueba::class)
-            ->call('softDelete', (string) $registro->id)
+            ->call('archive', (string) $registro->id)
             ->assertOk();
 
-        $this->assertSoftDeleted($registro);
+        $this->assertTrue($registro->refresh()->isArchived());
+
+        Livewire::test(TablaDePrueba::class)
+            ->call('delete', (string) $registro->id)
+            ->assertOk();
+
+        $this->assertModelMissing($registro);
     }
 
     public function test_a_row_with_a_uuid_key_can_be_restored(): void
     {
         $this->actingAs($this->createAdmin());
         $registro = RegistroDePrueba::create(['nombre' => 'Dos']);
-        $registro->delete();
+        $registro->archive();
 
         Livewire::test(TablaDePrueba::class)
             ->call('restore', (string) $registro->id)
             ->assertOk();
 
-        $this->assertNotSoftDeleted($registro);
+        $this->assertFalse($registro->refresh()->isArchived());
     }
 
     public function test_the_confirmation_dialogs_accept_a_text_id(): void
@@ -85,6 +92,8 @@ class ClaveNoNumericaTest extends TestCase
         $registro = RegistroDePrueba::create(['nombre' => 'Tres']);
 
         Livewire::test(TablaDePrueba::class)
+            ->call('confirmArchive', (string) $registro->id)
+            ->assertOk()
             ->call('confirmDelete', (string) $registro->id)
             ->assertOk()
             ->call('confirmRestore', (string) $registro->id)
@@ -106,7 +115,7 @@ class ClaveNoNumericaTest extends TestCase
         $registro->forceDelete();
 
         Livewire::test(TablaDePrueba::class)
-            ->call('softDelete', $id)
+            ->call('delete', $id)
             ->assertDispatched(
                 'ts-ui:toast',
                 fn (string $event, array $params) => $params['description'] === __('platform::app.not_found', ['model' => 'Registro'])
@@ -134,7 +143,7 @@ class ClaveNoNumericaTest extends TestCase
 /** Modelo de prueba: existe sólo para tener una clave que no es un entero. */
 class RegistroDePrueba extends Model
 {
-    use HasUuids, SoftDeletes;
+    use Archivable, HasUuids;
 
     protected $table = 'registros_de_prueba';
 
@@ -144,11 +153,11 @@ class RegistroDePrueba extends Model
 /** El componente mínimo que usa el trait bajo prueba. */
 class TablaDePrueba extends Component
 {
-    use HasSoftDeletes, HasTable, Interactions;
+    use HasArchive, HasTable, Interactions;
 
     protected string $deletePermission = 'access.users.delete';
 
-    protected string $restorePermission = 'access.users.restore';
+    protected string $archivePermission = 'access.users.archive';
 
     protected string $modelLabel = 'Registro';
 

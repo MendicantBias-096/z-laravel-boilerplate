@@ -6,6 +6,7 @@ return [
 
     'title' => 'Usuarios',
     'create' => 'Nuevo usuario',
+    'no_archived_edit' => 'Está archivado. Restáuralo para editarlo.',
     'no_self_edit' => 'No puedes editarte a ti mismo desde aquí. Usa tu perfil.',
 
     'form' => [
@@ -84,16 +85,17 @@ return [
         'extras_until' => 'hasta :date',
         'status_active' => 'Activo',
         'status_inactive' => 'Desactivado',
-        'status_deleted' => 'Eliminado',
+        'status_archived' => 'Archivado',
+        'archive_warning' => 'Una cuenta archivada no puede iniciar sesión hasta que se restaura.',
         'bulk' => [
             'activate' => 'Activar',
             'deactivate' => 'Desactivar',
             'change_role' => 'Cambiar rol',
             'change_role_scope' => 'Vas a cambiar el rol de :count usuario. Conserva sus permisos adicionales.|Vas a cambiar el rol de :count usuarios. Conservan sus permisos adicionales.',
             'change_role_placeholder' => 'Elige un rol',
-            'restore' => 'Restaurar',
-            'delete' => 'Eliminar',
-            'delete_title' => '¿Eliminar :count usuario?|¿Eliminar :count usuarios?',
+            'archive_title' => '¿Archivar :count usuario?|¿Archivar :count usuarios?',
+            'delete_title' => '¿Eliminar :count usuario para siempre?|¿Eliminar :count usuarios para siempre?',
+            'archived' => ':count usuario archivado.|:count usuarios archivados.',
             'activated' => ':count usuario activado.|:count usuarios activados.',
             'deactivated' => ':count usuario desactivado.|:count usuarios desactivados.',
             'role_changed' => 'Rol cambiado a :count usuario.|Rol cambiado a :count usuarios.',

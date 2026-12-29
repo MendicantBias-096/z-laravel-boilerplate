@@ -202,5 +202,6 @@ Y cada despliegue:
 composer install --no-dev --optimize-autoloader
 bun install --frozen-lockfile && bun run build
 php artisan migrate --force
+php artisan roles:sync        # los permisos que traiga la versión
 php artisan optimize
 ```

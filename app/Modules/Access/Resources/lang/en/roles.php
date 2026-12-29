@@ -95,8 +95,8 @@ return [
         'view' => 'View',
         'create' => 'Create',
         'update' => 'Edit',
+        'archive' => 'Archive',
         'delete' => 'Delete',
-        'restore' => 'Restore',
         'manage' => 'Manage',
     ],
 
@@ -117,8 +117,8 @@ return [
         'access.users.view' => 'View',
         'access.users.create' => 'Create',
         'access.users.update' => 'Edit',
+        'access.users.archive' => 'Archive',
         'access.users.delete' => 'Delete',
-        'access.users.restore' => 'Restore',
 
         'access.roles.view' => 'View',
         'access.roles.create' => 'Create',
@@ -127,7 +127,7 @@ return [
 
         'access.notifications.user-created' => 'User created',
         'access.notifications.user-updated' => 'User updated',
-        'access.notifications.user-deleted' => 'User deleted',
+        'access.notifications.user-deleted' => 'User archived or deleted',
         'access.notifications.role-created' => 'Role created',
         'access.notifications.role-updated' => 'Role updated',
         'access.notifications.role-deleted' => 'Role deleted',
@@ -137,8 +137,8 @@ return [
         'access.users.view' => 'Allows listing and viewing user details.',
         'access.users.create' => 'Allows creating new users in the system.',
         'access.users.update' => 'Allows modifying existing user data.',
-        'access.users.delete' => 'Allows deactivating users from the system.',
-        'access.users.restore' => 'Allows reactivating previously deleted users.',
+        'access.users.archive' => 'Allows archiving users and restoring them.',
+        'access.users.delete' => 'Allows deleting archived users for good.',
 
         'access.roles.view' => 'Allows viewing roles and their assigned permissions.',
         'access.roles.create' => 'Allows creating new roles and assigning permissions.',
@@ -147,7 +147,7 @@ return [
 
         'access.notifications.user-created' => 'Receive a notification when a new user is created.',
         'access.notifications.user-updated' => 'Receive a notification when a user is updated.',
-        'access.notifications.user-deleted' => 'Receive a notification when a user is deleted.',
+        'access.notifications.user-deleted' => 'Receive a notification when a user is archived or deleted.',
         'access.notifications.role-created' => 'Receive a notification when a new role is created.',
         'access.notifications.role-updated' => 'Receive a notification when a role\'s permissions are modified.',
         'access.notifications.role-deleted' => 'Receive a notification when a role is deleted.',

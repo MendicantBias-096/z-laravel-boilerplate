@@ -25,16 +25,17 @@ class [[Model]]Policy
 
     public function update(User $actor, [[Model]] $record): bool
     {
-        return $actor->can('[[context]].[[resource]].update');
+        return ! $record->isArchived() && $actor->can('[[context]].[[resource]].update');
+    }
+
+    /** Archivar y restaurar. */
+    public function archive(User $actor, [[Model]] $record): bool
+    {
+        return $actor->can('[[context]].[[resource]].archive');
     }
 
     public function delete(User $actor, [[Model]] $record): bool
     {
         return $actor->can('[[context]].[[resource]].delete');
-    }
-
-    public function restore(User $actor, [[Model]] $record): bool
-    {
-        return $actor->can('[[context]].[[resource]].restore');
     }
 }
