@@ -12,18 +12,23 @@
                     <div class="min-w-0 flex-1 basis-48">
                         <p class="truncate text-sm font-medium text-content">{{ $label }}</p>
                         <p class="truncate text-xs text-content-muted">{{ $this->grantedNotes[$permission] ?? __('access::users.form.unsaved') }}</p>
-                        @if (in_array($permission, $this->lockedPermissions, true))
-                            <p class="text-xs text-content-muted">{{ __('access::users.form.also_role') }}</p>
-                        @endif
                     </div>
-                    <div class="w-44">
-                        <x-zygma-date
-                            :label="__('access::users.form.until')"
-                            :hint="$until === null ? __('access::users.form.no_expiry') : null"
-                            wire:model.live="expirations.{{ $this->expiryKey($permission) }}"
-                            :min="today()->toDateString()"
-                        />
-                    </div>
+                    @if (in_array($permission, $this->lockedPermissions, true))
+                        <p class="w-44 text-xs text-content-muted">
+                            {{ $until === null
+                                ? __('access::users.form.no_date')
+                                : __('access::users.form.no_date_but', ['date' => \Illuminate\Support\Carbon::parse($until)->isoFormat('LL')]) }}
+                        </p>
+                    @else
+                        <div class="w-44">
+                            <x-zygma-date
+                                :label="__('access::users.form.until')"
+                                :hint="$until === null ? __('access::users.form.no_expiry') : null"
+                                wire:model.live="expirations.{{ $this->expiryKey($permission) }}"
+                                :min="today()->toDateString()"
+                            />
+                        </div>
+                    @endif
                     <button
                         type="button"
                         wire:click="removeExtra('{{ $permission }}')"
