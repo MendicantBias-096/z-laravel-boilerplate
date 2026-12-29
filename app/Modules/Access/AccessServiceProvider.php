@@ -59,6 +59,7 @@ class AccessServiceProvider extends ServiceProvider
         // `app/Console/Commands` se autodescubre; una carpeta de módulo no.
         if ($this->app->runningInConsole()) {
             $this->commands([
+                Console\DropCopiedPermissions::class,
                 Console\MigrateMorphTypes::class,
                 Console\RenamePermissions::class,
                 Console\SyncRolesAndPermissions::class,

@@ -32,7 +32,8 @@ final class SaveRole
             $role = $record ?? new Role;
 
             $role->fill([
-                'name' => $data->name,
+                // El código pregunta por él: se fija al crear y no se vuelve a tocar.
+                'name' => $record->name ?? $data->name,
                 'display_name' => $data->display_name,
                 'guard_name' => 'web',
             ])->save();

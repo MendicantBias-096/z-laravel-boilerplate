@@ -85,6 +85,14 @@ class PermissionCatalog
             ?? self::translate(["{$context}::permissions.verbs.{$verb}", "access::roles.verbs.{$verb}"], $verb);
     }
 
+    /** El permiso con su módulo, para cuando va suelto: «Usuarios › Crear». */
+    public static function label(string $permission): string
+    {
+        $module = array_find_key(config('roles.permissions', []), fn (array $own): bool => in_array($permission, $own, true));
+
+        return ($module === null ? '' : self::moduleName((string) $module).' › ').self::permissionName($permission);
+    }
+
     public static function permissionDescription(string $permission): string
     {
         $context = Str::before($permission, '.');

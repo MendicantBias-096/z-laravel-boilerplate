@@ -150,7 +150,7 @@
             @if ($section === 'access')
                 <x-ui.form-section
                     :title="__('access::users.form.role')"
-                    :description="__('access::users.form.role_hint_new')"
+                    :description="__('access::users.form.role_hint')"
                 >
                     <x-ts-select.styled
                         label="{{ __('access::users.form.role') }}"
@@ -159,8 +159,15 @@
                         option-label="label"
                         option-value="value"
                         placeholder="{{ __('access::users.form.role_ph') }}"
-                        :hint="$record ? __('access::users.form.role_hint_edit') : __('access::users.form.role_hint_new')"
                     />
+                </x-ui.form-section>
+
+                <x-ui.form-section
+                    stacked
+                    :title="trans_choice('access::users.form.extras_count', count($this->extras()))"
+                    :description="__('access::users.form.extras_desc')"
+                >
+                    @include('access::users._extras')
                 </x-ui.form-section>
 
                 <x-ui.form-section
@@ -170,7 +177,7 @@
                 >
                     <x-ui.permissions.matrix :matrix="$this->permissionMatrix">
                         <x-slot name="actions">
-                            @if ($record && $permissionList !== $originalPermissions)
+                            @if ($record && $this->extrasChanged())
                                 <button
                                     type="button"
                                     wire:click="restorePermissions"

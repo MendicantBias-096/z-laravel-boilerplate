@@ -72,16 +72,16 @@ class PermisosPorModuloTest extends TestCase
         $this->assertDatabaseHas('permissions', ['name' => 'billing.invoices.restore']);
     }
 
-    /** Con dos usuarios: si repite una consulta por cada uno, rompe. */
-    public function test_the_sync_command_hands_a_new_permission_to_its_users(): void
+    /** Por el rol, sin copiárselo a cada uno. */
+    public function test_a_new_permission_reaches_who_has_the_role(): void
     {
         $users = [$this->createAdmin(), $this->createAdmin()];
         Permission::findByName('billing.invoices.restore')->delete();
 
-        $this->artisan('roles:sync', ['--assign' => true, '--role' => Roles::ADMIN->value])->assertSuccessful();
+        $this->artisan('roles:sync')->assertSuccessful();
 
         foreach ($users as $user) {
-            $this->assertSame(['billing.invoices.restore'], $user->fresh()?->permissions->pluck('name')->all());
+            $this->assertTrue($user->fresh()?->can('billing.invoices.restore'));
         }
     }
 

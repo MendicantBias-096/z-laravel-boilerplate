@@ -15,12 +15,18 @@
 
     Espera del componente que la use el trait `WithPermissionMatrix`: de ahí
     salen `moduleOptions`, `columnState`, `moduleState` y
-    `permissionAnnouncement`.
+    `permissionAnnouncement`. Lo que diga `lockedPermissions` se ve marcado en
+    gris y no se toca: en la ficha de un usuario, lo que le da su rol.
 
     Ranura `acciones`: lo que va junto al filtro y no es común a las dos.
 --}}
 
 @use('App\Modules\Access\Services\PermissionCatalog')
+@php
+    $locked = $this->lockedPermissions;
+    $lockedReason = $locked === [] ? '' : $this->lockedReason();
+    $granted = $this->grantedPermissions();
+@endphp
 
 <div>
     {{-- Un catálogo en vez de una caja de texto: lo que se busca es «enséñame
@@ -46,6 +52,20 @@
          lector solo anuncia aquella donde está el foco. El nodo existe siempre:
          una región viva insertada junto con su texto no se anuncia. --}}
     <p role="status" wire:key="perm-live" class="sr-only">{{ $this->permissionAnnouncement }}</p>
+
+    @if ($locked !== [])
+        {{-- El color solo no basta: aquí se dice qué es cada marca. --}}
+        <div class="mb-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-content-muted">
+            <span class="inline-flex items-center gap-1.5">
+                <span class="flex size-4 items-center justify-center rounded bg-content-subtle">@svg('lucide-check', 'size-2.5 text-white', ['aria-hidden' => 'true'])</span>
+                {{ $lockedReason }}
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+                <x-ui.permissions.box state="all" />
+                {{ __('access::roles.matrix.extra') }}
+            </span>
+        </div>
+    @endif
 
     @if ($matrix['tables'] === [] && $matrix['blocks'] === [])
         <p class="py-12 text-center text-sm text-content-muted">
@@ -140,7 +160,7 @@
                                                 {{ PermissionCatalog::moduleName($module) }}
                                             </span>
                                             <span class="ms-auto shrink-0 ps-3 text-xs font-medium tabular-nums text-content-subtle" aria-hidden="true">
-                                                {{ count(array_intersect($ownPermissions, $this->permissionList)) }}/{{ count($ownPermissions) }}
+                                                {{ count(array_intersect($ownPermissions, $granted)) }}/{{ count($ownPermissions) }}
                                             </span>
                                         </button>
                                     </th>
@@ -158,26 +178,31 @@
                                             </td>
                                         @else
                                             @php
-                                                $isChecked = in_array($permission, $this->permissionList, true);
+                                                $isLocked = in_array($permission, $locked, true);
+                                                $isChecked = in_array($permission, $granted, true);
                                                 $id = 'celda-'.\Illuminate\Support\Str::slug($permission);
                                             @endphp
-                                            <td @class(['border-s border-line p-0', 'bg-primary-500/[0.08]' => $isChecked])>
-                                                <label @class([
+                                            <td @class(['border-s border-line p-0', 'bg-primary-500/[0.08]' => $isChecked && ! $isLocked])>
+                                                <label @if ($isLocked) title="{{ $lockedReason }}" @endif @class([
                                                     'flex h-11 items-center justify-center',
-                                                    'cursor-pointer transition-colors hover:bg-panel-alt' => ! $disabled,
+                                                    'cursor-pointer transition-colors hover:bg-panel-alt' => ! $disabled && ! $isLocked,
                                                 ])>
                                                     <span class="relative size-4">
                                                         <input
                                                             type="checkbox"
-                                                            wire:model.live="permissionList"
-                                                            wire:key="{{ $id }}"
+                                                            {{-- Con otra clave: al cambiar de rol, la casilla se rehace. --}}
+                                                            @if ($isLocked) checked wire:key="{{ $id }}-rol" @else wire:model.live="permissionList" wire:key="{{ $id }}" @endif
                                                             value="{{ $permission }}"
-                                                            aria-label="{{ __('access::roles.matrix.cell', ['permission' => PermissionCatalog::permissionName($permission), 'module' => PermissionCatalog::moduleName($module)]) }}"
+                                                            aria-label="{{ __('access::roles.matrix.cell', ['permission' => PermissionCatalog::permissionName($permission), 'module' => PermissionCatalog::moduleName($module)]) }}{{ $isLocked ? '. '.$lockedReason : '' }}"
                                                             aria-describedby="{{ $id }}-desc"
-                                                            @disabled($disabled)
-                                                            class="peer absolute inset-0 cursor-pointer opacity-0"
+                                                            @disabled($disabled || $isLocked)
+                                                            @class(['peer absolute inset-0 opacity-0', 'cursor-pointer' => ! $disabled && ! $isLocked])
                                                         />
-                                                        <span class="pointer-events-none absolute inset-0 rounded border border-content-subtle bg-panel transition-colors peer-checked:border-primary-600 peer-checked:bg-primary-600 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-600 dark:peer-checked:border-primary-500 dark:peer-checked:bg-primary-500"></span>
+                                                        <span @class([
+                                                            'pointer-events-none absolute inset-0 rounded border border-content-subtle',
+                                                            'bg-content-subtle' => $isLocked,
+                                                            'bg-panel transition-colors peer-checked:border-primary-600 peer-checked:bg-primary-600 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-600 dark:peer-checked:border-primary-500 dark:peer-checked:bg-primary-500' => ! $isLocked,
+                                                        ])></span>
                                                         <span class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-opacity peer-checked:opacity-100">
                                                             @svg('lucide-check', 'size-2.5 text-white', ['aria-hidden' => 'true'])
                                                         </span>
@@ -197,8 +222,9 @@
                                                 <x-ui.permissions.chip
                                                     :permission="$extra"
                                                     :module="$module"
-                                                    :granted="in_array($extra, $this->permissionList, true)"
+                                                    :granted="in_array($extra, $granted, true)"
                                                     :disabled="$disabled"
+                                                    :locked="in_array($extra, $locked, true) ? $lockedReason : null"
                                                 />
                                             @endforeach
                                         </div>
@@ -230,8 +256,9 @@
                                     <x-ui.permissions.chip
                                         :permission="$permission"
                                         :module="$module"
-                                        :granted="in_array($permission, $this->permissionList, true)"
+                                        :granted="in_array($permission, $granted, true)"
                                         :disabled="$disabled"
+                                        :locked="in_array($permission, $locked, true) ? $lockedReason : null"
                                     />
                                 @endforeach
                             </div>

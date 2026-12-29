@@ -44,7 +44,7 @@ class GrantableRole implements ValidationRule
 
         $outOfScope = $role->permissions
             ->pluck('name')
-            ->reject(fn (string $permission): bool => $this->actor?->can($permission) === true);
+            ->reject(fn (string $permission): bool => $this->actor?->canGrant($permission) === true);
 
         if ($outOfScope->isNotEmpty()) {
             $fail('validation.grant_role_beyond_own')->translate([

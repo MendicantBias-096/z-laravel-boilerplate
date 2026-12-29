@@ -11,6 +11,9 @@ use App\Modules\Access\Notifications\UserUpdatedNotification;
 use App\Modules\Platform\Services\NotificationsService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Spatie\Permission\Events\PermissionAttachedEvent;
+use Spatie\Permission\Events\PermissionDetachedEvent;
+use Spatie\Permission\Models\Permission;
 
 /**
  * Alta y edición de un usuario: cinco tablas que se guardan juntas o ninguna.
@@ -24,7 +27,7 @@ final class SaveUser
     {
         Gate::forUser($actor)->authorize($record === null ? 'create' : 'update', $record ?? User::class);
 
-        return DB::transaction(function () use ($data, $record): User {
+        return DB::transaction(function () use ($actor, $data, $record): User {
             $user = $record ?? new User;
 
             $user->fill([
@@ -40,7 +43,7 @@ final class SaveUser
             );
 
             $user->syncRoles($data->role === null ? [] : [$data->role]);
-            $user->syncPermissions($data->permissions);
+            $this->saveExtraPermissions($actor, $user, $data->permissions);
 
             // Al final: el archivo no se deshace con la base, y al cambiar una foto
             // se borra la anterior. Después de ella ya no queda nada que falle.
@@ -56,5 +59,41 @@ final class SaveUser
 
             return $user;
         });
+    }
+
+    /**
+     * Lo que ya da el rol no se guarda aparte. `sync` y no el de Spatie: ese quita todo
+     * y lo vuelve a poner, y se perdería quién dio cada uno y hasta cuándo.
+     *
+     * @param  array<string, string|null>  $permissions
+     */
+    private function saveExtraPermissions(User $actor, User $user, array $permissions): void
+    {
+        $permissions = array_diff_key($permissions, $user->getPermissionsViaRoles()->pluck('name', 'name')->all());
+        $current = $user->permissions()->get()->keyBy('name');
+        $rows = [];
+
+        foreach (Permission::query()->whereIn('name', array_keys($permissions))->pluck('id', 'name') as $name => $id) {
+            $before = $current->get($name)?->getRelationValue('pivot');
+            $until = $permissions[$name];
+
+            $rows[$id] = $before !== null && $before->expires_on === $until
+                ? $before->only(['expires_on', 'granted_by', 'granted_at'])
+                : ['expires_on' => $until, 'granted_by' => $actor->id, 'granted_at' => now()];
+        }
+
+        $changes = $user->forgetExpiredPermissions()->permissions()->sync($rows);
+        $user->unsetRelation('permissions');
+
+        // Los mismos avisos que da Spatie: por ellos se entera la trazabilidad.
+        if (config('permission.events_enabled')) {
+            if ($changes['detached'] !== []) {
+                event(new PermissionDetachedEvent($user, array_values($changes['detached'])));
+            }
+
+            if ($changes['attached'] !== []) {
+                event(new PermissionAttachedEvent($user, array_values($changes['attached'])));
+            }
+        }
     }
 }

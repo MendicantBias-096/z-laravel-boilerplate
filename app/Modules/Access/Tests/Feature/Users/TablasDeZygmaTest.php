@@ -10,6 +10,7 @@ use App\Modules\Access\Models\Role;
 use App\Modules\Access\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 /**
@@ -108,23 +109,26 @@ class TablasDeZygmaTest extends TestCase
             ->assertDontSeeHtml(route('access.users.edit', $trashed));
     }
 
-    public function test_a_user_row_shows_its_role_its_status_and_its_direct_permissions(): void
+    public function test_a_user_row_shows_its_role_its_status_and_its_extra_permissions(): void
     {
         $this->actingAs($this->createAdmin());
-        Role::create(['name' => 'bodega', 'display_name' => 'Encargado de bodega']);
+        Role::create(['name' => 'bodega', 'display_name' => 'Encargado de bodega'])->givePermissionTo('access.users.view');
 
         $user = User::factory()->create(['username' => 'inactiva', 'is_active' => false]);
         $user->assignRole('bodega');
         $user->givePermissionTo('access.users.view');
+        $user->permissions()->attach(Permission::findByName('access.users.create'), ['expires_on' => '2099-01-15']);
 
         $row = Livewire::test(UsersTable::class)
             ->set('search', 'inactiva')
             ->assertSeeText('Encargado de bodega')
             ->assertSeeText(__('access::users.table.status_inactive'))
+            ->assertSeeText('hasta 15 ene. 2099')
+            ->assertSeeHtml('title="Usuarios › Crear (hasta 15 ene. 2099)"')
             ->viewData('users')
             ->first();
 
-        $this->assertSame(1, (int) $row->permissions_count);
+        $this->assertSame(1, (int) $row->extra_permissions_count);
     }
 
     public function test_a_role_row_counts_its_users_and_its_permissions(): void

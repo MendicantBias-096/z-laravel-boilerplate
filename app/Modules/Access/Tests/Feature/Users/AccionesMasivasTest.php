@@ -58,16 +58,11 @@ class AccionesMasivasTest extends TestCase
         $this->assertStringContainsString('3', $admin->notifications->sole()->data['message']);
     }
 
-    /**
-     * Guardar un usuario le deja permisos propios, copia de los de su rol. Si al
-     * cambiar el rol se quedaran, quien deja de ser administrador seguiría
-     * pudiendo todo.
-     */
+    /** Quien deja de ser administrador no se queda con lo que podía por serlo. */
     public function test_a_new_role_takes_away_what_the_old_one_gave(): void
     {
         $this->actingAs($this->createAdmin());
         $user = $this->createAdmin();
-        $user->syncPermissions($user->getAllPermissions());
 
         Livewire::test(Table::class)
             ->set('selected', [(string) $user->id])
@@ -81,20 +76,21 @@ class AccionesMasivasTest extends TestCase
         $this->assertFalse($user->can('access.users.delete'));
     }
 
-    /** Lo mismo que deja la ficha: así la columna «Permisos» no miente. */
-    public function test_a_new_role_brings_its_permissions_like_the_form_does(): void
+    /** Lo mismo que deja la ficha: lo que tiene aparte no era del rol anterior. */
+    public function test_a_new_role_brings_its_permissions_and_keeps_the_extra_ones(): void
     {
         $this->actingAs($this->createAdmin());
-        $user = $this->createUser();
+        $user = $this->createUser()->givePermissionTo('access.users.view');
+        Role::create(['name' => 'bodega'])->givePermissionTo('access.roles.view');
 
         Livewire::test(Table::class)
             ->set('selected', [(string) $user->id])
-            ->set('bulkRole', 'admin')
+            ->set('bulkRole', 'bodega')
             ->call('changeRoleSelected');
 
         $this->assertEqualsCanonicalizing(
-            Role::findByName('admin')->permissions->pluck('name')->all(),
-            $user->fresh()?->getDirectPermissions()->pluck('name')->all(),
+            ['access.roles.view', 'access.users.view'],
+            $user->fresh()?->getAllPermissions()->pluck('name')->all(),
         );
     }
 
