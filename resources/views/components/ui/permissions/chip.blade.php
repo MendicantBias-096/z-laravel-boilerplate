@@ -1,4 +1,4 @@
-@props(['permission' => '', 'module' => '', 'granted' => false, 'disabled' => false])
+@props(['permission' => '', 'module' => '', 'granted' => false, 'disabled' => false, 'locked' => null])
 
 {{-- Un permiso que no comparte columna con nadie: restaurar, administrar, los
      eventos de notificación. Lleva su etiqueta encima porque no hay
@@ -8,6 +8,8 @@
     $label = PermissionCatalog::permissionName($permission);
     $description = PermissionCatalog::permissionDescription($permission);
     $id = 'chip-'.\Illuminate\Support\Str::slug($permission);
+    // `locked` trae por qué no se quita: se ve marcado y apagado.
+    $disabled = $disabled || $locked;
 @endphp
 
 {{--
@@ -19,25 +21,28 @@
     formulario. Las celdas de la matriz ya usaban este patrón, y por eso nunca
     fallaron; el chip era el único que se había quedado atrás.
 --}}
-<label @class([
+<label @if ($locked) title="{{ $locked }}" @endif @class([
     'relative inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
-    'border-line bg-panel-alt text-content-muted',
-    'has-[:checked]:border-primary-600/45 has-[:checked]:bg-primary-500/10 has-[:checked]:text-content dark:has-[:checked]:border-primary-500/45',
+    'border-line bg-panel-alt text-content-muted' => ! $locked,
+    'border-content-subtle bg-panel-alt text-content' => $locked,
+    'has-[:checked]:border-primary-600/45 has-[:checked]:bg-primary-500/10 has-[:checked]:text-content dark:has-[:checked]:border-primary-500/45' => ! $locked,
     'has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary-600',
     'cursor-pointer hover:border-content-subtle hover:text-content' => ! $disabled,
 ])>
     <input
         type="checkbox"
-        wire:model.live="permissionList"
-        wire:key="{{ $id }}"
+        @if ($locked) checked wire:key="{{ $id }}-rol" @else wire:model.live="permissionList" wire:key="{{ $id }}" @endif
         value="{{ $permission }}"
-        aria-label="{{ __('access::roles.matrix.cell', ['permission' => $label, 'module' => PermissionCatalog::moduleName($module)]) }}"
+        aria-label="{{ __('access::roles.matrix.cell', ['permission' => $label, 'module' => PermissionCatalog::moduleName($module)]) }}{{ $locked ? '. '.$locked : '' }}"
         @if ($description) aria-describedby="{{ $id }}-desc" @endif
         @disabled($disabled)
-        class="peer absolute inset-0 cursor-pointer opacity-0"
+        @class(['peer absolute inset-0 opacity-0', 'cursor-pointer' => ! $disabled])
     />
 
-    <span class="size-1.5 rounded-full bg-content-subtle transition-colors peer-checked:bg-primary-600 dark:peer-checked:bg-primary-500"></span>
+    <span @class([
+        'size-1.5 rounded-full bg-content-subtle transition-colors',
+        'peer-checked:bg-primary-600 dark:peer-checked:bg-primary-500' => ! $locked,
+    ])></span>
 
     {{ $label }}
 

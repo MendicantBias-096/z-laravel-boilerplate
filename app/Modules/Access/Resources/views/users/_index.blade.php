@@ -134,8 +134,19 @@
                 {{ $this->roleLabel($row->roles->first()) ?: '—' }}
             @endcell
 
-            @cell('permissions_count', $row)
-                <x-ts-badge :text="$row->permissions_count" color="blue" />
+            @cell('extra_permissions_count', $row)
+                @if ($row->extraPermissions->isEmpty())
+                    <span class="text-content-subtle">—</span>
+                @else
+                    {{-- La primera que vence: es la que alguien tiene que atender. --}}
+                    @php $next = $row->extraPermissions->min('pivot.expires_on'); @endphp
+                    <span class="inline-flex min-w-0 items-center gap-2" title="{{ $this->extrasSummary($row) }}">
+                        <x-ts-badge :text="'+'.$row->extraPermissions->count()" color="blue" />
+                        @if ($next !== null)
+                            <span class="truncate text-xs text-content-muted">{{ $this->untilLabel($next) }}</span>
+                        @endif
+                    </span>
+                @endif
             @endcell
 
             @cell('status', $row)

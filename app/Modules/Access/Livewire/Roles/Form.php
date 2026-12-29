@@ -8,10 +8,12 @@ use App\Modules\Access\Actions\SaveRole;
 use App\Modules\Access\Data\RoleData;
 use App\Modules\Access\Livewire\Concerns\InteractsWithCurrentUser;
 use App\Modules\Access\Models\Role;
+use App\Modules\Access\Models\User;
 use App\Modules\Access\Rules\GrantablePermission;
 use App\Modules\Access\Traits\Livewire\WithPermissionMatrix;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
@@ -70,7 +72,7 @@ class Form extends Component
         return $this->record?->is_protected === true;
     }
 
-    public function save(SaveRole $save): void
+    public function save(SaveRole $save, bool $confirmed = false): void
     {
         // Antes que la Policy, que también lo niega: aquí se explica por qué.
         if ($this->isProtected()) {
@@ -93,6 +95,10 @@ class Form extends Component
             'permissionList.*' => ['string', new GrantablePermission($this->currentUser())],
         ]);
 
+        if (! $confirmed && $this->asksBeforeTakingAway()) {
+            return;
+        }
+
         $save->handle(
             $this->currentUser(),
             new RoleData($this->name, $this->display_name, array_values($this->permissionList)),
@@ -105,6 +111,33 @@ class Form extends Component
             ->send();
 
         $this->redirect(route('access.roles.index'), navigate: true);
+    }
+
+    /** Lo que el rol pierde lo pierde quien lo tiene, menos lo que le dieron aparte. */
+    private function asksBeforeTakingAway(): bool
+    {
+        if (! $this->record instanceof Role) {
+            return false;
+        }
+
+        $removed = $this->record->permissions->whereNotIn('name', $this->permissionList)->modelKeys();
+
+        $people = $removed === [] ? 0 : User::query()
+            ->whereRelation('roles', 'roles.id', $this->record->id)
+            ->whereHas('permissions', fn (Builder $own): Builder => $own->whereIn('permissions.id', $removed), '<', count($removed))
+            ->count();
+
+        if ($people === 0) {
+            return false;
+        }
+
+        $this->dialog()
+            ->question(trans_choice('access::roles.form.taking_away', count($removed)), trans_choice('access::roles.form.losing', $people))
+            ->confirm(__('access::roles.form.take_away'), 'save', 1)
+            ->cancel(__('platform::table.dialog.cancel'))
+            ->send();
+
+        return true;
     }
 
     public function render(): Factory|View

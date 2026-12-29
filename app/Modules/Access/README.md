@@ -23,6 +23,29 @@ coincidir. Los módulos de negocio sí prefijan, para no colisionar.
 **Precondición conocida:** `getNameAttribute()` accede a `$this->profile?->…`,
 así que `$user->name` es un N+1 si la relación `profile` no viene cargada.
 
+**Se pregunta por permisos, no por roles.** El rol reparte una lista de permisos y
+le llega en vivo a quien lo tiene: si el rol cambia, a esa persona le cambia. Lo
+que alguien necesita de más se le da aparte, en su ficha, sin otro usuario ni otro
+rol. Nadie tiene menos que su rol; para eso se le cambia el rol.
+
+Esos permisos adicionales son los directos de Spatie, con tres columnas más en
+`model_has_permissions`: `expires_on` (el último día que valen; vacío, sin
+vencimiento), `granted_by` y `granted_at`. Al leer:
+
+- `$user->can(…)` cuenta los del rol y los adicionales sin vencer. Un permiso
+  vencido deja de contar solo, sin tarea programada.
+- `$user->extraPermissions` es lo que tiene además de su rol.
+- `$user->canGrant(…)` dice si puede repartirlo: lo prestado con fecha no se reparte.
+- `User::permission(…)` también los descarta. `$permission->users` y las consultas a
+  mano sobre `model_has_permissions` no: ahí se filtra `expires_on`.
+
+El día se cuenta en la zona de `APP_TIMEZONE`, que por defecto es UTC: en México un
+permiso «hasta el 28» vencería ese día a las seis de la tarde. Se pone la del
+negocio antes de guardar datos, porque las fechas ya guardadas no se convierten.
+
+Un producto que ya tenía usuarios corre una vez `access:drop-copied-permissions` al
+traer esto: antes, guardar a alguien le copiaba los permisos de su rol.
+
 <!-- arch:auto:start -->
 <!-- La escribe `php artisan module:sync-docs`. A mano no dura. -->
 ## Contrato público

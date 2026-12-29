@@ -15,13 +15,19 @@ use App\Modules\Access\Traits\Livewire\WithPermissionMatrix;
 use App\Modules\Platform\Traits\Livewire\HasFormSections;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Relations\Pivot;
+use Illuminate\Support\Carbon;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
+use Spatie\Permission\Models\Permission;
 use TallStackUi\Traits\Interactions;
 
+/**
+ * @property-read Role|null $chosenRole
+ */
 class Form extends Component
 {
     use HasFormSections;
@@ -37,11 +43,25 @@ class Form extends Component
     /** @var TemporaryUploadedFile|null */
     public $photo;
 
-    /** @var array<int, string> */
+    /** @var array<int, string> Los que tiene aparte de su rol. */
     public array $permissionList = [];
 
-    /** @var array<int, string> */
+    /**
+     * Hasta qué día vale cada uno; vacío es sin vencimiento. Con `:` en vez de `.`,
+     * que para `wire:model` separa niveles.
+     *
+     * @var array<string, string|null>
+     */
+    public array $expirations = [];
+
+    /** @var array<string, string|null> Los que tenía al abrir la ficha: nombre => último día. */
+    #[Locked]
     public array $originalPermissions = [];
+
+    /** El rol del que se le prestan permisos sin dárselo, y hasta cuándo. */
+    public ?string $lendRole = null;
+
+    public ?string $lendUntil = null;
 
     /**
      * Las secciones del formulario, en orden.
@@ -50,9 +70,6 @@ class Form extends Component
      * dato que un formulario partido esconde, porque los permisos viven en una
      * pestaña que puede no estar abierta.
      *
-     * @return list<array{key: string, icon: string, label: string, badge?: string}>
-     */
-    /**
      * @return list<array{key: string, icon: string, label: string, badge?: string}>
      */
     protected function formSections(): array
@@ -67,7 +84,7 @@ class Form extends Component
                 // Sobre lo que el actor puede repartir, no sobre el catálogo
                 // entero: un supervisor con diez permisos vería «3/84» y
                 // pensaría que le faltan setenta y cuatro por marcar.
-                'badge' => count($this->permissionList).'/'.$this->grantable(),
+                'badge' => count($this->grantedPermissions()).'/'.$this->grantable(),
             ],
         ];
     }
@@ -94,6 +111,9 @@ class Form extends Component
             'form.is_active' => 'account',
             'form.role' => 'access',
             'permissionList' => 'access',
+            'expirations' => 'access',
+            'lendRole' => 'access',
+            'lendUntil' => 'access',
         ];
     }
 
@@ -127,7 +147,7 @@ class Form extends Component
             'account' => $this->form->email !== $this->record->email
                 || $this->form->password !== ''
                 || $this->form->is_active !== $this->record->is_active,
-            'access' => $this->permissionList !== $this->originalPermissions
+            'access' => $this->extrasChanged()
                 || $this->form->role !== $this->record->getRoleNames()->first(),
         ];
     }
@@ -149,37 +169,122 @@ class Form extends Component
                 'is_active' => $this->record->is_active,
             ]);
 
-            $this->permissionList = $this->record->getAllPermissions()->pluck('name')->toArray();
-            $this->originalPermissions = $this->permissionList;
+            $this->originalPermissions = $this->record->extraPermissions
+                ->mapWithKeys(fn (Permission $own): array => [$own->name => $own->getRelationValue('pivot')->expires_on])->all();
+            $this->restorePermissions();
         }
     }
 
-    /**
-     * Restaura los permisos originales del usuario (antes de aplicar plantillas).
-     */
+    /** Deja los adicionales como estaban al abrir la ficha. */
     public function restorePermissions(): void
     {
-        $this->permissionList = $this->originalPermissions;
-        $this->selectedTemplate = '';
+        $this->permissionList = array_keys($this->originalPermissions);
+        $this->expirations = [];
 
-        $this->toast()->info(__('access::users.form.perms_restored'), __('access::users.form.perms_restored_desc'))->send();
+        foreach ($this->originalPermissions as $name => $until) {
+            $this->expirations[$this->expiryKey($name)] = $until;
+        }
+    }
+
+    #[Computed]
+    public function chosenRole(): ?Role
+    {
+        return Role::query()->where('name', $this->form->role)->with('permissions')->first();
     }
 
     /**
-     * Al cambiar el rol se cargan sus permisos como plantilla.
-     * Solo se dispara en interacción del usuario, no en mount().
+     * Nadie tiene menos que su rol: lo que da se ve, y para quitarlo se cambia el rol.
+     *
+     * @return list<string>
      */
-    public function updatedFormRole(?string $value): void
+    #[Computed]
+    public function lockedPermissions(): array
     {
-        if (! $value) {
-            return;
+        return array_values($this->chosenRole?->permissions->pluck('name')->all() ?? []);
+    }
+
+    public function lockedReason(): string
+    {
+        return __('access::roles.matrix.from_role', ['role' => $this->chosenRole->display_name ?? $this->chosenRole->name ?? '']);
+    }
+
+    /**
+     * Lo que se guarda aparte de su rol: nombre => último día.
+     *
+     * Sin `#[Computed]`: una petición puede traer varias llamadas, y se guardaría lo
+     * memorizado antes de que cambiara la lista que se valida.
+     *
+     * @return array<string, string|null>
+     */
+    public function extras(): array
+    {
+        $extras = [];
+
+        foreach (array_diff($this->permissionList, $this->lockedPermissions) as $name) {
+            $extras[$name] = ($this->expirations[$this->expiryKey($name)] ?? null) ?: null;
         }
 
-        $role = Role::findByName($value);
-        $this->permissionList = $role->permissions->pluck('name')->toArray();
+        return $extras;
+    }
 
-        $templateName = $role->display_name ?? ucfirst($role->name);
-        $this->toast()->info(__('access::users.form.perms_loaded'), __('access::users.form.perms_loaded_desc', ['name' => $templateName]))->send();
+    /** @return array<string, string> Quién dio cada uno y cuándo, de los que ya estaban. */
+    #[Computed]
+    public function grantedNotes(): array
+    {
+        if (! $this->record instanceof User) {
+            return [];
+        }
+
+        $granted = $this->record->extraPermissions->mapWithKeys(fn (Permission $own): array => [$own->name => $own->getRelationValue('pivot')]);
+        $granters = User::withTrashed()->with('profile')->findMany($granted->pluck('granted_by')->filter()->unique())->keyBy('id');
+
+        // De los de antes de esta función no se sabe quién fue.
+        return $granted->map(fn (Pivot $own): string => $own->getAttribute('granted_by') === null
+            ? __('access::users.form.granted_before')
+            : __('access::users.form.granted_by', [
+                'name' => $granters[$own->getAttribute('granted_by')]->name ?? '',
+                'date' => Carbon::parse($own->getAttribute('granted_at'))->isoFormat('LL'),
+            ]))->all();
+    }
+
+    public function extrasChanged(): bool
+    {
+        // Con `!=`: marcar uno y volver a quitarlo cambia el orden y nada más.
+        return $this->extras() != $this->originalPermissions;
+    }
+
+    public function expiryKey(string $permission): string
+    {
+        return str_replace('.', ':', $permission);
+    }
+
+    /** Marca los permisos de otro rol sin dárselo. Se guardan con la ficha. */
+    public function lendFromRole(): void
+    {
+        $this->validate([
+            'lendRole' => ['required', 'string', 'exists:roles,name'],
+            'lendUntil' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
+        ], attributes: ['lendRole' => __('access::users.form.role'), 'lendUntil' => __('access::users.form.until')]);
+
+        $missing = Role::findByName((string) $this->lendRole)->permissions->pluck('name')->diff($this->grantedPermissions());
+        $lent = $missing->filter(fn (string $name): bool => $this->currentUser()->canGrant($name));
+
+        foreach ($lent as $name) {
+            $this->permissionList[] = $name;
+            $this->expirations[$this->expiryKey($name)] = $this->lendUntil ?: null;
+        }
+
+        $notice = trans_choice('access::users.form.lent', $lent->count());
+        $notice .= $missing->count() > $lent->count() ? ' '.trans_choice('access::users.form.lent_skipped', $missing->count() - $lent->count()) : '';
+        $this->toast()->info(__('access::users.form.extras'), $notice)->send();
+
+        $this->reset('lendRole', 'lendUntil');
+    }
+
+    public function removeExtra(string $permission): void
+    {
+        $this->permissionList = array_values(array_diff($this->permissionList, [$permission]));
+        unset($this->expirations[$this->expiryKey($permission)]);
     }
 
     public function save(SaveUser $save): void
@@ -190,17 +295,23 @@ class Form extends Component
         $isEdit = $this->record instanceof User;
         $this->authorize($isEdit ? 'update' : 'create', $this->record ?? User::class);
 
+        unset($this->chosenRole, $this->lockedPermissions);
+
+        // La fecha de uno que ya se desmarcó no se ve, y detendría el guardado.
+        $this->expirations = array_intersect_key($this->expirations, array_flip(array_map($this->expiryKey(...), array_keys($this->extras()))));
+
         $this->saveShowingErrors(function (): void {
             $this->validate(['photo' => ['nullable', 'image', 'max:2048']]);
             $this->form->validate();
             $this->validate([
                 'permissionList' => ['array'],
                 'permissionList.*' => ['string', new GrantablePermission($this->currentUser())],
+                'expirations.*' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
                 'form.role' => ['nullable', 'exists:roles,name', new GrantableRole($this->currentUser())],
-            ]);
+            ], attributes: ['expirations.*' => __('access::users.form.until')]);
         });
 
-        $save->handle($this->currentUser(), $this->form->toData($this->permissionList, $this->photo), $this->record);
+        $save->handle($this->currentUser(), $this->form->toData($this->extras(), $this->photo), $this->record);
 
         $this->toast()
             ->success(__('platform::app.success'), $isEdit

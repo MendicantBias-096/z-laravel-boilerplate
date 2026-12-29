@@ -9,6 +9,7 @@ use App\Modules\Access\Models\User;
 use App\Modules\Access\Notifications\UserDeletedNotification;
 use App\Modules\Access\Notifications\UsersChangedNotification;
 use App\Modules\Access\Rules\GrantableRole;
+use App\Modules\Access\Services\PermissionCatalog;
 use App\Modules\Platform\Services\NotificationsService;
 use App\Modules\Platform\Traits\Livewire\ExportsPlainText;
 use App\Modules\Platform\Traits\Livewire\HasBulkActions;
@@ -17,7 +18,9 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Livewire\Component;
+use Spatie\Permission\Models\Permission;
 use TallStackUi\Traits\Interactions;
 use Zygma\Tables\Column;
 use Zygma\Tables\Concerns\HasExport;
@@ -49,6 +52,8 @@ class Table extends Component
 
     public string $filterActive = '';
 
+    public string $filterExtras = '';
+
     /** @return list<Column> */
     protected function columns(): array
     {
@@ -70,10 +75,9 @@ class Table extends Component
                 ->exportUsing(fn (User $user): string => $this->plainText($user->email)),
             Column::make(__('access::users.table.headers.role'), 'role')->cell()->width('8rem')
                 ->exportUsing(fn (User $user): string => $this->plainText($this->roleLabel($user->roles->first()))),
-            // `permissions_count` y no `permissions`: con ese nombre el conteo
-            // taparía la relación que lee Spatie.
-            Column::make(__('access::users.table.headers.permissions'), 'permissions_count')->counts('permissions')
-                ->cell()->width('8.25rem'),
+            // Lo que tiene aparte de su rol: quien no debería tenerlo salta a la vista.
+            Column::make(__('access::users.table.headers.extras'), 'extra_permissions_count')->counts('extraPermissions')
+                ->sortable()->cell()->width('10.5rem'),
             Column::make(__('access::users.table.headers.status'), 'status')->cell()->width('7.75rem')
                 ->exportUsing(fn (User $user): string => $this->statusLabel($user)),
             Column::action(__('access::users.table.headers.actions'))->width('6.25rem'),
@@ -97,6 +101,18 @@ class Table extends Component
                     'inactivo' => __('access::users.table.status_inactive'),
                 ], __('access::users.table.filter_status_all'))
                 ->using(fn (Builder $query, string $value) => $query->where('is_active', $value === 'activo')),
+            Filter::make(__('access::users.table.headers.extras'), 'extras')
+                ->select([
+                    'con' => __('access::users.table.extras_with'),
+                    'vencen' => __('access::users.table.extras_expiring'),
+                    'sin' => __('access::users.table.extras_without'),
+                ], __('access::users.table.filter_extras_all'))
+                ->using(fn (Builder $query, string $value) => match ($value) {
+                    'sin' => $query->doesntHave('extraPermissions'),
+                    'vencen' => $query->whereHas('extraPermissions', fn (Builder $extra) => $extra
+                        ->where('model_has_permissions.expires_on', '<=', today()->addDays(7)->toDateString())),
+                    default => $query->has('extraPermissions'),
+                }),
         ];
     }
 
@@ -153,7 +169,7 @@ class Table extends Component
     /** @return Builder<User> */
     protected function listedQuery(): Builder
     {
-        return $this->applyTable($this->applyStatus($this->baseQuery()))->with(['roles', 'profile.media']);
+        return $this->applyTable($this->applyStatus($this->baseQuery()))->with(['roles', 'profile.media', 'extraPermissions']);
     }
 
     protected function bulkTexts(): string
@@ -191,11 +207,7 @@ class Table extends Component
         );
     }
 
-    /**
-     * Quedan con los permisos del rol y nada más, igual que al cambiarlo en la
-     * ficha: guardar un usuario le copia los de su rol. Dejar los de antes sería
-     * cambiarle el nombre al rol y no lo que puede hacer.
-     */
+    /** Pierde lo que daba el rol anterior y conserva lo que tiene aparte. */
     public function changeRoleSelected(): void
     {
         $this->authorize('access.users.update');
@@ -211,10 +223,25 @@ class Table extends Component
             assert($user instanceof User);
             // Spatie vuelve a leer los roles de cada quien después de quitárselos.
             $user->preventsLazyLoading = false;
-            $user->syncRoles([$role])->syncPermissions($role->permissions);
+            $user->syncRoles([$role]);
         }, 'role_changed');
 
         $this->bulkRole = '';
+    }
+
+    /** Cuáles tiene aparte de su rol, y hasta cuándo. */
+    public function extrasSummary(User $user): string
+    {
+        return $user->extraPermissions->map(function (Permission $own): string {
+            $until = $own->getRelationValue('pivot')->expires_on;
+
+            return PermissionCatalog::label($own->name).($until === null ? '' : ' ('.$this->untilLabel($until).')');
+        })->implode(', ');
+    }
+
+    public function untilLabel(string $day): string
+    {
+        return __('access::users.table.extras_until', ['date' => Carbon::parse($day)->isoFormat('D MMM YYYY')]);
     }
 
     /** La insignia en pantalla y la palabra en el archivo dicen lo mismo. */

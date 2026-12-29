@@ -11,7 +11,7 @@ final readonly class UserData
 {
     /**
      * @param  string|null  $password  `null` deja la que tenía.
-     * @param  list<string>  $permissions  Los directos, por nombre.
+     * @param  array<string, string|null>  $permissions  Los que no le da su rol: nombre => último día (`Y-m-d`), o `null` sin vencimiento.
      */
     public function __construct(
         public string $username,

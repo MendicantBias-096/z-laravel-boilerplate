@@ -55,7 +55,7 @@ class UserForm extends Form
     /**
      * Tras `validate()`. La contraseña vacía es «la misma de antes».
      *
-     * @param  array<int, string>  $permissions
+     * @param  array<string, string|null>  $permissions  Los que no le da su rol, y hasta qué día.
      */
     public function toData(array $permissions, ?UploadedFile $photo): UserData
     {
@@ -67,7 +67,7 @@ class UserForm extends Form
             is_active: $this->is_active,
             password: $this->password === '' ? null : $this->password,
             role: $this->role ?: null,
-            permissions: array_values($permissions),
+            permissions: $permissions,
             photo: $photo,
         );
     }

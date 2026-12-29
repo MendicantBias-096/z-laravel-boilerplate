@@ -16,11 +16,9 @@ use Livewire\Attributes\Computed;
  * queda con la estructura y las acciones, y cada componente pone su
  * persistencia.
  *
- * No es partir un componente gordo en archivos —eso esconde el problema—: es
- * comportamiento que de verdad comparten dos pantallas, y duplicarlo garantiza
- * que dentro de un mes se vean diferente.
- *
  * Quien lo use debe declarar `public array $permissionList`.
+ *
+ * @property-read list<string> $lockedPermissions
  */
 trait WithPermissionMatrix
 {
@@ -51,15 +49,35 @@ trait WithPermissionMatrix
      * Un catálogo y no una caja de texto: se busca «enséñame este módulo
      * entero», y escribir a ciegas deja fuera los grupos.
      *
-     * Admite `null` a propósito: al limpiarse, el select manda `null` en vez
-     * de un array vacío. Con el tipo estricto `array`, Livewire deja la
-     * propiedad SIN INICIALIZAR y la siguiente lectura muere con
-     * «Property not found» —un mensaje que apunta al sitio equivocado, porque
-     * la propiedad existe: lo que no tiene es valor—.
+     * Admite `null` a propósito: es lo que manda el select al limpiarse, y con el
+     * tipo estricto Livewire deja la propiedad sin inicializar.
      *
      * @var list<string>|null
      */
     public ?array $moduleFilter = [];
+
+    /**
+     * Los que se ven marcados y no se tocan. En una ficha, los que da el rol.
+     *
+     * @return list<string>
+     */
+    #[Computed]
+    public function lockedPermissions(): array
+    {
+        return [];
+    }
+
+    /** De dónde vienen los fijos, dicho a quien intenta quitarlos. */
+    public function lockedReason(): string
+    {
+        return '';
+    }
+
+    /** @return list<string> Los marcados, los fijos incluidos. */
+    public function grantedPermissions(): array
+    {
+        return array_values(array_unique([...$this->lockedPermissions, ...$this->permissionList]));
+    }
 
     /**
      * Los permisos por grupo → módulo, tal como los declara la configuración.
@@ -93,9 +111,7 @@ trait WithPermissionMatrix
     }
 
     /**
-     * El catálogo del filtro, agrupado por dominio y en el orden en que se
-     * dibujan las tablas: dos ordenaciones distintas para la misma lista
-     * obligan a buscar dos veces.
+     * El catálogo del filtro, en el orden en que se dibujan las tablas.
      *
      * @return list<array{label: string, value: string}>
      */
@@ -108,9 +124,7 @@ trait WithPermissionMatrix
             foreach ($modules as $module) {
                 if (isset(config('roles.permissions', [])[$module])) {
                     $options[] = [
-                        // El grupo va en la etiqueta porque dos grupos pueden
-                        // tener un módulo con el mismo nombre, y sueltos serían
-                        // indistinguibles.
+                        // Dos grupos pueden tener un módulo con el mismo nombre.
                         'label' => PermissionCatalog::groupName($group).' › '.PermissionCatalog::moduleName($module),
                         'value' => $module,
                     ];
@@ -129,10 +143,6 @@ trait WithPermissionMatrix
      * son los que no comparten eje con nadie —un grupo con un único permiso,
      * unas notificaciones que son eventos y no acciones— y se dibujan como
      * listas de etiquetas.
-     *
-     * Forzar todos los módulos contra un eje único dejaría media rejilla
-     * vacía, y una celda vacía se lee como «no concedido» en vez de como «no
-     * existe».
      *
      * @return array{tables: array<string, array{columns: list<string>, rows: array<string, array{cells: array<string, string|null>, extras: list<string>}>}>, blocks: array<string, array<string, list<string>>>}
      */
@@ -207,21 +217,8 @@ trait WithPermissionMatrix
     /** Enciende o apaga un verbo en todo su grupo de una vez. */
     public function toggleColumn(string $group, string $verb): void
     {
-        $permissions = $this->columnPermissions($group, $verb);
-
-        if ($permissions === []) {
-            return;
-        }
-
-        $granting = $this->columnState($group, $verb) !== 'all';
-
-        $this->permissionList = $granting
-            ? array_values(array_unique([...$this->permissionList, ...$permissions]))
-            : array_values(array_diff($this->permissionList, $permissions));
-
-        $this->announce(
-            $granting,
-            count($permissions),
+        $this->toggle(
+            $this->columnPermissions($group, $verb),
             __("access::roles.verbs.{$verb}").' · '.PermissionCatalog::groupName($group),
         );
     }
@@ -229,14 +226,29 @@ trait WithPermissionMatrix
     /** Enciende o apaga todos los permisos de un módulo. */
     public function toggleModule(string $module): void
     {
-        $permissions = config("roles.permissions.{$module}", []);
+        $this->toggle(config("roles.permissions.{$module}", []), PermissionCatalog::moduleName($module));
+    }
+
+    /** @param  list<string>  $permissions */
+    private function toggle(array $permissions, string $subject): void
+    {
+        $permissions = array_values(array_diff($permissions, $this->lockedPermissions));
+
+        if ($permissions === []) {
+            return;
+        }
+
         $granting = array_diff($permissions, $this->permissionList) !== [];
 
         $this->permissionList = $granting
             ? array_values(array_unique([...$this->permissionList, ...$permissions]))
             : array_values(array_diff($this->permissionList, $permissions));
 
-        $this->announce($granting, count($permissions), PermissionCatalog::moduleName($module));
+        // En la región viva: qué acaba de cambiar y cuánto.
+        $this->permissionAnnouncement = __(
+            $granting ? 'access::roles.matrix.granted' : 'access::roles.matrix.revoked',
+            ['count' => count($permissions), 'subject' => $subject],
+        );
     }
 
     /**
@@ -249,22 +261,13 @@ trait WithPermissionMatrix
             return 'none';
         }
 
-        $selected = count(array_intersect($permissions, $this->permissionList));
+        $selected = count(array_intersect($permissions, $this->grantedPermissions()));
 
         return match (true) {
             $selected === 0 => 'none',
             $selected === count($permissions) => 'all',
             default => 'some',
         };
-    }
-
-    /** Deja dicho en la región viva qué acaba de cambiar y cuánto. */
-    private function announce(bool $granting, int $count, string $subject): void
-    {
-        $this->permissionAnnouncement = __(
-            $granting ? 'access::roles.matrix.granted' : 'access::roles.matrix.revoked',
-            ['count' => $count, 'subject' => $subject],
-        );
     }
 
     /**

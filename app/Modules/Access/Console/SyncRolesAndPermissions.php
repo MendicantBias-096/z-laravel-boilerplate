@@ -5,24 +5,15 @@ declare(strict_types=1);
 namespace App\Modules\Access\Console;
 
 use App\Modules\Access\Models\Role;
-use App\Modules\Access\Models\User;
 use Illuminate\Console\Command;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
 
 class SyncRolesAndPermissions extends Command
 {
-    /**
-     * Uso:
-     *   php artisan roles:sync
-     *   php artisan roles:sync --assign
-     *   php artisan roles:sync --assign --role=admin
-     */
-    protected $signature = 'roles:sync
-                            {--assign : Asignar permisos nuevos a usuarios elegibles}
-                            {--role=admin : Rol base para identificar usuarios elegibles}';
+    protected $signature = 'roles:sync';
 
-    protected $description = 'Sincroniza permisos y roles desde lo que declara cada módulo. Opcionalmente asigna nuevos permisos a usuarios.';
+    protected $description = 'Sincroniza permisos y roles desde lo que declara cada módulo. Lo que gana un rol le llega a quien lo tiene.';
 
     public function handle(): int
     {
@@ -83,32 +74,6 @@ class SyncRolesAndPermissions extends Command
 
             $status = $role->wasRecentlyCreated ? '<fg=green>creado</>' : 'actualizado';
             $this->line("  {$status}: {$roleName} ({$displayName}) — ".count($rolePerms).' permisos');
-        }
-
-        // 3. Asignar permisos nuevos a usuarios con el rol indicado
-        if ($this->option('assign') && $created !== []) {
-            $roleName = $this->option('role');
-
-            $this->info("Asignando permisos nuevos a usuarios con rol '{$roleName}'...");
-
-            $affected = 0;
-
-            User::with('permissions')->whereHas('roles', fn ($q) => $q->where('name', $roleName))
-                ->chunk(100, function ($users) use ($created, &$affected): void {
-                    foreach ($users as $user) {
-                        $user->givePermissionTo($created);
-                        $affected++;
-                        $this->line("  <fg=green>+</> {$user->username} ({$user->email})");
-                    }
-                });
-
-            $this->info($affected > 0
-                ? "  {$affected} usuario(s) actualizados."
-                : "  Ningún usuario con rol '{$roleName}' encontrado."
-            );
-
-        } elseif ($this->option('assign') && $created === []) {
-            $this->info('Sin permisos nuevos para asignar a usuarios.');
         }
 
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
