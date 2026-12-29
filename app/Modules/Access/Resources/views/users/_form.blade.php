@@ -7,6 +7,8 @@
         la página —Identidad tiene cuatro campos y Accesos ochenta— y «Guardar»
         no se va nunca fuera de la vista.
     --}}
+    <x-access::beyond-reach :title="__('access::users.form.beyond')" :permissions="$this->beyondReach" />
+
     <div class="form-card flex min-h-0 flex-1 flex-col rounded-lg border border-line lg:flex-row">
 
         <x-ui.form-rail
@@ -30,7 +32,7 @@
             @endif
         </x-ui.form-rail>
 
-        <div wire:key="section-{{ $section }}" class="section-panel flex min-h-0 min-w-0 flex-1 flex-col">
+        <fieldset @disabled($this->beyondReach !== []) wire:key="section-{{ $section }}" class="section-panel flex min-h-0 min-w-0 flex-1 flex-col">
         <x-ui.form-shell
             action="save"
             :title="$record ? $record->username : __('access::users.form.btn_create')"
@@ -193,6 +195,6 @@
             @endif
 
         </x-ui.form-shell>
-        </div>
+        </fieldset>
     </div>
 </div>

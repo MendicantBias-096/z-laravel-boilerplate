@@ -27,8 +27,8 @@ return [
     'contains' => 'Al campo :attribute le falta un valor requerido.',
     'current_password' => 'La contraseña es incorrecta.',
     // Nadie reparte un poder que no tiene.
-    'grant_beyond_own' => 'No puedes conceder «:permission» porque tú no lo tienes.',
-    'grant_role_beyond_own' => 'No puedes conceder el rol «:role»: incluye :count permiso(s) que tú no tienes.',
+    'grant_beyond_own' => 'No puedes asignar «:permission»: no lo tienes, o lo tienes con vencimiento.',
+    'grant_role_beyond_own' => 'No puedes asignar el rol «:role»: incluye :count permiso(s) que no tienes, o que tienes con vencimiento.',
 
     'date' => 'El campo :attribute no es una fecha válida.',
     'date_equals' => 'El campo :attribute debe ser una fecha igual a :date.',

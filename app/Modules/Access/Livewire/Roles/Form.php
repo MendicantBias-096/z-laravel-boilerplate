@@ -88,6 +88,12 @@ class Form extends Component
         $isEdit = $this->record instanceof Role;
         $this->authorize($isEdit ? 'update' : 'create', $this->record ?? Role::class);
 
+        if ($this->beyondReach !== []) {
+            $this->toast()->error(__('access::roles.form.beyond'))->send();
+
+            return;
+        }
+
         $this->validate([
             'display_name' => ['required', 'string', 'max:100'],
             'name' => ['required', 'string', 'max:100', Rule::unique('roles', 'name')->ignore($this->record?->id)],

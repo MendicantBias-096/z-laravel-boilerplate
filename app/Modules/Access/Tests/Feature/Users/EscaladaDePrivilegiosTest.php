@@ -8,6 +8,7 @@ use App\Modules\Access\Livewire\Roles\Form as RoleForm;
 use App\Modules\Access\Livewire\Users\Form as UserForm;
 use App\Modules\Access\Models\Role;
 use App\Modules\Access\Models\User;
+use App\Modules\Access\Services\PermissionCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
@@ -219,7 +220,7 @@ class EscaladaDePrivilegiosTest extends TestCase
         // El mensaje nombra el permiso. `Rule::in` decía «el valor
         // seleccionado no es válido», que no explica nada.
         $this->assertStringContainsString(
-            'platform.settings.manage',
+            PermissionCatalog::label('platform.settings.manage'),
             (string) $componente->instance()->getErrorBag()->first('permissionList.0'),
         );
     }

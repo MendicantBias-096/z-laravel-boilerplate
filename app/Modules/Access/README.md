@@ -43,6 +43,9 @@ vencimiento), `granted_by` y `granted_at`. Al leer:
 - `$user->permissions` es todo lo asignado a la persona, y `$user->extraPermissions`, la
   parte que su rol no le da.
 - `$user->canGrant(…)` dice si puede repartirlo: lo prestado con fecha no se reparte.
+- `$user->beyondReach($persona)` lista lo que esa persona o ese rol tiene y el usuario no
+  puede repartir. Con uno solo no la edita ni le cambia el rol, porque quitar también es
+  repartir: la ficha lo avisa, y `SaveUser` y `SaveRole` lo niegan.
 - `User::permission(…)` también los descarta. `$permission->users` y las consultas a
   mano sobre `model_has_permissions` no: ahí se filtra `expires_on`.
 

@@ -29,6 +29,7 @@ return [
         'role' => 'Role',
         'role_ph' => 'No role assigned',
         'role_hint' => 'Grants all its permissions. When the role changes, so does everyone who has it.',
+        'beyond' => 'You cannot change this record',
         'extras' => 'Extra permissions',
         'extras_count' => '{0} Extra permissions|[1,*] Extra permissions: :count',
         'extras_desc' => 'The ones given to this person. They stay when the person changes role or the role itself changes.',
@@ -93,6 +94,7 @@ return [
         'bulk' => [
             'activate' => 'Activate',
             'deactivate' => 'Deactivate',
+            'beyond' => 'You cannot change the role of :names: they have permissions you cannot remove.|You cannot change the role of :count of the selected people (:names): they have permissions you cannot remove.',
             'change_role' => 'Change role',
             'change_role_scope' => 'You are about to change the role of :count user. They keep their extra permissions.|You are about to change the role of :count users. They keep their extra permissions.',
             'change_role_placeholder' => 'Choose a role',

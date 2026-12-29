@@ -209,6 +209,17 @@ class User extends Authenticatable implements AuditableContract, MustVerifyEmail
                 && $own->getRelationValue('pivot')->expires_on === null);
     }
 
+    /**
+     * De lo que tiene esa persona o ese rol, lo que este usuario no puede asignar ni
+     * quitar. Con uno solo, no la edita: cambiarle el correo sería entrar con su cuenta.
+     *
+     * @return list<string>
+     */
+    public function beyondReach(self|Role $holder): array
+    {
+        return array_values($holder->getAllPermissions()->pluck('name')->reject($this->canGrant(...))->all());
+    }
+
     /** @return HasOne<Profile, $this> */
     public function profile(): HasOne
     {

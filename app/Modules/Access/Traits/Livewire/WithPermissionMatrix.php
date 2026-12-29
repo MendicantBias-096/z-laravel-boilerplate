@@ -10,11 +10,9 @@ use Livewire\Attributes\Computed;
 /**
  * La matriz de permisos: la misma en Usuarios y en Roles.
  *
- * Las dos pantallas reparten los mismos permisos sobre la misma rejilla de
- * grupo → módulo → verbo, y sobre las mismas maestras de fila y de columna. Lo
- * único que cambia es a quién se le asignan al guardar, así que el trait se
- * queda con la estructura y las acciones, y cada componente pone su
- * persistencia.
+ * Las dos reparten los mismos permisos sobre la misma rejilla de grupo → módulo →
+ * verbo. Lo único que cambia es a quién se le asignan, así que aquí van la estructura y
+ * las acciones, y cada componente pone su persistencia.
  *
  * Quien lo use debe declarar `public array $permissionList`.
  *
@@ -22,6 +20,8 @@ use Livewire\Attributes\Computed;
  */
 trait WithPermissionMatrix
 {
+    use LimitsPermissions;
+
     /**
      * El eje de columnas de la matriz, en orden canónico.
      *
@@ -232,7 +232,7 @@ trait WithPermissionMatrix
     /** @param  list<string>  $permissions */
     private function toggle(array $permissions, string $subject): void
     {
-        $permissions = array_values(array_diff($permissions, $this->lockedPermissions));
+        $permissions = $this->changeable($permissions);
 
         if ($permissions === []) {
             return;
@@ -299,7 +299,7 @@ trait WithPermissionMatrix
     }
 
     /** @return list<string> */
-    private function columnPermissions(string $group, string $verb): array
+    public function columnPermissions(string $group, string $verb): array
     {
         $table = $this->permissionMatrix()['tables'][$group] ?? null;
 

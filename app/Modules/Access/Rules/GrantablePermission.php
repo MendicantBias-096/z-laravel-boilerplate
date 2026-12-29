@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Access\Rules;
 
 use App\Modules\Access\Models\User;
+use App\Modules\Access\Services\PermissionCatalog;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
@@ -39,7 +40,7 @@ class GrantablePermission implements ValidationRule
         }
 
         if ($this->actor?->canGrant($value) !== true) {
-            $fail('validation.grant_beyond_own')->translate(['permission' => $value]);
+            $fail('validation.grant_beyond_own')->translate(['permission' => PermissionCatalog::label($value)]);
         }
     }
 }

@@ -8,7 +8,11 @@
         cuerpo desplazándose en medio, para que «Guardar» no quede fuera de
         alcance cuando la matriz crece.
     --}}
-    <div class="form-card flex min-h-0 flex-1 flex-col rounded-lg border border-line">
+    @unless ($this->isProtected)
+        <x-access::beyond-reach :title="__('access::roles.form.beyond')" :permissions="$this->beyondReach" />
+    @endunless
+
+    <fieldset @disabled(! $this->isProtected && $this->beyondReach !== []) class="form-card flex min-h-0 min-w-0 flex-1 flex-col rounded-lg border border-line">
 
         <x-ui.form-shell
             action="save"
@@ -77,5 +81,5 @@
                 />
             </x-ui.form-section>
         </x-ui.form-shell>
-    </div>
+    </fieldset>
 </div>
