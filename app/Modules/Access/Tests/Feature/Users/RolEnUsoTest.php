@@ -29,10 +29,10 @@ class RolEnUsoTest extends TestCase
         $this->assertSame(['ventas'], $user->fresh()?->getRoleNames()->all());
     }
 
-    public function test_a_user_in_the_trash_still_uses_it(): void
+    public function test_an_archived_user_still_uses_it(): void
     {
         $role = Role::create(['name' => 'ventas']);
-        User::factory()->create()->assignRole($role)->delete();
+        User::factory()->create()->assignRole($role)->archive();
 
         $this->assertThrows(fn () => $role->delete(), RecordInUseException::class);
     }

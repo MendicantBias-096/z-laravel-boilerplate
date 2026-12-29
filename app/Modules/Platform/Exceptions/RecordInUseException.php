@@ -6,5 +6,5 @@ namespace App\Modules\Platform\Exceptions;
 
 use RuntimeException;
 
-/** Se quiso eliminar o archivar algo que otro registro usa (R59). */
+/** Se quiso sacar de la base una fila que otro registro usa (R59). */
 final class RecordInUseException extends RuntimeException {}

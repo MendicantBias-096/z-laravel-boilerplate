@@ -9,6 +9,7 @@ use App\Mcp\Tools\ListPermissionsTool;
 use App\Modules\Access\Enums\Roles;
 use App\Modules\Access\Livewire\Roles\Form;
 use App\Modules\Access\Models\Role;
+use App\Modules\Access\Models\User;
 use App\Modules\Access\Services\PermissionCatalog;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
@@ -17,6 +18,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\TestWith;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
@@ -34,8 +36,8 @@ class PermisosPorModuloTest extends TestCase
         'billing.invoices.view',
         'billing.invoices.create',
         'billing.invoices.update',
+        'billing.invoices.archive',
         'billing.invoices.delete',
-        'billing.invoices.restore',
     ];
 
     public function createApplication(): Application
@@ -69,19 +71,58 @@ class PermisosPorModuloTest extends TestCase
     {
         $this->artisan('roles:sync')->assertSuccessful();
 
-        $this->assertDatabaseHas('permissions', ['name' => 'billing.invoices.restore']);
+        $this->assertDatabaseHas('permissions', ['name' => 'billing.invoices.archive']);
+    }
+
+    /**
+     * Un producto que ya tenía usuarios: quien mandaba a la papelera sigue archivando, y
+     * a nadie le cae el eliminar para siempre. Da igual si el seeder corrió antes.
+     */
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function test_who_could_send_to_the_trash_can_archive_and_nothing_else(bool $seededBefore): void
+    {
+        foreach (['delete', 'restore'] as $verb) {
+            Permission::create(['name' => "access.users.{$verb}"]);
+        }
+        $remover = User::factory()->create()->givePermissionTo('access.users.delete');
+        $restorer = User::factory()->create()->givePermissionTo('access.users.restore');
+
+        if ($seededBefore) {
+            $this->seedRoles();
+        }
+
+        $this->artisan('roles:sync')->assertSuccessful();
+        $this->artisan('roles:sync')->assertSuccessful();
+
+        $this->assertSame(['access.users.archive'], $remover->fresh()?->getAllPermissions()->pluck('name')->all());
+        $this->assertSame([], $restorer->fresh()?->getAllPermissions()->pluck('name')->all());
+        $this->assertTrue($this->createAdmin()->can('access.users.delete'));
+    }
+
+    /** Los permisos en español son de antes: su «eliminar» también era la papelera. */
+    public function test_renaming_the_old_ones_does_not_hand_out_the_final_delete(): void
+    {
+        foreach (['eliminar usuarios', 'restaurar usuarios'] as $old) {
+            Permission::create(['name' => $old]);
+        }
+        $remover = User::factory()->create()->givePermissionTo('eliminar usuarios');
+
+        $this->artisan('access:rename-permissions')->assertSuccessful();
+
+        $this->assertSame(['access.users.archive'], $remover->fresh()?->getAllPermissions()->pluck('name')->all());
     }
 
     /** Por el rol, sin copiárselo a cada uno. */
     public function test_a_new_permission_reaches_who_has_the_role(): void
     {
         $users = [$this->createAdmin(), $this->createAdmin()];
-        Permission::findByName('billing.invoices.restore')->delete();
+        Permission::findByName('billing.invoices.archive')->delete();
 
         $this->artisan('roles:sync')->assertSuccessful();
 
         foreach ($users as $user) {
-            $this->assertTrue($user->fresh()?->can('billing.invoices.restore'));
+            $this->assertTrue($user->fresh()?->can('billing.invoices.archive'));
         }
     }
 
@@ -90,14 +131,13 @@ class PermisosPorModuloTest extends TestCase
         $form = Livewire::actingAs($this->createAdmin())->test(Form::class);
         $table = $form->instance()->permissionMatrix()['tables']['billing'];
 
-        $this->assertSame(['view', 'create', 'update', 'delete'], $table['columns']);
-        $this->assertSame(['billing.invoices.restore'], $table['rows']['billing_invoices']['extras']);
+        $this->assertSame(['view', 'create', 'update', 'archive', 'delete'], $table['columns']);
         $this->assertContains('Facturación › Facturas', array_column($form->instance()->moduleOptions(), 'label'));
 
         $form->assertSee('Facturación')
             ->assertSee('Facturas')
-            // «Restaurar» es de los básicos: el módulo no lo tiene que nombrar.
-            ->assertSeeHtml(__('access::roles.matrix.cell', ['permission' => 'Restaurar', 'module' => 'Facturas']))
+            // «Archivar» es de los básicos: el módulo no lo tiene que nombrar.
+            ->assertSeeHtml(__('access::roles.matrix.cell', ['permission' => 'Archivar', 'module' => 'Facturas']))
             // Sin nombre se lee igual, en vez de enseñar una clave.
             ->assertSee('Credit Notes')
             ->assertSee('Permite cambiar el nombre, logo y favicon de la aplicación.')

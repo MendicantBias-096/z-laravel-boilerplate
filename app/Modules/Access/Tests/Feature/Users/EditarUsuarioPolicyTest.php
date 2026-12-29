@@ -12,7 +12,7 @@ use Tests\TestCase;
  * Las dos guardas de `UserPolicy::update()`, que antes eran `abort_if`.
  *
  * Corren para el admin porque ya no hay `Gate::before` que las salte: eso es
- * justo lo que estos tres casos protegen.
+ * justo lo que estos casos protegen.
  */
 class EditarUsuarioPolicyTest extends TestCase
 {
@@ -34,6 +34,17 @@ class EditarUsuarioPolicyTest extends TestCase
 
         $this->actingAs($admin)
             ->get(route('access.users.edit', $admin))
+            ->assertForbidden();
+    }
+
+    /** Primero se restaura. La lista no ofrece editarlo; la dirección tampoco. */
+    public function test_an_archived_user_is_not_edited(): void
+    {
+        $archived = User::factory()->create();
+        $archived->archive();
+
+        $this->actingAs($this->createAdmin())
+            ->get(route('access.users.edit', $archived))
             ->assertForbidden();
     }
 

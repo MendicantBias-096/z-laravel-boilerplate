@@ -30,7 +30,7 @@ final readonly class CrudField
     ];
 
     /** Los pone el modelo, y `action` es la columna de los botones de la tabla. */
-    private const TAKEN = ['id', 'created_at', 'updated_at', 'deleted_at', 'action'];
+    private const TAKEN = ['id', 'created_at', 'updated_at', 'archived_at', 'deleted_at', 'action'];
 
     /** @param  array<string, string>  $options  valor => rótulo en español */
     public function __construct(

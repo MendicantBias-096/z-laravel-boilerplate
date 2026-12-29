@@ -25,14 +25,14 @@ trait WithPermissionMatrix
     /**
      * El eje de columnas de la matriz, en orden canónico.
      *
-     * Son los cuatro verbos que casi todos los módulos tienen. Lo que sobra
-     * —`restore`, `manage`— no gana columna propia: una columna que casi
+     * Son los verbos que casi todos los módulos tienen. Lo que sobra
+     * —`manage`— no gana columna propia: una columna que casi
      * ninguna fila puede llenar es ruido, no información. Esos aparecen como
      * etiquetas en la última celda.
      *
      * @var list<string>
      */
-    public const CRUD_VERBS = ['view', 'create', 'update', 'delete'];
+    public const CRUD_VERBS = ['view', 'create', 'update', 'archive', 'delete'];
 
     /**
      * Texto de la región viva de la matriz.

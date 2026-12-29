@@ -21,6 +21,12 @@ return [
         'channels' => ['database'],
     ],
 
+    // Quien se enteraba de que alguien salía de la lista se sigue enterando.
+    'user_archived' => [
+        'permission' => 'access.notifications.user-deleted',
+        'channels' => ['database'],
+    ],
+
     'user_deleted' => [
         'permission' => 'access.notifications.user-deleted',
         'channels' => ['database'],

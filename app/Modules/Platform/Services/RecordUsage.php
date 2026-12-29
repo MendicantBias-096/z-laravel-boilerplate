@@ -9,11 +9,12 @@ use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Quién usa un registro. Mientras alguien lo use, no se elimina ni se archiva (R59).
+ * Quién usa un registro. Mientras alguien lo use, su fila no sale de la base (R59).
  *
  * Lo dice la llave foránea: sin cascada, la otra tabla lo usa; con cascada, es parte
  * suya; con `nullOnDelete`, puede quedarse sin él. Donde no puede haber llave, entre dos
@@ -25,7 +26,7 @@ final class RecordUsage
     /** @var array<string, array<string, array<string, string>>>|null */
     private ?array $references = null;
 
-    /** @return array<string, int> Tabla que lo usa => cuántas filas, también las de su papelera. */
+    /** @return array<string, int> Tabla que lo usa => cuántas filas, también las archivadas y las eliminadas. */
     public function of(Model $record): array
     {
         $uses = [];
@@ -72,8 +73,14 @@ final class RecordUsage
         ));
     }
 
+    /**
+     * Bloquea la fila antes de contar. Donde hay llave basta con ella; lo que declara un
+     * `usage.php` no la tiene, y solo espera quien lee la fila con `sharedLock()` (R59).
+     */
     public function ensureUnused(Model $record): void
     {
+        DB::table($record->getTable())->where($record->getKeyName(), $record->getKey())->lockForUpdate()->value($record->getKeyName());
+
         $uses = $this->of($record);
 
         if ($uses !== []) {
@@ -93,8 +100,11 @@ final class RecordUsage
 
         foreach ($uses as $table => $rows) {
             [$module, $resource] = [...explode('_', $table, 2), ''];
-            $key = "{$module}::".str_replace('_', '-', $resource).'.entity';
-            $name = (string) __(trans()->has($key) ? $key : 'platform::table.in_use.other');
+            $name = (string) __(Arr::first(
+                ["{$module}::".str_replace('_', '-', $resource).'.entity', "platform::table.in_use.{$table}"],
+                fn (string $key): bool => trans()->has($key),
+                'platform::table.in_use.other',
+            ));
             $named[$name] = ($named[$name] ?? 0) + $rows;
         }
 

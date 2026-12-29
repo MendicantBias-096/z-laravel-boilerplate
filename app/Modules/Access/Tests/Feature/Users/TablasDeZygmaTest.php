@@ -97,16 +97,18 @@ class TablasDeZygmaTest extends TestCase
     {
         $this->actingAs($this->createAdmin());
         $active = User::factory()->create(['username' => 'activa']);
-        $trashed = User::factory()->create(['username' => 'borrada']);
-        $trashed->delete();
+        $archived = User::factory()->create(['username' => 'archivada']);
+        $archived->archive();
 
         Livewire::test(UsersTable::class)
             ->set('status', 'todos')
             ->assertSeeHtml(route('access.users.edit', $active))
-            ->assertSeeHtml("confirmDelete({$active->id})")
-            ->assertSeeHtml("confirmRestore({$trashed->id})")
-            ->assertDontSeeHtml("confirmDelete({$trashed->id})")
-            ->assertDontSeeHtml(route('access.users.edit', $trashed));
+            ->assertSeeHtml("confirmArchive({$active->id})")
+            ->assertDontSeeHtml("confirmDelete({$active->id})")
+            ->assertSeeHtml("confirmRestore({$archived->id})")
+            ->assertSeeHtml("confirmDelete({$archived->id})")
+            ->assertDontSeeHtml("confirmArchive({$archived->id})")
+            ->assertDontSeeHtml(route('access.users.edit', $archived));
     }
 
     public function test_a_user_row_shows_its_role_its_status_and_its_extra_permissions(): void

@@ -45,8 +45,8 @@ return [
             'access.users.view',
             'access.users.create',
             'access.users.update',
+            'access.users.archive',
             'access.users.delete',
-            'access.users.restore',
         ],
 
         'roles' => [

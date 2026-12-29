@@ -6,6 +6,7 @@ return [
 
     'title' => 'Users',
     'create' => 'New user',
+    'no_archived_edit' => 'It is archived. Restore it to edit it.',
     'no_self_edit' => 'You cannot edit yourself from here. Use your profile.',
 
     'form' => [
@@ -84,16 +85,17 @@ return [
         'extras_until' => 'until :date',
         'status_active' => 'Active',
         'status_inactive' => 'Deactivated',
-        'status_deleted' => 'Deleted',
+        'status_archived' => 'Archived',
+        'archive_warning' => 'An archived account cannot sign in until it is restored.',
         'bulk' => [
             'activate' => 'Activate',
             'deactivate' => 'Deactivate',
             'change_role' => 'Change role',
             'change_role_scope' => 'You are about to change the role of :count user. They keep their extra permissions.|You are about to change the role of :count users. They keep their extra permissions.',
             'change_role_placeholder' => 'Choose a role',
-            'restore' => 'Restore',
-            'delete' => 'Delete',
-            'delete_title' => 'Delete :count user?|Delete :count users?',
+            'archive_title' => 'Archive :count user?|Archive :count users?',
+            'delete_title' => 'Delete :count user for good?|Delete :count users for good?',
+            'archived' => ':count user archived.|:count users archived.',
             'activated' => ':count user activated.|:count users activated.',
             'deactivated' => ':count user deactivated.|:count users deactivated.',
             'role_changed' => 'Role changed for :count user.|Role changed for :count users.',

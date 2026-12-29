@@ -112,14 +112,15 @@ the Spanish name in singular and plural, and the fields.
 By hand, when the resource needs it:
 
 - **Relations**: the `foreignUuid` column, the relation and its select. The key decides
-  what happens on delete (R59): `constrained()` means *uses it*, and then the parent can
-  be neither deleted nor archived; `cascadeOnDelete()` means *is part of it*.
+  what happens on delete (R59): `constrained()` means *uses it*, and then the parent
+  stays in the database, marked; `cascadeOnDelete()` means *is part of it*. Towards a
+  model that is deleted, `belongsTo()` takes `->withTrashed()`.
 - **Rules about one record** (its owner, its state): in the generated Policy, which
   starts out checking only the permission. Routes, form, action, archive and
-  restore all ask it (R39). The buttons of a row look only at the permission: hide
+  delete all ask it (R39). The buttons of a row look only at the permission: hide
   them in the listing too.
-- **A unique field**: the index and the rule, counting what is in the trash. The
-  generated test of the action saves the same data twice, so give it another value.
+- **A unique field**: the index and the rule, ignoring what was deleted
+  (`.ai/rules/database.md`). The generated test of the action saves the same data twice, so give it another value.
 - **English texts** of the fields: they are derived from the column names.
 - **Auditing or media**: see `.ai/rules/database.md` first, the ids do not fit.
 

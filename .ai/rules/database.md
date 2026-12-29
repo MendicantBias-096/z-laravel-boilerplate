@@ -43,22 +43,39 @@ public ?string $id = null;       // Form object
 `audits.auditable_id` and `media.model_id` are integers: before auditing a UUID
 model or giving it media, migrate them to `uuidMorphs`.
 
-## What another record uses is never deleted (R59)
+## Archive, delete, erase (R59)
+
+A model with `Archivable` (columns `archived_at` and `softDeletes()`) has two ways out:
+
+- `archive()` / `unarchive()`: it moves to “Archivados” and back.
+- `delete()`: for good. It erases the row when nobody uses it, and marks `deleted_at`
+  when somebody does. No query sees it again.
+
+`make:crud` writes it. A model without archive takes `KeptWhileInUse` alone: `delete()`
+throws while the record is in use. `arch:check` goes red when a used model has neither.
 
 The foreign key says what the relation is, so choose it on purpose:
 
-| In the migration | Means | Deleting or archiving the parent |
+| In the migration | Means | Erasing the parent |
 | --- | --- | --- |
-| `constrained()` | the row **uses** the parent | refused |
+| `constrained()` | the row **uses** the parent | refused: it stays, marked |
 | `cascadeOnDelete()` | the row is **part of** the parent | goes with it |
 | `nullOnDelete()` | the row can live without it | allowed |
 
-- The parent model needs `KeptWhileInUse`: the trash is an `UPDATE`, which no foreign key
-  stops. `make:crud` writes it, and `arch:check` goes red when it is missing.
+- `belongsTo()` towards a model that is deleted takes `->withTrashed()`, or the invoice
+  shows an empty customer. A select offers `Model::query()->current()`.
+- A unique column ignores what was deleted, in the index and in the rule. An archived
+  record keeps its value, because it can come back:
+
+  ```php
+  $table->smallInteger('alive')->nullable()->storedAs('case when deleted_at is null then 1 end');
+  $table->unique(['folio', 'alive']);
+
+  Rule::unique('billing_invoices', 'folio')->ignore($this->id)->withoutTrashed()
+  ```
 - Between business modules there is no foreign key (R27). The module that uses the
   record declares it in a `usage.php` inside its `Config/`: `return ['sales_customers' =>
   ['billing_invoices.customer_id']];`, merged as `usage.{context}` in its provider.
-- The way out for the user is to deactivate the record: give it a `boolean` field.
 
 ## Polymorphic columns
 

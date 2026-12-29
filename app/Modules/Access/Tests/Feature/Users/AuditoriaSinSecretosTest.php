@@ -48,10 +48,11 @@ class AuditoriaSinSecretosTest extends TestCase
         $user->refresh();
         $secretos[] = $user->two_factor_recovery_codes;
 
-        $user->delete();
-        $user->restore();
+        $user->archive();
+        $user->unarchive();
 
         Livewire::actingAs($user->refresh())->test(TwoFactorForm::class)->call('disable');
+        $user->refresh()->delete();
 
         $auditorias = Audit::query()
             ->where('auditable_type', $user->getMorphClass())
@@ -59,7 +60,7 @@ class AuditoriaSinSecretosTest extends TestCase
             ->get();
 
         $this->assertEqualsCanonicalizing(
-            ['created', 'updated', 'deleted', 'restored'],
+            ['created', 'updated', 'deleted'],
             $auditorias->pluck('event')->unique()->values()->all(),
         );
 

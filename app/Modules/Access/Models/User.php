@@ -6,18 +6,18 @@ namespace App\Modules\Access\Models;
 
 use App\Modules\Access\Database\Factories\UserFactory;
 use App\Modules\Platform\Models\DatabaseNotification;
-use App\Modules\Platform\Traits\KeptWhileInUse;
+use App\Modules\Platform\Traits\Archivable;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Passkeys\Contracts\PasskeyUser;
 use Laravel\Passkeys\PasskeyAuthenticatable;
@@ -58,8 +58,12 @@ class User extends Authenticatable implements AuditableContract, MustVerifyEmail
         return UserFactory::new();
     }
 
+    use Archivable {
+        delete as private remove;
+    }
+
     /** @use HasFactory<UserFactory> */
-    use Auditable, HasApiTokens, HasFactory, KeptWhileInUse, Notifiable, PasskeyAuthenticatable, SoftDeletes, TwoFactorAuthenticatable;
+    use Auditable, HasApiTokens, HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     use HasRoles {
         permissions as private directPermissions;
@@ -79,6 +83,7 @@ class User extends Authenticatable implements AuditableContract, MustVerifyEmail
         'remember_token',
         'two_factor_secret',
         'two_factor_recovery_codes',
+        'alive',
     ];
 
     /**
@@ -106,17 +111,42 @@ class User extends Authenticatable implements AuditableContract, MustVerifyEmail
         ];
     }
 
-    /**
-     * Impide eliminar (soft delete) a usuarios protegidos.
-     */
+    /** Lo suyo que ninguna llave foránea se lleva, y lo que ya no debe servir. */
+    protected static function booted(): void
+    {
+        static::deleting(function (User $user): void {
+            $user->loadMissing('profile'); // Quien avise la nombra cuando ya no está.
+
+            if ($user->isForceDeleting()) {
+                $photos = $user->profile?->media()->get();
+                // Un archivo borrado no vuelve si la transacción se deshace.
+                DB::afterCommit(fn () => $photos?->each->delete());
+            }
+        });
+
+        static::deleted(function (User $user): void {
+            $user->tokens()->delete();
+            $user->passkeys()->delete();
+
+            if ($user->isForceDeleting()) {
+                $user->notifications()->forceDelete();
+
+                return;
+            }
+
+            // Nadie la ve: sin esto, su rol quedaría en uso para siempre. En una acción
+            // masiva, Spatie vuelve a leer los permisos de cada quien.
+            $user->preventsLazyLoading = false;
+            $user->syncRoles([]);
+            $user->syncPermissions([]);
+        });
+    }
+
+    /** Una cuenta protegida no se elimina. */
     #[\Override]
     public function delete(): ?bool
     {
-        if ($this->is_protected) {
-            return false;
-        }
-
-        return parent::delete();
+        return $this->is_protected ? false : $this->remove();
     }
 
     /**

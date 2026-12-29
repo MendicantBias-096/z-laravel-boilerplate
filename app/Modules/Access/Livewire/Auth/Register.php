@@ -23,10 +23,10 @@ class Register extends Component
     #[Validate('required|string|max:255')]
     public string $last_name = '';
 
-    #[Validate('required|string|max:255|unique:users,username')]
+    #[Validate('required|string|max:255|unique:users,username,NULL,id,deleted_at,NULL')]
     public string $username = '';
 
-    #[Validate('required|email|max:255|unique:users,email')]
+    #[Validate('required|email|max:255|unique:users,email,NULL,id,deleted_at,NULL')]
     public string $email = '';
 
     #[Validate('required|string|min:8|confirmed')]

@@ -105,11 +105,11 @@ en dos sitios, el componente y la vista, y **se pone o se quita en los dos**:
 | Fijar una fila | `HasPinnedRow` y `resolvePinnedRow()` | `:pinned-row` y `pinnable` en las acciones |
 | Selección | `HasSelection` y `selectedCount()` | `x-ui.table.selection`, `selectable`, `:selected`, `:selecting-all` |
 | Bajar CSV | `HasExport`, `exportSelected()`, `exportUsing()` en las de `@cell` | un `x-ui.table.menu-item` |
-| Exportar, eliminar y restaurar lo elegido | `HasBulkActions`, de Platform, con `$viewPermission` y `$entityLabel` | un `menu-item` por acción |
+| Exportar, archivar, restaurar y eliminar lo elegido | `HasBulkActions`, de Platform, con `$viewPermission` y `$entityLabel` | un `menu-item` para exportar y `<x-ui.record-bulk-actions>` |
 | Otra acción masiva | un método por acción, con `applyToSelected()` | un `menu-item`, y `x-ui.table.bulk-form` si pide un valor |
 | Editar en la celda | `HasInlineEditing` y `->editable()` | — |
 | Que ocupe la pantalla y solo se desplace el cuerpo | — | `<div class="zygma-table-fit">` alrededor de la tabla, hijo directo de la raíz de la vista |
-| Vigentes, eliminados y todos | `HasSoftDeletes`, `baseQuery()`, `applyStatus()` | `x-ui.table.status` |
+| Vigentes, archivados y todos | `HasArchive`, `baseQuery()`, `applyStatus()` | `x-ui.table.status` y `<x-ui.record-actions>` |
 
 Olvidar la mitad del componente rompe la pantalla con un error. **Olvidar la de
 la vista no avisa**: el botón queda ahí y no hace nada. Por eso la prueba de cada
@@ -117,13 +117,13 @@ pieza comprueba también que su control esté en el HTML.
 
 Una acción masiva parte de `selectedModels()` sobre lo que la tabla lista, nunca
 de `$selected`: la selección llega del navegador. Y pide el mismo permiso que la
-acción de una sola fila. Si la Policy del modelo tiene `delete` o `restore`,
+acción de una sola fila. Si la Policy del modelo tiene `archive` o `delete`,
 decide además sobre cada fila (R39): sola, la acción se niega; entre varias, la
 fila se queda como está.
 
 Si alguna fila no admite la acción, el diálogo dice cuántas se quedan y por qué:
 en Roles, `deletableQuery()` deja fuera los de plataforma y los que tienen
-usuarios. Roles es también el ejemplo de tabla completa sin papelera.
+usuarios. Roles es también el ejemplo de tabla completa sin archivo.
 
 El resto de la API está en `vendor/zygma/tables/README.md` y en los PHPDoc de
 `Column` y `Filter`.
@@ -155,12 +155,13 @@ El resto de la API está en `vendor/zygma/tables/README.md` y en los PHPDoc de
 - **Los colores salen de `resources/css/theme/_tokens.css`.** Si una versión
   nueva pide un token que falta en el tema, o que en oscuro pintaría el color
   del claro, `TemaDePaquetesTest` falla y dice cuál.
-- **Con `HasSoftDeletes`, lo que la tabla lista y lo que sus acciones alcanzan
+- **Con `HasArchive`, lo que la tabla lista y lo que sus acciones alcanzan
   salen del mismo sitio: `baseQuery()`.** `render()` pagina
-  `applyTable(applyStatus($this->baseQuery()))`, y eliminar o restaurar buscan el
-  registro ahí dentro. Una acción propia hace lo mismo con `findInScope($id)`: un
+  `applyTable(applyStatus($this->baseQuery()))`, y archivar, restaurar o eliminar
+  buscan el registro ahí dentro. Una acción propia hace lo mismo con `findInScope($id)`: un
   `Modelo::find($id)` alcanza filas que la tabla no enseña, porque el id llega
-  del navegador. Lo propio de la tabla al eliminar va en `afterSoftDelete()`.
+  del navegador. Lo propio de la tabla va en `afterArchive()` y
+  `afterDelete()`.
 
 ## Mejorar cuando
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * Los permisos del módulo. Un recurso sin lista recibe los básicos: `view`,
- * `create`, `update`, `delete` y `restore`.
+ * `create`, `update`, `archive` y `delete`.
  *
  * Sus nombres en pantalla salen de `Resources/lang/{es,en}/permissions.php`.
  */

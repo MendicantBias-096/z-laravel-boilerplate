@@ -20,10 +20,10 @@ class PermissionCatalog
     /**
      * Lo que recibe un recurso que no lista los suyos.
      *
-     * Archivar es `delete`, que aquí manda a «Eliminados»; `restore` lo trae de
-     * vuelta. Un modelo sin papelera lista los suyos y deja `restore` fuera.
+     * `archive` archiva y restaura; `delete` elimina para siempre (R59). Un modelo sin
+     * archivo lista los suyos y deja `archive` fuera.
      */
-    public const BASIC_VERBS = ['view', 'create', 'update', 'delete', 'restore'];
+    public const BASIC_VERBS = ['view', 'create', 'update', 'archive', 'delete'];
 
     /**
      * Repetirla no cambia nada: con la configuración en caché ya viene sumada.

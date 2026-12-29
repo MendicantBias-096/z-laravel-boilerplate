@@ -48,6 +48,10 @@ class UserPolicy
             return Response::denyAsNotFound();
         }
 
+        if ($user->isArchived()) {
+            return Response::deny(__('access::users.no_archived_edit'));
+        }
+
         return Response::allow();
     }
 }

@@ -32,7 +32,7 @@ from its provider. Nothing in `Access` changes.
 return [
     'icon' => 'lucide-receipt',
     'resources' => [
-        'invoices',                    // view, create, update, delete, restore
+        'invoices',                    // view, create, update, archive, delete
         'credit-notes' => ['view'],    // only these
     ],
 ];
@@ -43,8 +43,8 @@ return [
 $this->mergeConfigFrom(__DIR__.'/Config/permissions.php', 'permissions.billing');
 ```
 
-- `delete` sends the record to the trash and `restore` brings it back. A model
-  without `SoftDeletes` lists its verbs and leaves `restore` out.
+- `archive` archives and restores; `delete` is for good (R59). A model without
+  `Archivable` lists its verbs and leaves `archive` out.
 - The names on screen are in the module's `permissions.php` language files:
   `group`, `resources.{resource}`, `verbs.{verb}` for a verb of its own, and
   `descriptions.{resource}.{verb}`, nested.

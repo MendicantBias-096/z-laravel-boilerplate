@@ -52,10 +52,10 @@ class AccionesMasivasTest extends TestCase
 
         Livewire::test(Table::class)
             ->set('selected', $users->map(fn (User $user): string => (string) $user->id)->all())
-            ->call('deleteSelected');
+            ->call('archiveSelected');
 
         $this->assertCount(1, $admin->notifications);
-        $this->assertStringContainsString('3', $admin->notifications->sole()->data['message']);
+        $this->assertSame(trans_choice('access::notifications.user_archived_bulk', 3), $admin->notifications->sole()->data['message']);
     }
 
     /** Quien deja de ser administrador no se queda con lo que podía por serlo. */
@@ -73,7 +73,7 @@ class AccionesMasivasTest extends TestCase
 
         $user = $user->fresh();
         $this->assertSame(['user'], $user?->getRoleNames()->all());
-        $this->assertFalse($user->can('access.users.delete'));
+        $this->assertFalse($user->can('access.users.archive'));
     }
 
     /** Lo mismo que deja la ficha: lo que tiene aparte no era del rol anterior. */
@@ -120,37 +120,38 @@ class AccionesMasivasTest extends TestCase
             ->assertDontSeeHtml("clearFilter('bulkRole')");
     }
 
-    public function test_a_row_deleted_or_restored_on_its_own_leaves_the_selection(): void
+    public function test_a_row_changed_on_its_own_leaves_the_selection(): void
     {
         $this->actingAs($this->createAdmin());
         [$first, $second] = User::factory()->count(2)->create();
 
         Livewire::test(Table::class)
             ->set('selected', [(string) $first->id, (string) $second->id])
-            ->call('softDelete', $first->id)
+            ->call('archive', $first->id)
             ->assertSet('selected', [(string) $second->id])
-            ->set('status', 'eliminados')
+            ->set('status', 'archivados')
             ->set('selected', [(string) $first->id])
-            ->call('restore', $first->id)
+            ->call('delete', $first->id)
             ->assertSet('selected', []);
     }
 
-    /** En «Todos» se puede marcar a uno ya eliminado: ese no se vuelve a eliminar. */
-    public function test_the_dialog_counts_only_the_users_it_will_delete(): void
+    /** En «Todos» se marcan de los dos lados: cada diálogo cuenta los suyos. */
+    public function test_each_dialog_counts_only_the_users_it_will_change(): void
     {
         $this->actingAs($this->createAdmin());
-        [$first, $second] = User::factory()->count(2)->create();
-        $first->delete();
+        [$archived, $one, $two] = User::factory()->count(3)->create();
+        $archived->archive();
+        $says = fn (string $text): \Closure => fn (string $event, array $params): bool => str_contains((string) json_encode($params, JSON_UNESCAPED_UNICODE), $text);
 
-        Livewire::test(Table::class)
+        $table = Livewire::test(Table::class)
             ->set('status', 'todos')
-            ->set('selected', [(string) $first->id, (string) $second->id])
-            ->assertSee(trans_choice('access::users.table.bulk.change_role_scope', 1))
-            ->call('confirmDeleteSelected')
-            ->assertDispatched('ts-ui:dialog', fn (string $event, array $params): bool => str_contains(
-                (string) json_encode($params, JSON_UNESCAPED_UNICODE),
-                trans_choice('access::users.table.bulk.delete_title', 1),
-            ));
+            ->set('selected', [(string) $archived->id, (string) $one->id, (string) $two->id])
+            ->assertSee(trans_choice('access::users.table.bulk.change_role_scope', 2));
+
+        $table->call('confirmArchiveSelected')
+            ->assertDispatched('ts-ui:dialog', $says(trans_choice('access::users.table.bulk.archive_title', 2)));
+        $table->call('confirmDeleteSelected')
+            ->assertDispatched('ts-ui:dialog', $says(trans_choice('access::users.table.bulk.delete_title', 1)));
     }
 
     public function test_nobody_hands_out_a_role_with_more_than_they_have(): void
@@ -170,7 +171,7 @@ class AccionesMasivasTest extends TestCase
         $this->assertSame(['user'], $user->fresh()?->getRoleNames()->all());
     }
 
-    public function test_everything_that_matches_can_be_deleted_and_restored(): void
+    public function test_everything_that_matches_can_be_archived_restored_and_deleted(): void
     {
         $this->actingAs($this->createAdmin());
         $matching = User::factory()->count(30)->create(['is_active' => false]);
@@ -179,17 +180,26 @@ class AccionesMasivasTest extends TestCase
         Livewire::test(Table::class)
             ->set('filterActive', 'inactivo')
             ->call('selectAllMatching')
-            ->call('deleteSelected');
+            ->call('archiveSelected');
 
-        $matching->each(fn (User $user) => $this->assertSoftDeleted($user));
-        $this->assertNotSoftDeleted($other);
+        $this->assertSame(30, User::query()->whereNotNull('archived_at')->count());
+        $this->assertFalse($other->refresh()->isArchived());
 
         Livewire::test(Table::class)
-            ->set('status', 'eliminados')
+            ->set('status', 'archivados')
             ->call('selectAllMatching')
             ->call('restoreSelected');
 
-        $matching->each(fn (User $user) => $this->assertNotSoftDeleted($user));
+        $this->assertSame(0, User::query()->whereNotNull('archived_at')->count());
+
+        $matching->each->archive();
+        Livewire::test(Table::class)
+            ->set('status', 'archivados')
+            ->call('selectAllMatching')
+            ->call('deleteSelected');
+
+        $matching->each(fn (User $user) => $this->assertModelMissing($user));
+        $this->assertModelExists($other);
     }
 
     /** @return array<string, array{string}> */
@@ -199,8 +209,9 @@ class AccionesMasivasTest extends TestCase
             'activar' => ['activateSelected'],
             'desactivar' => ['deactivateSelected'],
             'cambiar el rol' => ['changeRoleSelected'],
-            'eliminar' => ['deleteSelected'],
+            'archivar' => ['archiveSelected'],
             'restaurar' => ['restoreSelected'],
+            'eliminar' => ['deleteSelected'],
         ];
     }
 
@@ -228,8 +239,8 @@ class AccionesMasivasTest extends TestCase
         $protected->forceFill([
             'is_protected' => true,
             'is_active' => false,
-            // Restaurar solo tiene algo que hacer con una eliminada.
-            'deleted_at' => $action === 'restoreSelected' ? now() : null,
+            // Restaurar y eliminar solo tienen algo que hacer con una archivada.
+            'archived_at' => in_array($action, ['restoreSelected', 'deleteSelected'], true) ? now() : null,
         ])->save();
         $before = User::withTrashed()->whereKey([$admin->id, $protected->id])->orderBy('id')->get()->toArray();
 

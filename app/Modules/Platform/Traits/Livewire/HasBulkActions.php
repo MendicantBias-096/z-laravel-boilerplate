@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Lo que se hace con las filas seleccionadas de una tabla con papelera: bajar,
- * eliminar y restaurar. Va encima de `HasSoftDeletes`.
+ * Lo que se hace con las filas seleccionadas de una tabla con archivo: bajar,
+ * archivar, restaurar y eliminar. Va encima de `HasArchive`.
  *
  * El componente define además:
  *   protected string $viewPermission  — p. ej. 'access.users.view'
@@ -35,7 +35,7 @@ trait HasBulkActions
         return $this->applyTable($this->applyStatus($this->baseQuery()));
     }
 
-    /** De dónde salen los avisos: `delete_title`, `deleted`, `restored` y `nothing`. */
+    /** De dónde salen los títulos y los avisos: `archive_title`, `archived`… */
     protected function bulkTexts(): string
     {
         return 'platform::table.bulk';
@@ -56,58 +56,69 @@ trait HasBulkActions
         return $this->exportCsv($this->selectedQuery($this->listedQuery()), __($this->entityLabel));
     }
 
+    public function confirmArchiveSelected(): void
+    {
+        $this->authorize($this->archivePermission);
+
+        $this->askBulk('archive', $this->currentSelectedCount(), $this->archiveWarning());
+    }
+
+    public function archiveSelected(): void
+    {
+        $this->authorize($this->archivePermission);
+
+        $this->applyToSelected(function (Model $model): void {
+            assert(method_exists($model, 'archive'));
+            $model->archive();
+        }, 'archived', ability: 'archive');
+    }
+
+    public function restoreSelected(): void
+    {
+        $this->authorize($this->archivePermission);
+
+        $this->applyToSelected(function (Model $model): void {
+            assert(method_exists($model, 'unarchive'));
+            $model->unarchive();
+        }, 'restored', archived: true, ability: 'restore');
+    }
+
     public function confirmDeleteSelected(): void
     {
         $this->authorize($this->deletePermission);
 
-        $current = $this->hasSelection()
-            ? $this->selectedModels($this->listedQuery())->whereNull('deleted_at')
+        $chosen = $this->hasSelection()
+            ? $this->whereArchived($this->selectedQuery($this->listedQuery()), true)->get()
             : new Collection;
-        $kept = app(RecordUsage::class)->among($current)->count();
+        $used = app(RecordUsage::class)->among($chosen)->count();
 
-        if ($kept > 0 && $kept === $current->count()) {
-            $this->toast()->warning(__('platform::table.in_use.title'), __('platform::table.in_use.nothing'))->send();
-
-            return;
-        }
-
-        $this->dialog()
-            ->question(
-                trans_choice("{$this->bulkTexts()}.delete_title", $current->count() - $kept),
-                $this->deleteWarning().($kept > 0 ? ' '.trans_choice('platform::table.in_use.kept', $kept) : ''),
-            )
-            ->confirm(__('platform::table.dialog.delete.confirm'), 'deleteSelected')
-            ->cancel(__('platform::table.dialog.cancel'))
-            ->send();
-    }
-
-    /** En «Todos» también se puede marcar una eliminada, y esa no cambia. */
-    protected function currentSelectedCount(): int
-    {
-        if (! $this->hasSelection()) {
-            return 0;
-        }
-
-        $query = $this->selectedQuery($this->listedQuery());
-
-        return $query->whereNull($query->qualifyColumn('deleted_at'))->count();
+        $this->askBulk('delete', $chosen->count(), __('platform::table.dialog.delete.bulk')
+            .($used > 0 ? ' '.trans_choice('platform::table.dialog.delete.bulk_in_use', $used) : ''));
     }
 
     public function deleteSelected(): void
     {
         $this->authorize($this->deletePermission);
 
-        $this->applyToSelected(fn (Model $model): ?bool => $model->delete(), 'deleted', ability: 'delete');
+        $this->applyToSelected(fn (Model $model): ?bool => $model->delete(), 'deleted', archived: true, ability: 'delete');
     }
 
-    public function restoreSelected(): void
+    /** @param  'archive'|'delete'  $action */
+    private function askBulk(string $action, int $count, string $description): void
     {
-        $this->authorize($this->restorePermission);
+        $this->dialog()
+            ->question(trans_choice("{$this->bulkTexts()}.{$action}_title", $count), $description)
+            ->confirm(__("platform::table.dialog.{$action}.confirm"), "{$action}Selected")
+            ->cancel(__('platform::table.dialog.cancel'))
+            ->send();
+    }
 
-        $this->applyToSelected(function (Model $model): void {
-            assert(method_exists($model, 'restore'));
-            $model->restore();
-        }, 'restored', trashed: true, ability: 'restore');
+    /** En «Todos» también se puede marcar una archivada, y esa no cambia. */
+    protected function currentSelectedCount(): int
+    {
+        return $this->hasSelection()
+            ? $this->whereArchived($this->selectedQuery($this->listedQuery()), false)->count()
+            : 0;
     }
 
     /**
@@ -118,17 +129,14 @@ trait HasBulkActions
      *
      * @param  Closure(Model): mixed  $change
      * @param  string  $done  Clave de `bulkTexts()`.
-     * @param  string|null  $ability  Lo que se pregunta a la Policy: la fila que niegue se queda como está.
+     * @param  bool  $archived  De qué lado del archivo están las que cambia.
+     * @param  'archive'|'restore'|'delete'|null  $ability  Lo que se pregunta a la Policy: la fila que niegue se queda como está.
      */
-    protected function applyToSelected(Closure $change, string $done, bool $trashed = false, ?string $ability = null): void
+    protected function applyToSelected(Closure $change, string $done, bool $archived = false, ?string $ability = null): void
     {
         $models = $this->selectedModels($this->listedQuery())
-            ->filter(fn (Model $model): bool => ($model->getAttribute('deleted_at') !== null) === $trashed)
+            ->filter(fn (Model $model): bool => ($model->getAttribute('archived_at') !== null) === $archived)
             ->filter(fn (Model $model): bool => $ability === null || $this->recordAllows($ability, $model));
-
-        if ($ability === 'delete') {
-            $models = $models->diff(app(RecordUsage::class)->among($models));
-        }
 
         DB::transaction(fn () => $models->each(function (Model $model) use ($change): void {
             $change($model);

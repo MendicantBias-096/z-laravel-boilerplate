@@ -7,17 +7,13 @@ namespace App\Modules\Access\Tests\Feature\Users;
 use App\Modules\Access\Livewire\Users\Table;
 use App\Modules\Access\Models\User;
 use App\Modules\Platform\Exceptions\RecordInUseException;
+use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-/**
- * Lo que otro registro usa tampoco se archiva (R59).
- *
- * Usa `sessions` como si un módulo hubiera declarado que apunta a `users`: tiene la
- * columna y no la llave, que es lo que pasa entre dos módulos de negocio.
- */
+/** Eliminar tiene dos desenlaces, y el diálogo dice antes cuál toca (R59). */
 class UsuarioEnUsoTest extends TestCase
 {
     use RefreshDatabase;
@@ -26,87 +22,77 @@ class UsuarioEnUsoTest extends TestCase
     {
         parent::setUp();
 
-        // Dos usos: el segundo, sin filas, no tapa al primero.
-        config(['usage.shop' => ['users' => ['sessions.user_id', 'personal_access_tokens.tokenable_id']]]);
+        // Además de `audits`, un segundo uso sin filas no tapa al primero.
+        config(['usage.shop' => ['users' => ['sessions.user_id']]]);
         $this->actingAs($this->createAdmin());
     }
 
-    public function test_code_cannot_archive_it(): void
-    {
-        $user = $this->usedUser();
-
-        $this->assertThrows(fn () => $user->delete(), RecordInUseException::class);
-
-        $this->assertNotSoftDeleted($user);
-    }
-
     /** Negarse a medias sería peor: Spatie le quita los roles antes de borrarlo. */
-    public function test_a_refused_delete_leaves_its_roles_in_place(): void
+    public function test_a_refused_erase_leaves_its_roles_in_place(): void
     {
-        $user = $this->usedUser()->assignRole('user');
+        $user = $this->archivedAuthor()->assignRole('user');
 
         $this->assertThrows(fn () => $user->forceDelete(), RecordInUseException::class);
 
         $this->assertSame(['user'], $user->fresh()?->getRoleNames()->all());
     }
 
-    public function test_the_screen_says_why_and_asks_nothing(): void
+    public function test_who_did_something_is_deleted_but_the_row_stays(): void
     {
-        $user = $this->usedUser();
-        $reason = __('platform::table.in_use.description', ['uses' => __('platform::table.in_use.other').' (2)']);
+        $user = $this->archivedAuthor();
+
+        Livewire::test(Table::class)
+            ->set('status', 'archivados')
+            ->call('confirmDelete', $user->id)
+            ->assertDispatched('ts-ui:dialog', $this->says(__('platform::table.dialog.delete.in_use', ['uses' => __('platform::table.in_use.audits').' (2)'])))
+            ->call('delete', $user->id)
+            ->assertViewHas('users', fn ($users): bool => $users->isEmpty());
+
+        $this->assertSoftDeleted($user);
+    }
+
+    public function test_who_did_nothing_is_erased(): void
+    {
+        $user = User::factory()->create();
+        $user->archive();
 
         Livewire::test(Table::class)
             ->call('confirmDelete', $user->id)
-            ->assertNotDispatched('ts-ui:dialog')
-            ->assertDispatched('ts-ui:toast', fn (string $event, array $params): bool => $this->says($params, $reason));
+            ->assertDispatched('ts-ui:dialog', $this->says(__('platform::table.dialog.delete.unused')))
+            ->call('delete', $user->id);
 
-        // El diálogo pudo abrirse antes de que alguien lo usara.
-        Livewire::test(Table::class)
-            ->call('softDelete', $user->id)
-            ->assertDispatched('ts-ui:toast', fn (string $event, array $params): bool => $this->says($params, $reason));
-
-        $this->assertNotSoftDeleted($user);
+        $this->assertModelMissing($user);
     }
 
-    public function test_a_bulk_delete_keeps_what_is_in_use_and_says_so(): void
+    public function test_a_bulk_delete_says_how_many_are_in_use(): void
     {
-        [$used, $free] = [$this->usedUser(), User::factory()->create()];
+        [$used, $free] = [$this->archivedAuthor(), User::factory()->create()];
+        $free->archive();
 
         Livewire::test(Table::class)
+            ->set('status', 'archivados')
             ->set('selected', [(string) $used->id, (string) $free->id])
             ->call('confirmDeleteSelected')
-            ->assertDispatched('ts-ui:dialog', fn (string $event, array $params): bool => $this->says($params, trans_choice('access::users.table.bulk.delete_title', 1))
-                && $this->says($params, trans_choice('platform::table.in_use.kept', 1)))
+            ->assertDispatched('ts-ui:dialog', $this->says(trans_choice('platform::table.dialog.delete.bulk_in_use', 1)))
             ->call('deleteSelected');
 
-        $this->assertNotSoftDeleted($used);
-        $this->assertSoftDeleted($free);
+        $this->assertSoftDeleted($used);
+        $this->assertModelMissing($free);
     }
 
-    public function test_a_selection_all_in_use_asks_nothing(): void
-    {
-        Livewire::test(Table::class)
-            ->set('selected', [(string) $this->usedUser()->id])
-            ->call('confirmDeleteSelected')
-            ->assertNotDispatched('ts-ui:dialog')
-            ->assertDispatched('ts-ui:toast', fn (string $event, array $params): bool => $this->says($params, __('platform::table.in_use.nothing')));
-    }
-
-    /** Dos sesiones: el aviso cuenta filas. */
-    private function usedUser(): User
+    /** Con dos acciones suyas en el historial: el diálogo cuenta filas. */
+    private function archivedAuthor(): User
     {
         $user = User::factory()->create();
-
-        foreach (['a', 'b'] as $suffix) {
-            DB::table('sessions')->insert(['id' => "{$user->id}{$suffix}", 'user_id' => $user->id, 'payload' => '', 'last_activity' => 0]);
-        }
+        $user->archive();
+        $audit = ['user_type' => 'user', 'user_id' => $user->id, 'event' => 'updated', 'auditable_type' => 'role', 'auditable_id' => 1];
+        DB::table('audits')->insert([$audit, $audit]);
 
         return $user;
     }
 
-    /** @param  array<mixed>  $params */
-    private function says(array $params, string $text): bool
+    private function says(string $text): Closure
     {
-        return str_contains((string) json_encode($params, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $text);
+        return fn (string $event, array $params): bool => str_contains((string) json_encode($params, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $text);
     }
 }

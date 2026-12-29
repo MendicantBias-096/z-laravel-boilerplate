@@ -7,6 +7,7 @@ namespace App\Modules\Access\Livewire\Settings;
 use App\Modules\Access\Livewire\Concerns\InteractsWithCurrentUser;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 use TallStackUi\Traits\Interactions;
 
@@ -32,8 +33,8 @@ class AccountForm extends Component
         $user = $this->currentUser();
 
         $this->validate([
-            'username' => ['required', 'string', 'max:255', 'alpha_dash', "unique:users,username,{$userId}"],
-            'email' => ['required', 'email', 'max:255', "unique:users,email,{$userId}"],
+            'username' => ['required', 'string', 'max:255', 'alpha_dash', Rule::unique('users', 'username')->ignore($userId)->withoutTrashed()],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($userId)->withoutTrashed()],
         ]);
 
         $emailChanged = $user->email !== $this->email;

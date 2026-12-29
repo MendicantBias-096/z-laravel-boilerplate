@@ -149,7 +149,7 @@ ddev artisan make:crud
 
 Te pide el módulo, el nombre de lo que vas a guardar, un icono y los campos uno
 a uno. Al terminar recarga la aplicación: en el menú está tu listado, con
-búsqueda, filtros, papelera y descarga a CSV, y desde ahí se da de alta y se
+búsqueda, filtros, archivo y descarga a CSV, y desde ahí se da de alta y se
 edita. Los permisos también quedan creados, y el rol Admin ya los tiene.
 
 Todo lo que escribió es código tuyo, dentro de `app/Modules/`. Ábrelo y cámbialo.
