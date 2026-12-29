@@ -62,15 +62,16 @@ final class SaveUser
     }
 
     /**
-     * Lo que ya da el rol no se guarda aparte. `sync` y no el de Spatie: ese quita todo
-     * y lo vuelve a poner, y se perdería quién dio cada uno y hasta cuándo.
+     * Lo que da el rol no se agrega aparte, pero lo que ya era suyo se queda: el rol
+     * puede perderlo mañana. `sync` y no el de Spatie: ese quita todo y lo vuelve a
+     * poner, y se perdería quién dio cada uno y hasta cuándo.
      *
-     * @param  array<string, string|null>  $permissions
+     * @param  array<string, string|null>  $permissions  Los suyos; el que falte se le quita.
      */
     private function saveExtraPermissions(User $actor, User $user, array $permissions): void
     {
-        $permissions = array_diff_key($permissions, $user->getPermissionsViaRoles()->pluck('name', 'name')->all());
         $current = $user->permissions()->get()->keyBy('name');
+        $permissions = array_diff_key($permissions, $user->getPermissionsViaRoles()->keyBy('name')->diffKeys($current)->all());
         $rows = [];
 
         foreach (Permission::query()->whereIn('name', array_keys($permissions))->pluck('id', 'name') as $name => $id) {

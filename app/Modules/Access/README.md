@@ -28,13 +28,19 @@ le llega en vivo a quien lo tiene: si el rol cambia, a esa persona le cambia. Lo
 que alguien necesita de más se le da aparte, en su ficha, sin otro usuario ni otro
 rol. Nadie tiene menos que su rol; para eso se le cambia el rol.
 
+**Lo asignado a una persona no lo toca el rol.** Se quita a mano o cuando vence. Si su
+rol también lo da, la fila se queda: el día que el rol lo pierda, o la persona cambie de
+rol, lo conserva. La ficha lo dice, y el listado no lo cuenta como adicional porque hoy no
+le da nada de más. Tomar los permisos de otro rol es una copia de ese día.
+
 Esos permisos adicionales son los directos de Spatie, con tres columnas más en
 `model_has_permissions`: `expires_on` (el último día que valen; vacío, sin
 vencimiento), `granted_by` y `granted_at`. Al leer:
 
 - `$user->can(…)` cuenta los del rol y los adicionales sin vencer. Un permiso
   vencido deja de contar solo, sin tarea programada.
-- `$user->extraPermissions` es lo que tiene además de su rol.
+- `$user->permissions` es todo lo asignado a la persona, y `$user->extraPermissions`, la
+  parte que su rol no le da.
 - `$user->canGrant(…)` dice si puede repartirlo: lo prestado con fecha no se reparte.
 - `User::permission(…)` también los descarta. `$permission->users` y las consultas a
   mano sobre `model_has_permissions` no: ahí se filtra `expires_on`.

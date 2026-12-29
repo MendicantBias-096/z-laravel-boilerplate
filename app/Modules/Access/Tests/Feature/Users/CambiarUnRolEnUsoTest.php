@@ -41,7 +41,7 @@ class CambiarUnRolEnUsoTest extends TestCase
             ->assertDispatched('ts-ui:dialog', function (string $event, array $params) use (&$dialog): bool {
                 $dialog = $params;
 
-                return $params['description'] === trans_choice('access::roles.form.losing', 1);
+                return $params['description'] === trans_choice('access::roles.form.losing', 1).' '.trans_choice('access::roles.form.keeping', 1);
             });
         $this->assertTrue($loses->fresh()?->can('access.users.create'));
 
@@ -58,6 +58,18 @@ class CambiarUnRolEnUsoTest extends TestCase
 
         User::factory()->create()->assignRole('asesor');
         $this->form()->set('permissionList', ['access.users.view', 'access.roles.view'])->call('save')->assertRedirect(route('access.roles.index'));
+    }
+
+    /** Agregar no se pregunta, pero se dice a cuántas personas les llegó. */
+    public function test_it_says_how_many_people_got_something_new(): void
+    {
+        User::factory()->count(2)->create()->each->assignRole('asesor');
+        // Ya se lo habían dado aparte: a esta no le llega nada nuevo.
+        User::factory()->create()->assignRole('asesor')->givePermissionTo('access.roles.view');
+
+        $this->form()->set('permissionList', ['access.users.view', 'access.users.create', 'access.roles.view'])->call('save');
+
+        $this->assertStringContainsString(trans_choice('access::roles.form.reached', 2), json_encode(session()->all(), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
     }
 
     /** El código pregunta por él: cambiarlo rompería cada «si es asesor». */

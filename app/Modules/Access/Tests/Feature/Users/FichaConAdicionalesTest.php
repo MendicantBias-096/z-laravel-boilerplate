@@ -104,6 +104,56 @@ class FichaConAdicionalesTest extends TestCase
         );
     }
 
+    /** Un cambio en el rol no toca lo suyo, ni guardando la ficha en medio. */
+    public function test_what_was_given_to_a_person_stays_when_their_role_gives_it_too(): void
+    {
+        $until = today()->addWeek()->toDateString();
+        $giver = $this->createAdmin();
+        $this->ana->permissions()->attach(Permission::findByName('access.users.create'), ['expires_on' => $until, 'granted_by' => $giver->id, 'granted_at' => now()->subYear()]);
+        $asesor = Role::findByName('asesor')->givePermissionTo('access.users.create');
+
+        $this->form()
+            ->assertSee(__('access::users.form.also_role'))
+            ->set('form.first_name', 'Ana María')
+            ->call('save')
+            ->assertHasNoErrors();
+        $asesor->revokePermissionTo('access.users.create');
+
+        $own = $this->ana->fresh()?->permissions->sole();
+        $this->assertSame('access.users.create', $own?->name);
+        $this->assertSame([$until, $giver->id], [$own->pivot->expires_on, $own->pivot->granted_by]);
+    }
+
+    public function test_going_to_another_role_and_back_keeps_what_was_theirs(): void
+    {
+        $this->ana->givePermissionTo('access.users.create');
+
+        $this->form()->set('form.role', 'auxiliar')->call('save')->assertHasNoErrors();
+        $this->form()->set('form.role', 'asesor')->call('save')->assertHasNoErrors();
+
+        $this->assertTrue($this->ana->fresh()?->can('access.users.create'));
+        $this->assertFalse($this->ana->fresh()?->can('access.roles.view'));
+    }
+
+    public function test_what_the_role_gives_too_can_be_taken_away_by_hand(): void
+    {
+        $this->ana->givePermissionTo('access.users.create');
+        Role::findByName('asesor')->givePermissionTo('access.users.create');
+
+        $this->form()->call('removeExtra', 'access.users.create')->call('save')->assertHasNoErrors();
+
+        $this->assertCount(0, $this->ana->fresh()->permissions ?? []);
+        $this->assertTrue($this->ana->fresh()?->can('access.users.create'));
+    }
+
+    /** Marcarlo y luego elegir un rol que ya lo trae no lo vuelve suyo. */
+    public function test_what_the_new_role_gives_is_not_added_apart(): void
+    {
+        $this->form()->set('permissionList', ['access.users.create'])->set('form.role', 'auxiliar')->call('save')->assertHasNoErrors();
+
+        $this->assertCount(0, $this->ana->fresh()->permissions ?? []);
+    }
+
     /** Sin esto, apagar la fila diría que le quitó algo que el rol le sigue dando. */
     public function test_a_master_checkbox_leaves_the_role_alone(): void
     {

@@ -169,7 +169,7 @@ class Form extends Component
                 'is_active' => $this->record->is_active,
             ]);
 
-            $this->originalPermissions = $this->record->extraPermissions
+            $this->originalPermissions = $this->record->permissions
                 ->mapWithKeys(fn (Permission $own): array => [$own->name => $own->getRelationValue('pivot')->expires_on])->all();
             $this->restorePermissions();
         }
@@ -209,7 +209,8 @@ class Form extends Component
     }
 
     /**
-     * Lo que se guarda aparte de su rol: nombre => último día.
+     * Lo asignado a la persona: nombre => último día. Lo que da su rol no se agrega, pero
+     * lo que ya era suyo sigue siéndolo aunque el rol también lo dé.
      *
      * Sin `#[Computed]`: una petición puede traer varias llamadas, y se guardaría lo
      * memorizado antes de que cambiara la lista que se valida.
@@ -220,7 +221,7 @@ class Form extends Component
     {
         $extras = [];
 
-        foreach (array_diff($this->permissionList, $this->lockedPermissions) as $name) {
+        foreach (array_diff($this->permissionList, array_diff($this->lockedPermissions, array_keys($this->originalPermissions))) as $name) {
             $extras[$name] = ($this->expirations[$this->expiryKey($name)] ?? null) ?: null;
         }
 
@@ -235,7 +236,7 @@ class Form extends Component
             return [];
         }
 
-        $granted = $this->record->extraPermissions->mapWithKeys(fn (Permission $own): array => [$own->name => $own->getRelationValue('pivot')]);
+        $granted = $this->record->permissions->mapWithKeys(fn (Permission $own): array => [$own->name => $own->getRelationValue('pivot')]);
         $granters = User::withTrashed()->with('profile')->findMany($granted->pluck('granted_by')->filter()->unique())->keyBy('id');
 
         // De los de antes de esta función no se sabe quién fue.
