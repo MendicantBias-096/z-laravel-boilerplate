@@ -63,22 +63,24 @@ final class SaveUser
 
     /**
      * Lo que da el rol no se agrega aparte, pero lo que ya era suyo se queda: el rol
-     * puede perderlo mañana. `sync` y no el de Spatie: ese quita todo y lo vuelve a
-     * poner, y se perdería quién dio cada uno y hasta cuándo.
+     * puede perderlo mañana, y mientras lo dé no cambia de vencimiento. `sync` y no el de
+     * Spatie: ese quita todo y lo vuelve a poner, y se perdería quién dio cada uno y
+     * hasta cuándo.
      *
      * @param  array<string, string|null>  $permissions  Los suyos; el que falte se le quita.
      */
     private function saveExtraPermissions(User $actor, User $user, array $permissions): void
     {
         $current = $user->permissions()->get()->keyBy('name');
-        $permissions = array_diff_key($permissions, $user->getPermissionsViaRoles()->keyBy('name')->diffKeys($current)->all());
+        $fromRole = $user->getPermissionsViaRoles()->keyBy('name');
+        $permissions = array_diff_key($permissions, $fromRole->diffKeys($current)->all());
         $rows = [];
 
         foreach (Permission::query()->whereIn('name', array_keys($permissions))->pluck('id', 'name') as $name => $id) {
             $before = $current->get($name)?->getRelationValue('pivot');
             $until = $permissions[$name];
 
-            $rows[$id] = $before !== null && $before->expires_on === $until
+            $rows[$id] = $before !== null && ($before->expires_on === $until || $fromRole->has($name))
                 ? $before->only(['expires_on', 'granted_by', 'granted_at'])
                 : ['expires_on' => $until, 'granted_by' => $actor->id, 'granted_at' => now()];
         }

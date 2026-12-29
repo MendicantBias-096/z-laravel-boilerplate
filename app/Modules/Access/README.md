@@ -30,8 +30,9 @@ rol. Nadie tiene menos que su rol; para eso se le cambia el rol.
 
 **Lo asignado a una persona no lo toca el rol.** Se quita a mano o cuando vence. Si su
 rol también lo da, la fila se queda: el día que el rol lo pierda, o la persona cambie de
-rol, lo conserva. La ficha lo dice, y el listado no lo cuenta como adicional porque hoy no
-le da nada de más. Tomar los permisos de otro rol es una copia de ese día.
+rol, lo conserva. Mientras el rol lo dé no se le puede poner vencimiento, porque quitárselo
+un día no le quitaría nada. La ficha lo dice, y el listado no lo cuenta como adicional porque
+hoy no le da nada de más. Tomar los permisos de otro rol es una copia de ese día.
 
 Esos permisos adicionales son los directos de Spatie, con tres columnas más en
 `model_has_permissions`: `expires_on` (el último día que valen; vacío, sin

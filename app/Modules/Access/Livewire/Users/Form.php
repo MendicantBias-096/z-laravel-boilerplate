@@ -210,7 +210,8 @@ class Form extends Component
 
     /**
      * Lo asignado a la persona: nombre => último día. Lo que da su rol no se agrega, pero
-     * lo que ya era suyo sigue siéndolo aunque el rol también lo dé.
+     * lo que ya era suyo sigue siéndolo aunque el rol también lo dé. Mientras lo dé no se
+     * le cambia el vencimiento: quitárselo un día no le quitaría nada.
      *
      * Sin `#[Computed]`: una petición puede traer varias llamadas, y se guardaría lo
      * memorizado antes de que cambiara la lista que se valida.
@@ -220,9 +221,12 @@ class Form extends Component
     public function extras(): array
     {
         $extras = [];
+        $fromRole = $this->lockedPermissions;
 
-        foreach (array_diff($this->permissionList, array_diff($this->lockedPermissions, array_keys($this->originalPermissions))) as $name) {
-            $extras[$name] = ($this->expirations[$this->expiryKey($name)] ?? null) ?: null;
+        foreach (array_diff($this->permissionList, array_diff($fromRole, array_keys($this->originalPermissions))) as $name) {
+            $extras[$name] = in_array($name, $fromRole, true)
+                ? $this->originalPermissions[$name]
+                : (($this->expirations[$this->expiryKey($name)] ?? null) ?: null);
         }
 
         return $extras;
@@ -298,18 +302,22 @@ class Form extends Component
 
         unset($this->chosenRole, $this->lockedPermissions);
 
-        // La fecha de uno que ya se desmarcó no se ve, y detendría el guardado.
-        $this->expirations = array_intersect_key($this->expirations, array_flip(array_map($this->expiryKey(...), array_keys($this->extras()))));
+        // Solo las fechas que se ven: la de uno ya desmarcado detendría el guardado
+        // sin decir por qué.
+        $dates = array_map(
+            fn (string $name): string => "expirations.{$this->expiryKey($name)}",
+            array_diff(array_keys($this->extras()), $this->lockedPermissions),
+        );
 
-        $this->saveShowingErrors(function (): void {
+        $this->saveShowingErrors(function () use ($dates): void {
             $this->validate(['photo' => ['nullable', 'image', 'max:2048']]);
             $this->form->validate();
             $this->validate([
                 'permissionList' => ['array'],
                 'permissionList.*' => ['string', new GrantablePermission($this->currentUser())],
-                'expirations.*' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
+                ...array_fill_keys($dates, ['nullable', 'date_format:Y-m-d', 'after_or_equal:today']),
                 'form.role' => ['nullable', 'exists:roles,name', new GrantableRole($this->currentUser())],
-            ], attributes: ['expirations.*' => __('access::users.form.until')]);
+            ], attributes: array_fill_keys($dates, __('access::users.form.until')));
         });
 
         $save->handle($this->currentUser(), $this->form->toData($this->extras(), $this->photo), $this->record);

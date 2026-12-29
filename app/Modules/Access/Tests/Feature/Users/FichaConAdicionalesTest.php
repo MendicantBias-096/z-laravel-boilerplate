@@ -113,7 +113,7 @@ class FichaConAdicionalesTest extends TestCase
         $asesor = Role::findByName('asesor')->givePermissionTo('access.users.create');
 
         $this->form()
-            ->assertSee(__('access::users.form.also_role'))
+            ->assertSee(__('access::users.form.no_date_but', ['date' => today()->addWeek()->isoFormat('LL')]))
             ->set('form.first_name', 'Ana María')
             ->call('save')
             ->assertHasNoErrors();
@@ -144,6 +144,40 @@ class FichaConAdicionalesTest extends TestCase
 
         $this->assertCount(0, $this->ana->fresh()->permissions ?? []);
         $this->assertTrue($this->ana->fresh()?->can('access.users.create'));
+    }
+
+    /** El rol lo da siempre: ponerle fecha a lo asignado no se lo quitaría a nadie. */
+    public function test_what_the_role_gives_takes_no_date_until_the_role_changes_back(): void
+    {
+        $this->ana->givePermissionTo('access.users.create');
+        $until = today()->addWeek()->toDateString();
+
+        $form = $this->form()
+            ->assertSeeHtml('wire:model.live="expirations.access:users:create"')
+            ->set('expirations', ['access:users:create' => $until])
+            ->set('form.role', 'auxiliar')
+            ->assertDontSeeHtml('wire:model.live="expirations.access:users:create"')
+            ->assertSee(__('access::users.form.no_date'));
+        $this->assertSame(['access.users.create' => null], $form->instance()->extras());
+
+        $form->set('form.role', 'asesor')->assertSeeHtml('wire:model.live="expirations.access:users:create"');
+        $this->assertSame(['access.users.create' => $until], $form->instance()->extras());
+    }
+
+    /** Lo que se dio hasta un día termina ese día, aunque hoy el rol también lo dé. */
+    public function test_a_date_it_already_had_is_kept_and_shown(): void
+    {
+        $until = today()->addWeek();
+        $this->ana->permissions()->attach(Permission::findByName('access.users.create'), ['expires_on' => $until->toDateString()]);
+
+        $this->form()
+            ->set('form.role', 'auxiliar')
+            ->assertSee(__('access::users.form.no_date_but', ['date' => $until->isoFormat('LL')]))
+            ->set('expirations', ['access:users:create' => 'no es una fecha'])
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertSame($until->toDateString(), $this->ana->fresh()?->permissions->first()?->getRelationValue('pivot')->expires_on);
     }
 
     /** Marcarlo y luego elegir un rol que ya lo trae no lo vuelve suyo. */

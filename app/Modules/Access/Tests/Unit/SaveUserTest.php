@@ -105,6 +105,17 @@ class SaveUserTest extends TestCase
         $this->assertEquals(['access.users.view' => [null, $ana->id], 'access.users.create' => ['2027-02-15', $beto->id]], $given);
     }
 
+    /** Vale también para quien guarda sin pasar por la ficha. */
+    public function test_the_date_of_what_the_role_gives_does_not_change(): void
+    {
+        $actor = $this->createAdmin();
+        $user = new SaveUser()->handle($actor, $this->data(role: null, permissions: ['access.users.view' => '2027-01-15']));
+
+        new SaveUser()->handle($actor, $this->data(role: 'admin', permissions: ['access.users.view' => null]), $user);
+
+        $this->assertSame('2027-01-15', $user->fresh()->permissions->first()->pivot->expires_on);
+    }
+
     public function test_what_the_role_already_gives_is_not_stored_twice(): void
     {
         $user = new SaveUser()->handle($this->createAdmin(), $this->data(role: 'admin'));
