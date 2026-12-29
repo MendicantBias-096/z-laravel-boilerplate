@@ -24,9 +24,11 @@ return [
         'permissions_count' => '{0} Sin permisos|{1} :count permiso concedido|[2,*] :count permisos concedidos',
         'taking_away' => '¿Quitarle :count permiso a este rol?|¿Quitarle :count permisos a este rol?',
         'losing' => ':count persona deja de poder hacerlo al guardar.|:count personas dejan de poder hacerlo al guardar.',
+        'keeping' => ':count persona conserva lo que se le dio aparte.|:count personas conservan lo que se les dio aparte.',
         'take_away' => 'Sí, quitar',
         'created_desc' => 'Rol creado correctamente.',
         'updated_desc' => 'Rol actualizado correctamente.',
+        'reached' => 'Lo nuevo ya le llegó a :count persona.|Lo nuevo ya les llegó a :count personas.',
     ],
 
     'table' => [

@@ -24,9 +24,11 @@ return [
         'permissions_count' => '{0} No permissions|{1} :count permission granted|[2,*] :count permissions granted',
         'taking_away' => 'Remove :count permission from this role?|Remove :count permissions from this role?',
         'losing' => ':count person will no longer be able to do it once you save.|:count people will no longer be able to do it once you save.',
+        'keeping' => ':count person keeps what was given to them apart.|:count people keep what was given to them apart.',
         'take_away' => 'Yes, remove',
         'created_desc' => 'Role created successfully.',
         'updated_desc' => 'Role updated successfully.',
+        'reached' => ':count person already has what you added.|:count people already have what you added.',
     ],
 
     'table' => [

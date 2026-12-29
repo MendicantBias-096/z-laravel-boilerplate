@@ -12,6 +12,9 @@
                     <div class="min-w-0 flex-1 basis-48">
                         <p class="truncate text-sm font-medium text-content">{{ $label }}</p>
                         <p class="truncate text-xs text-content-muted">{{ $this->grantedNotes[$permission] ?? __('access::users.form.unsaved') }}</p>
+                        @if (in_array($permission, $this->lockedPermissions, true))
+                            <p class="text-xs text-content-muted">{{ __('access::users.form.also_role') }}</p>
+                        @endif
                     </div>
                     <div class="w-44">
                         <x-zygma-date
@@ -41,6 +44,7 @@
                 wire:model="lendRole"
                 :label="__('access::users.form.lend')"
                 :placeholder="__('access::users.form.lend_ph')"
+                :hint="__('access::users.form.lend_hint')"
                 :options="$roles"
             />
         </div>

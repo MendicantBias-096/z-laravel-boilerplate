@@ -99,6 +99,8 @@ class Form extends Component
             return;
         }
 
+        $gained = $isEdit ? $this->countPeopleWithout(array_diff($this->permissionList, $this->record->permissions->pluck('name')->all())) : 0;
+
         $save->handle(
             $this->currentUser(),
             new RoleData($this->name, $this->display_name, array_values($this->permissionList)),
@@ -106,7 +108,11 @@ class Form extends Component
         );
 
         $this->toast()
-            ->success(__('platform::app.success'), $isEdit ? __('access::roles.form.updated_desc') : __('access::roles.form.created_desc'))
+            ->success(__('platform::app.success'), match (true) {
+                $gained > 0 => __('access::roles.form.updated_desc').' '.trans_choice('access::roles.form.reached', $gained),
+                $isEdit => __('access::roles.form.updated_desc'),
+                default => __('access::roles.form.created_desc'),
+            })
             ->flash()
             ->send();
 
@@ -120,24 +126,44 @@ class Form extends Component
             return false;
         }
 
-        $removed = $this->record->permissions->whereNotIn('name', $this->permissionList)->modelKeys();
+        $removed = array_diff($this->record->permissions->pluck('name')->all(), $this->permissionList);
 
-        $people = $removed === [] ? 0 : User::query()
-            ->whereRelation('roles', 'roles.id', $this->record->id)
-            ->whereHas('permissions', fn (Builder $own): Builder => $own->whereIn('permissions.id', $removed), '<', count($removed))
-            ->count();
+        $losing = $this->countPeopleWithout($removed);
 
-        if ($people === 0) {
+        if ($losing === 0) {
             return false;
         }
 
+        $keeping = $this->people()->whereHas('permissions', fn (Builder $own): Builder => $own->whereIn('permissions.name', $removed))->count();
+        $notice = trans_choice('access::roles.form.losing', $losing);
+        $notice .= $keeping > 0 ? ' '.trans_choice('access::roles.form.keeping', $keeping) : '';
+
         $this->dialog()
-            ->question(trans_choice('access::roles.form.taking_away', count($removed)), trans_choice('access::roles.form.losing', $people))
+            ->question(trans_choice('access::roles.form.taking_away', count($removed)), $notice)
             ->confirm(__('access::roles.form.take_away'), 'save', 1)
             ->cancel(__('platform::table.dialog.cancel'))
             ->send();
 
         return true;
+    }
+
+    /**
+     * A cuántos de este rol les falta alguno entre los que se les dieron aparte: a esos
+     * les cambia algo cuando el rol lo gana o lo pierde.
+     *
+     * @param  array<int, string>  $names
+     */
+    private function countPeopleWithout(array $names): int
+    {
+        return $names === [] ? 0 : $this->people()
+            ->whereHas('permissions', fn (Builder $own): Builder => $own->whereIn('permissions.name', $names), '<', count($names))
+            ->count();
+    }
+
+    /** @return Builder<User> Quienes tienen este rol. */
+    private function people(): Builder
+    {
+        return User::query()->whereRelation('roles', 'roles.id', $this->record?->id);
     }
 
     public function render(): Factory|View

@@ -16,6 +16,8 @@ use Spatie\Permission\PermissionRegistrar;
  * pierde, porque el rol se los sigue dando; pero una copia que se quede pasa a ser un
  * adicional el día que esa persona cambie de rol.
  *
+ * Lo que se dio desde la ficha lleva fecha (`granted_at`) y no es copia: se queda.
+ *
  * Se corre una vez, al traer los permisos adicionales a un producto que ya tenía
  * usuarios. Va en un comando y no en la migración porque transforma datos (R38).
  */
@@ -27,7 +29,7 @@ class DropCopiedPermissions extends Command
 
     public function handle(PermissionRegistrar $registrar): int
     {
-        $copies = DB::table('model_has_permissions')->whereExists(fn (Builder $role): Builder => $role
+        $copies = DB::table('model_has_permissions')->whereNull('granted_at')->whereExists(fn (Builder $role): Builder => $role
             ->from('role_has_permissions')
             ->join('model_has_roles', 'model_has_roles.role_id', '=', 'role_has_permissions.role_id')
             ->whereColumn('role_has_permissions.permission_id', 'model_has_permissions.permission_id')

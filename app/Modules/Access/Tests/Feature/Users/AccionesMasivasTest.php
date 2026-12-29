@@ -94,6 +94,20 @@ class AccionesMasivasTest extends TestCase
         );
     }
 
+    /** Pasar por un rol que también lo da no lo vuelve del rol. */
+    public function test_going_to_another_role_and_back_keeps_what_was_theirs(): void
+    {
+        $this->actingAs($this->createAdmin());
+        $user = $this->createUser()->givePermissionTo('access.users.view');
+        Role::create(['name' => 'auxiliar'])->givePermissionTo('access.users.view', 'access.roles.view');
+
+        foreach (['auxiliar', 'user'] as $role) {
+            Livewire::test(Table::class)->set('selected', [(string) $user->id])->set('bulkRole', $role)->call('changeRoleSelected');
+        }
+
+        $this->assertSame(['access.users.view'], $user->fresh()?->getAllPermissions()->pluck('name')->all());
+    }
+
     /** Con dos o más, Laravel vigila las relaciones que se leen sin cargar. */
     public function test_the_role_changes_for_every_selected_user(): void
     {

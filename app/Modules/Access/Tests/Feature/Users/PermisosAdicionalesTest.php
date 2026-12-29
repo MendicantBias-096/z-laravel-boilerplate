@@ -80,17 +80,21 @@ class PermisosAdicionalesTest extends TestCase
         $user = $this->advisorWith('access.users.create');
         $user->givePermissionTo('access.users.view');
         $loose = User::factory()->create()->givePermissionTo('access.users.view');
+        // Desde la ficha queda la fecha: se le dio a propósito, aunque su rol lo repita.
+        $given = User::factory()->create()->assignRole('asesor');
+        $given->permissions()->attach(Permission::findByName('access.users.view'), ['granted_at' => now()]);
         $before = $user->fresh()?->getAllPermissions()->pluck('name')->all();
 
         $this->artisan('access:drop-copied-permissions --dry-run')->expectsOutputToContain('1 permisos');
-        $this->assertDatabaseCount('model_has_permissions', 3);
+        $this->assertDatabaseCount('model_has_permissions', 4);
 
         $this->artisan('access:drop-copied-permissions')->assertSuccessful();
 
         $this->assertEqualsCanonicalizing($before, $user->fresh()?->getAllPermissions()->pluck('name')->all());
         $this->assertTrue($loose->fresh()?->can('access.users.view'));
+        $this->assertCount(1, $given->fresh()->permissions ?? []);
         $this->assertSame(
-            ['access.users.create', 'access.users.view'],
+            ['access.users.create', 'access.users.view', 'access.users.view'],
             DB::table('model_has_permissions')->join('permissions', 'permissions.id', '=', 'permission_id')->orderBy('name')->pluck('name')->all(),
         );
     }
