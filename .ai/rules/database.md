@@ -73,9 +73,28 @@ The foreign key says what the relation is, so choose it on purpose:
 
   Rule::unique('billing_invoices', 'folio')->ignore($this->id)->withoutTrashed()
   ```
-- Between business modules there is no foreign key (R27). The module that uses the
-  record declares it in a `usage.php` inside its `Config/`: `return ['sales_customers' =>
-  ['billing_invoices.customer_id']];`, merged as `usage.{context}` in its provider.
+
+## A column that points to another business module (R27)
+
+Ask first: **without that module in the product, would mine still make sense?**
+
+| Answer | They are | What you write |
+| --- | --- | --- |
+| yes | **loose**, the default | the id without a foreign key, and a `usage.php` |
+| no | **dependent** | a line in `module_dependencies` of `config/arch.php`, then `constrained()` |
+| neither makes sense alone | **one module** | merge them |
+
+- `usage.php` goes in the `Config/` of the module that uses the record: `return
+  ['sales_customers' => ['billing_invoices.customer_id']];`, merged as `usage.{context}` in
+  its provider. Without it, the customer is erased and nobody notices: `arch:check` points
+  at the column.
+- The dependency goes one way, never with `cascadeOnDelete()`. A new line in the list is a
+  decision about the product: tell the user which module will need which.
+- In the three cases the other module's models and tables stay private. Ask its
+  `Contracts/`, listen to its `Events/` (R8, R11, R29).
+- `Access` and `Platform` come with every product: `constrained()` towards them needs no
+  line in the list. They are the base, so their own tables never point at a business module
+  (R9).
 
 ## Polymorphic columns
 

@@ -43,8 +43,8 @@ Cambiarlo después obliga a tocar tablas que ya tienen datos.
 
 ## Las tablas
 
-Las dos nuevas van en Access, porque una tabla de negocio solo puede apuntar a
-Access o a Platform (R27).
+Las dos nuevas van en Access, porque a Access y a Platform les puede apuntar la tabla
+de cualquier módulo, sin declarar nada (R27).
 
 | Tabla | Qué guarda | Lo importante |
 |-------|------------|---------------|

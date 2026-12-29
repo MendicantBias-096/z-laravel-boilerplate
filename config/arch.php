@@ -67,4 +67,17 @@ return [
         'strtolower',
         array_map('basename', glob(dirname(__DIR__).'/app/Modules/*', GLOB_ONLYDIR) ?: [])
     ),
+
+    /**
+     * Qué módulo de negocio no tiene sentido sin otro (R27).
+     *
+     * Vacía es lo normal: los módulos se hablan por contrato y por evento. Lo que se
+     * anota aquí puede llevar llave foránea hacia el otro, en un solo sentido, y a cambio
+     * ya no se instala sin él. Está en un sitio central para que cada línea nueva se vea
+     * en la revisión.
+     *
+     *     'Billing' => ['Customers'],    // una factura siempre es de un cliente
+     */
+    'module_dependencies' => [
+    ],
 ];
