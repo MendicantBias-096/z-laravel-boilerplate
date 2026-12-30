@@ -76,6 +76,7 @@ return [
 
     'matrix' => [
         'beyond' => 'You cannot grant or remove the dimmed ones: you do not have them, or you have them with an end date.',
+        'beyond_one' => 'You cannot grant or remove it: you do not have it, or you have it with an end date.',
         'and_more' => 'and :count more|and :count more',
         'filter' => 'Filter by module',
         'filter_ph' => 'All modules',

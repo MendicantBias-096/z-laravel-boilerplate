@@ -1,4 +1,5 @@
 import './bootstrap';
+import './shared-editing';
 // Alpine.js is managed by Livewire internally.
 
 // ── Dark mode ────────────────────────────────────────────────────────────────

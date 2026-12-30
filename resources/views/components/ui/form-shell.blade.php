@@ -57,6 +57,10 @@
             <span class="hidden text-content-subtle sm:inline" aria-hidden="true">&middot;</span>
             <p class="hidden min-w-0 truncate text-xs text-content-muted sm:block">{{ $description }}</p>
         @endif
+
+        @isset($aside)
+            <div class="ml-auto shrink-0">{{ $aside }}</div>
+        @endisset
     </header>
 
     <div @class([

@@ -1,4 +1,4 @@
-<div class="flex min-h-0 flex-1 flex-col">
+<div class="flex min-h-0 flex-1 flex-col" x-data="sharedEditing(@js($this->sharedEditing))">
     {{--
         El rol, en la misma caja que la ficha de usuario.
 
@@ -8,6 +8,8 @@
         cuerpo desplazándose en medio, para que «Guardar» no quede fuera de
         alcance cuando la matriz crece.
     --}}
+    <x-access::clash :clash="$this->clashDetails" />
+    <x-access::saved-strip />
     @unless ($this->isProtected)
         <x-access::beyond-reach :title="__('access::roles.form.beyond')" :permissions="$this->beyondReach" />
     @endunless
@@ -20,6 +22,8 @@
             :title="$record ? $record->display_name : __('access::roles.form.btn_create')"
             :description="__('access::roles.form.permissions_desc')"
         >
+            <x-slot name="aside"><x-access::people-here /></x-slot>
+
             <x-slot name="footer">
                 <x-ui.form-footer
                     :cancel-route="route('access.roles.index')"

@@ -6,10 +6,13 @@ namespace App\Modules\Access\Livewire\Roles;
 
 use App\Modules\Access\Actions\SaveRole;
 use App\Modules\Access\Data\RoleData;
+use App\Modules\Access\Exceptions\RecordChangedException;
 use App\Modules\Access\Livewire\Concerns\InteractsWithCurrentUser;
 use App\Modules\Access\Models\Role;
 use App\Modules\Access\Models\User;
 use App\Modules\Access\Rules\GrantablePermission;
+use App\Modules\Access\Services\RecordSnapshot;
+use App\Modules\Access\Traits\Livewire\HasSharedEditing;
 use App\Modules\Access\Traits\Livewire\WithPermissionMatrix;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -23,6 +26,7 @@ use TallStackUi\Traits\Interactions;
 
 class Form extends Component
 {
+    use HasSharedEditing;
     use Interactions;
     use InteractsWithCurrentUser;
     use WithPermissionMatrix;
@@ -40,10 +44,20 @@ class Form extends Component
     public function mount(): void
     {
         if ($this->record instanceof Role) {
-            $this->display_name = $this->record->display_name ?? $this->record->name;
             $this->name = $this->record->name;
-            $this->permissionList = $this->record->permissions->pluck('name')->toArray();
+            $this->startEditing();
         }
+    }
+
+    protected function typed(): array
+    {
+        return ['display_name' => $this->display_name, ...RecordSnapshot::fromPermissions(array_fill_keys($this->permissionList, null))];
+    }
+
+    protected function fillWith(array $fields): void
+    {
+        $this->display_name = (string) $fields['display_name'];
+        $this->permissionList = array_keys(RecordSnapshot::permissions($fields));
     }
 
     /**
@@ -94,6 +108,11 @@ class Form extends Component
             return;
         }
 
+        // Antes de validar: lo que se revisa y se guarda ya trae lo de la otra persona.
+        if (! $this->joinsChanges()) {
+            return;
+        }
+
         $this->validate([
             'display_name' => ['required', 'string', 'max:100'],
             'name' => ['required', 'string', 'max:100', Rule::unique('roles', 'name')->ignore($this->record?->id)],
@@ -107,11 +126,18 @@ class Form extends Component
 
         $gained = $isEdit ? $this->countPeopleWithout(array_diff($this->permissionList, $this->record->permissions->pluck('name')->all())) : 0;
 
-        $save->handle(
-            $this->currentUser(),
-            new RoleData($this->name, $this->display_name, array_values($this->permissionList)),
-            $this->record,
-        );
+        try {
+            $save->handle(
+                $this->currentUser(),
+                new RoleData($this->name, $this->display_name, array_values($this->permissionList)),
+                $this->record,
+                $this->opened,
+            );
+        } catch (RecordChangedException) {
+            $this->saveAgain();
+
+            return;
+        }
 
         $this->toast()
             ->success(__('platform::app.success'), match (true) {

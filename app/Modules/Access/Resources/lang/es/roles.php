@@ -76,6 +76,7 @@ return [
 
     'matrix' => [
         'beyond' => 'Los atenuados no los puedes asignar ni quitar: no los tienes, o los tienes con vencimiento.',
+        'beyond_one' => 'No lo puedes asignar ni quitar: no lo tienes, o lo tienes con vencimiento.',
         'and_more' => 'y :count más|y :count más',
         'filter' => 'Filtrar por módulo',
         'filter_ph' => 'Todos los módulos',
