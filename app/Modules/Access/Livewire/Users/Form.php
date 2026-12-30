@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace App\Modules\Access\Livewire\Users;
 
 use App\Modules\Access\Actions\SaveUser;
+use App\Modules\Access\Exceptions\RecordChangedException;
 use App\Modules\Access\Livewire\Concerns\InteractsWithCurrentUser;
 use App\Modules\Access\Livewire\Forms\UserForm;
 use App\Modules\Access\Models\Role;
 use App\Modules\Access\Models\User;
 use App\Modules\Access\Rules\GrantablePermission;
 use App\Modules\Access\Rules\GrantableRole;
+use App\Modules\Access\Services\FieldMerge;
+use App\Modules\Access\Services\RecordSnapshot;
+use App\Modules\Access\Traits\Livewire\HasSharedEditing;
 use App\Modules\Access\Traits\Livewire\WithExtraPermissions;
 use App\Modules\Access\Traits\Livewire\WithPermissionMatrix;
 use App\Modules\Platform\Traits\Livewire\HasFormSections;
@@ -21,7 +25,6 @@ use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
-use Spatie\Permission\Models\Permission;
 use TallStackUi\Traits\Interactions;
 
 /**
@@ -30,6 +33,7 @@ use TallStackUi\Traits\Interactions;
 class Form extends Component
 {
     use HasFormSections;
+    use HasSharedEditing;
     use Interactions, WithFileUploads;
     use InteractsWithCurrentUser;
     use WithExtraPermissions;
@@ -104,10 +108,6 @@ class Form extends Component
      * Qué secciones tienen cambios sin guardar, para que el rail lo señale y
      * nadie se vaya creyendo que ya guardó lo que no se ve.
      *
-     * Se compara contra el registro y no contra una copia de los valores
-     * iniciales: una propiedad privada no sobrevive a la siguiente petición de
-     * Livewire, así que esa copia estaría vacía justo cuando hace falta.
-     *
      * En un alta no hay con qué comparar, y marcar todo como sucio desde el
      * primer carácter convierte el aviso en ruido.
      *
@@ -120,18 +120,13 @@ class Form extends Component
             return [];
         }
 
-        $profile = $this->record->profile;
+        $changed = FieldMerge::changed($this->opened, $this->typed());
+        $has = fn (string ...$fields): bool => array_intersect($changed, $fields) !== [];
 
         return [
-            'identity' => $this->photo !== null
-                || $this->form->first_name !== ($profile->first_name ?? '')
-                || $this->form->last_name !== ($profile->last_name ?? '')
-                || $this->form->username !== $this->record->username,
-            'account' => $this->form->email !== $this->record->email
-                || $this->form->password !== ''
-                || $this->form->is_active !== $this->record->is_active,
-            'access' => $this->extrasChanged()
-                || $this->form->role !== $this->record->getRoleNames()->first(),
+            'identity' => $this->photo !== null || $has('first_name', 'last_name', 'username'),
+            'account' => $this->form->password !== '' || $has('email', 'is_active'),
+            'access' => $this->extrasChanged() || $has('role'),
         ];
     }
 
@@ -140,22 +135,38 @@ class Form extends Component
         $this->section = $this->section ?: $this->firstSectionKey();
 
         if ($this->record instanceof User) {
-            $this->record->load('roles');
-
-            $this->form->fill([
-                'id' => $this->record->id,
-                'username' => $this->record->username,
-                'email' => $this->record->email,
-                'first_name' => $this->record->profile?->first_name ?? '',
-                'last_name' => $this->record->profile?->last_name ?? '',
-                'role' => $this->record->roles->first()?->name,
-                'is_active' => $this->record->is_active,
-            ]);
-
-            $this->originalPermissions = $this->record->permissions
-                ->mapWithKeys(fn (Permission $own): array => [$own->name => $own->getRelationValue('pivot')->expires_on])->all();
-            $this->restorePermissions();
+            $this->form->fill(['id' => $this->record->id]);
+            $this->startEditing();
         }
+    }
+
+    protected function typed(): array
+    {
+        return [
+            'username' => $this->form->username,
+            'email' => $this->form->email,
+            'first_name' => $this->form->first_name,
+            'last_name' => $this->form->last_name,
+            'is_active' => $this->form->is_active,
+            'role' => $this->form->role ?? '',
+            ...RecordSnapshot::fromPermissions($this->extras()),
+        ];
+    }
+
+    protected function fillWith(array $fields): void
+    {
+        $this->form->fill([
+            ...array_intersect_key($fields, array_flip(['username', 'email', 'first_name', 'last_name', 'is_active'])),
+            'role' => ($fields['role'] ?? '') ?: null,
+        ]);
+        $this->fillPermissions(RecordSnapshot::permissions($fields));
+        unset($this->chosenRole, $this->lockedPermissions);
+    }
+
+    /** La foto y la contraseña no se comparan: se queda la última que se guarde. */
+    protected function hasMoreToSave(): bool
+    {
+        return $this->photo !== null || $this->form->password !== '';
     }
 
     #[Computed]
@@ -195,6 +206,11 @@ class Form extends Component
             return;
         }
 
+        // Antes de validar: lo que se revisa y se guarda ya trae lo de la otra persona.
+        if (! $this->joinsChanges()) {
+            return;
+        }
+
         unset($this->chosenRole, $this->lockedPermissions);
 
         $this->saveShowingErrors(function (): void {
@@ -208,7 +224,13 @@ class Form extends Component
             ], attributes: array_fill_keys(array_keys($this->expiryRules()), __('access::users.form.until')));
         });
 
-        $save->handle($this->currentUser(), $this->form->toData($this->extras(), $this->photo), $this->record);
+        try {
+            $save->handle($this->currentUser(), $this->form->toData($this->extras(), $this->photo), $this->record, $this->opened);
+        } catch (RecordChangedException) {
+            $this->saveAgain();
+
+            return;
+        }
 
         $this->toast()
             ->success(__('platform::app.success'), $isEdit

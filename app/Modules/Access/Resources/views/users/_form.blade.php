@@ -1,4 +1,4 @@
-<div class="flex min-h-0 flex-1 flex-col">
+<div class="flex min-h-0 flex-1 flex-col" x-data="sharedEditing(@js($this->sharedEditing))">
     {{--
         El chasis de formulario del proyecto: menú de secciones a la izquierda,
         cuerpo con scroll propio a la derecha y pie anclado con los botones.
@@ -7,6 +7,8 @@
         la página —Identidad tiene cuatro campos y Accesos ochenta— y «Guardar»
         no se va nunca fuera de la vista.
     --}}
+    <x-access::clash :clash="$this->clashDetails" />
+    <x-access::saved-strip />
     <x-access::beyond-reach :title="__('access::users.form.beyond')" :permissions="$this->beyondReach" />
 
     <div class="form-card flex min-h-0 flex-1 flex-col rounded-lg border border-line lg:flex-row">
@@ -39,6 +41,8 @@
             :description="__('access::users.form.form_hint')"
             :icon="$this->sections[array_search($section, array_column($this->sections, 'key'), true) ?: 0]['icon']"
         >
+            <x-slot name="aside"><x-access::people-here /></x-slot>
+
             <x-slot name="footer">
                 <x-ui.form-footer
                     :cancel-route="route('access.users.index')"

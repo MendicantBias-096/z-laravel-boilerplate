@@ -6,15 +6,16 @@ namespace App\Modules\Access\Traits\Livewire;
 
 use App\Modules\Access\Models\Role;
 use App\Modules\Access\Models\User;
+use App\Modules\Access\Services\RecordSnapshot;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Support\Carbon;
 use Livewire\Attributes\Computed;
-use Livewire\Attributes\Locked;
 use Spatie\Permission\Models\Permission;
 
 /**
  * Lo que una persona tiene aparte de su rol: marcarlo, ponerle vencimiento, tomarlo de
- * otro rol y quitarlo. Va junto a `WithPermissionMatrix`, en la ficha de un usuario.
+ * otro rol y quitarlo. Va junto a `WithPermissionMatrix` y `HasSharedEditing`, en la
+ * ficha de un usuario.
  */
 trait WithExtraPermissions
 {
@@ -26,10 +27,6 @@ trait WithExtraPermissions
      */
     public array $expirations = [];
 
-    /** @var array<string, string|null> Los que tenía al abrir la ficha: nombre => último día. */
-    #[Locked]
-    public array $originalPermissions = [];
-
     /** El rol del que se le prestan permisos sin dárselo, y hasta cuándo. */
     public ?string $lendRole = null;
 
@@ -38,12 +35,24 @@ trait WithExtraPermissions
     /** Deja los adicionales como estaban al abrir la ficha. */
     public function restorePermissions(): void
     {
-        $this->permissionList = array_keys($this->originalPermissions);
+        $this->fillPermissions($this->originalPermissions());
+    }
+
+    /** @param  array<string, string|null>  $permissions  Nombre => último día. */
+    protected function fillPermissions(array $permissions): void
+    {
+        $this->permissionList = array_keys($permissions);
         $this->expirations = [];
 
-        foreach ($this->originalPermissions as $name => $until) {
+        foreach ($permissions as $name => $until) {
             $this->expirations[$this->expiryKey($name)] = $until;
         }
+    }
+
+    /** @return array<string, string|null> Los que tenía al abrir la ficha: nombre => último día. */
+    public function originalPermissions(): array
+    {
+        return RecordSnapshot::permissions($this->opened);
     }
 
     /**
@@ -60,10 +69,11 @@ trait WithExtraPermissions
     {
         $extras = [];
         $fromRole = $this->lockedPermissions;
+        $original = $this->originalPermissions();
 
-        foreach (array_diff($this->permissionList, array_diff($fromRole, array_keys($this->originalPermissions))) as $name) {
+        foreach (array_diff($this->permissionList, array_diff($fromRole, array_keys($original))) as $name) {
             $extras[$name] = in_array($name, $fromRole, true)
-                ? $this->originalPermissions[$name]
+                ? $original[$name]
                 : (($this->expirations[$this->expiryKey($name)] ?? null) ?: null);
         }
 
@@ -93,7 +103,7 @@ trait WithExtraPermissions
     public function extrasChanged(): bool
     {
         // Con `!=`: marcar uno y volver a quitarlo cambia el orden y nada más.
-        return $this->extras() != $this->originalPermissions;
+        return $this->extras() != $this->originalPermissions();
     }
 
     public function expiryKey(string $permission): string

@@ -56,6 +56,17 @@ negocio antes de guardar datos, porque las fechas ya guardadas no se convierten.
 Un producto que ya tenía usuarios corre una vez `access:drop-copied-permissions` al
 traer esto: antes, guardar a alguien le copiaba los permisos de su rol.
 
+**Dos personas pueden tener abierta la misma ficha, o el mismo rol.** Al guardar se
+comparan tres valores de cada campo: el que había al abrir, el guardado ahora y el
+escrito. Lo que cambió cada una se junta; si las dos cambiaron lo mismo y quedó distinto,
+no se guarda nada y se pregunta cuál se queda, un campo a la vez. La foto y la contraseña
+no se comparan: se queda la última. Vive en `HasSharedEditing`, `FieldMerge` y
+`RecordSnapshot`.
+
+Además, cada una ve en el encabezado quién más la tiene abierta, y una franja cuando esa
+persona guarda. Eso va por Reverb: pide `BROADCAST_CONNECTION=reverb`, `reverb:start` y un
+proceso de cola. Sin ellos no aparece, y la pregunta al guardar funciona igual.
+
 **Archivar a alguien le cierra la puerta, y eliminarlo suelta lo suyo.** Una cuenta
 archivada no entra, ni con sesión abierta ni por la API, y no recibe avisos; todo vuelve
 al restaurarla. Al eliminarla pierde rol, permisos adicionales, tokens y llaves de
@@ -74,7 +85,7 @@ Ninguno.
 
 ## Eventos
 
-Ninguno.
+Emite: `RecordSaved`
 
 ## Tablas
 

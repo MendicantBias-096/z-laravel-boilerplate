@@ -28,7 +28,7 @@
     $lockedReason = $locked === [] ? '' : $this->lockedReason();
     $granted = $this->grantedPermissions();
     $denied = $this->deniedPermissions;
-    $deniedReason = __('access::roles.matrix.beyond');
+    $deniedReason = __('access::roles.matrix.beyond_one');
     $isStuck = fn (array $permissions): bool => $disabled || $this->changeable($permissions) === [];
 @endphp
 
@@ -74,7 +74,7 @@
     @if ($denied !== [] && ! $disabled && $this->beyondReach === [])
         <p class="mb-4 flex items-center gap-1.5 text-xs text-content-muted">
             @svg('lucide-lock', 'size-3.5 shrink-0', ['aria-hidden' => 'true'])
-            {{ $deniedReason }}
+            {{ __('access::roles.matrix.beyond') }}
         </p>
     @endif
 

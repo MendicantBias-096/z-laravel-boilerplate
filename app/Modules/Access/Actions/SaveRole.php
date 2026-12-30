@@ -9,6 +9,8 @@ use App\Modules\Access\Models\Role;
 use App\Modules\Access\Models\User;
 use App\Modules\Access\Notifications\RoleCreatedNotification;
 use App\Modules\Access\Notifications\RoleUpdatedNotification;
+use App\Modules\Access\Services\RecordEdits;
+use App\Modules\Access\Services\RecordSnapshot;
 use App\Modules\Platform\Services\NotificationsService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -25,12 +27,14 @@ final class SaveRole
 {
     public function __construct(private readonly PermissionRegistrar $permissions) {}
 
-    public function handle(User $actor, RoleData $data, ?Role $record = null): Role
+    /** @param  array<string, string|bool>|null  $seen  Cómo estaba para quien guarda: si ya no, no se escribe. */
+    public function handle(User $actor, RoleData $data, ?Role $record = null, ?array $seen = null): Role
     {
         Gate::forUser($actor)->authorize($record === null ? 'create' : 'update', $record ?? Role::class);
         throw_if($record !== null && $actor->beyondReach($record) !== [], AuthorizationException::class);
 
-        return DB::transaction(function () use ($data, $record): Role {
+        return DB::transaction(function () use ($actor, $data, $record, $seen): Role {
+            $before = $record === null ? null : RecordSnapshot::lock($record, $seen);
             $role = $record ?? new Role;
 
             $role->fill([
@@ -41,6 +45,10 @@ final class SaveRole
             ])->save();
 
             $role->syncPermissions($data->permissions);
+
+            if ($before !== null) {
+                RecordEdits::saved($role, $actor, $before);
+            }
 
             DB::afterCommit(function () use ($record, $data): void {
                 // Spatie vacía su caché dentro de la transacción: otra petición puede
