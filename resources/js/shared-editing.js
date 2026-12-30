@@ -5,11 +5,17 @@ document.addEventListener('alpine:init', () => {
         texts,
         people: [],
         saved: null,
+        stopWatching: null,
 
         init() {
             if (!channel || !window.Echo) return;
 
             const others = (all) => all.filter((person) => person.id !== me);
+
+            // Al cortarse nadie avisa de quién se va. Al volver, `here` las trae otra vez.
+            this.stopWatching = window.Echo.connector.onConnectionChange((status) => {
+                if (status !== 'connected') this.people = [];
+            });
 
             window.Echo.join(channel)
                 .here((all) => (this.people = others(all)))
@@ -22,6 +28,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         destroy() {
+            this.stopWatching?.();
             if (channel) window.Echo?.leave(channel);
         },
 

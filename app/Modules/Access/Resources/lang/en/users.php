@@ -30,6 +30,8 @@ return [
         'role_ph' => 'No role assigned',
         'role_hint' => 'Grants all its permissions. When the role changes, so does everyone who has it.',
         'beyond' => 'You cannot change this record',
+        'role_took_over' => 'Not saved yet',
+        'role_took_over_desc' => 'While you were editing, their role started giving :permissions. It takes no end date and is not granted separately. Check it and save again.|While you were editing, their role started giving :permissions. They take no end date and are not granted separately. Check them and save again.',
         'extras' => 'Extra permissions',
         'extras_count' => '{0} Extra permissions|[1,*] Extra permissions: :count',
         'extras_desc' => 'The ones given to this person. They stay when the person changes role or the role itself changes.',

@@ -30,6 +30,8 @@ return [
         'role_ph' => 'Sin rol asignado',
         'role_hint' => 'Le da todos sus permisos. Si el rol cambia, le cambian a quien lo tenga.',
         'beyond' => 'No puedes cambiar esta ficha',
+        'role_took_over' => 'Todavía no se guarda',
+        'role_took_over_desc' => 'Mientras editabas, su rol empezó a dar :permissions. No lleva vencimiento ni se asigna aparte. Revisa y vuelve a guardar.|Mientras editabas, su rol empezó a dar :permissions. No llevan vencimiento ni se asignan aparte. Revisa y vuelve a guardar.',
         'extras' => 'Permisos adicionales',
         'extras_count' => '{0} Permisos adicionales|[1,*] Permisos adicionales: :count',
         'extras_desc' => 'Los que se le dieron a esta persona. Se quedan aunque cambie de rol o su rol cambie.',
