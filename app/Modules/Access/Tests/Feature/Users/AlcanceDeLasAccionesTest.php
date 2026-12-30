@@ -7,6 +7,7 @@ namespace App\Modules\Access\Tests\Feature\Users;
 use App\Modules\Access\Livewire\Users\Table;
 use App\Modules\Access\Models\User;
 use App\Modules\Access\Notifications\UserDeletedNotification;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
@@ -81,12 +82,18 @@ class AlcanceDeLasAccionesTest extends TestCase
         $archived->archive();
         Gate::policy(User::class, PolicyWithLock::class);
 
+        // Se dice al pedirlo, no después de confirmar. La Policy puede dar su motivo.
+        foreach (['confirmArchive' => $kept, 'confirmRestore' => $archived, 'confirmDelete' => $archived] as $question => $user) {
+            Livewire::test(Table::class)->call($question, $user->id)
+                ->assertDispatched('ts-ui:toast', fn (string $event, array $params): bool => $params['description'] === __('platform::app.not_allowed'))
+                ->assertNotDispatched('ts-ui:dialog');
+        }
         Livewire::test(Table::class)->call('archive', $kept->id)->assertForbidden();
         Livewire::test(Table::class)->call('restore', $archived->id)->assertForbidden();
         Livewire::test(Table::class)->call('delete', $archived->id)->assertForbidden();
-        Livewire::test(Table::class)->set('selected', [$kept->id, $free->id])->call('archiveSelected');
+        Livewire::test(TableThatGoesOn::class)->set('selected', [$kept->id, $free->id])->call('archiveSelected');
         foreach (['restoreSelected', 'deleteSelected'] as $action) {
-            Livewire::test(Table::class)->set('status', 'archivados')->set('selected', [$archived->id])->call($action);
+            Livewire::test(TableThatGoesOn::class)->set('status', 'archivados')->set('selected', [$archived->id])->call($action);
         }
 
         $this->assertFalse($kept->refresh()->isArchived());
@@ -166,6 +173,16 @@ class AlcanceDeLasAccionesTest extends TestCase
             ->call('setPage', 2, 'users-page')
             ->set('status', 'todos')
             ->assertSet('paginators.users-page', 1);
+    }
+}
+
+/** Sin motivo para detenerse, la fila que la Policy niega se queda y las demás siguen. */
+class TableThatGoesOn extends Table
+{
+    #[\Override]
+    protected function refusedBySelection(string $ability, Collection $models): ?string
+    {
+        return null;
     }
 }
 

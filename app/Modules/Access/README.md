@@ -46,7 +46,8 @@ vencimiento), `granted_by` y `granted_at`. Al leer:
 - `$user->beyondReach($persona)` lista lo que esa persona o ese rol tiene y el usuario no
   puede repartir. Con uno solo no guarda su ficha, no la activa ni desactiva y no le cambia
   el rol, porque quitar también es repartir. Lo decide `change` en `UserPolicy` y
-  `RolePolicy`: `update` abre la ficha, que lo avisa, y `change` deja escribir.
+  `RolePolicy`: `update` abre la ficha, que lo avisa, y `change` deja escribir. Tampoco
+  archiva, restaura ni elimina a esa persona: lo deciden `archive` y `delete` en `UserPolicy`.
 - `User::permission(…)` también los descarta. `$permission->users` y las consultas a
   mano sobre `model_has_permissions` no: ahí se filtra `expires_on`.
 

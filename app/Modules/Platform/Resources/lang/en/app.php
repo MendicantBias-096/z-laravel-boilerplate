@@ -15,6 +15,7 @@ return [
     'success' => 'Success',
     'error' => 'Error',
     'not_found' => 'The :model was not found. Someone else may have deleted it.',
+    'not_allowed' => 'You cannot do that with this record.',
     'created' => ':Model created successfully.',
     'updated' => ':Model updated successfully.',
 

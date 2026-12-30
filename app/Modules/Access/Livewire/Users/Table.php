@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Access\Livewire\Users;
 
-use App\Modules\Access\Livewire\Concerns\InteractsWithCurrentUser;
 use App\Modules\Access\Models\Role;
 use App\Modules\Access\Models\User;
 use App\Modules\Access\Notifications\UserDeletedNotification;
@@ -18,6 +17,7 @@ use App\Modules\Platform\Traits\Livewire\HasBulkActions;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Livewire\Component;
@@ -32,7 +32,7 @@ use Zygma\Tables\Filter;
 
 class Table extends Component
 {
-    use ExportsPlainText, HasArchive, HasBulkActions, HasExport, HasPinnedRow, HasSelection, HasTable, Interactions, InteractsWithCurrentUser;
+    use ExportsPlainText, HasArchive, HasBulkActions, HasExport, HasPinnedRow, HasSelection, HasTable, Interactions;
 
     protected string $viewPermission = 'access.users.view';
 
@@ -218,25 +218,22 @@ class Table extends Component
     {
         $this->authorize('access.users.update');
 
-        if (($refused = $this->refusedBySelection()) !== null) {
-            $this->toast()->error(__('platform::app.error'), $refused)->send();
-
-            return;
-        }
-
         $this->applyToSelected(
             fn (Model $user): bool => $user->update(['is_active' => $active]),
             $active ? 'activated' : 'deactivated',
+            ability: 'change',
         );
     }
 
-    /** Con uno que no se puede cambiar no se cambia a ninguno: se dice quién es. */
-    private function refusedBySelection(): ?string
+    /**
+     * Con uno que no se puede cambiar no se cambia a ninguno: se dice quién es.
+     *
+     * @param  Collection<int, covariant Model>  $models
+     */
+    protected function refusedBySelection(string $ability, Collection $models): ?string
     {
-        $refused = $this->selectedModels($this->listedQuery())
-            ->loadMissing(['roles.permissions', 'permissions', 'profile'])
-            // A los archivados no les toca ninguna de estas acciones.
-            ->reject(fn (Model $user): bool => $user->getAttribute('archived_at') !== null || $this->currentUser()->can('change', $user));
+        $refused = $models->loadMissing(['roles.permissions', 'permissions', 'profile'])
+            ->reject(fn (Model $user): bool => $this->decideOn($ability, $user)->allowed());
 
         return $refused->isEmpty() ? null : trans_choice('access::users.table.bulk.beyond', $refused->count(), [
             'names' => $refused->take(3)->pluck('name')->join(', '),
@@ -253,7 +250,7 @@ class Table extends Component
             attributes: ['bulkRole' => __('access::users.table.headers.role')],
         );
 
-        if (($refused = $this->refusedBySelection()) !== null) {
+        if (($refused = $this->refusedBySelection('change', $this->selectedWhere(archived: false))) !== null) {
             $this->addError('bulkRole', $refused);
 
             return;

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Platform\Traits\Livewire;
 
 use App\Modules\Platform\Services\RecordUsage;
-use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
@@ -118,7 +118,7 @@ trait HasArchive
     {
         $this->authorize($this->archivePermission);
 
-        $this->ask('archive', $id, $this->archiveWarning());
+        $this->ask('archive', $id, false, fn (): string => $this->archiveWarning());
     }
 
     /** Lo que pasa al archivar. La tabla lo cambia si pasa algo más. */
@@ -142,7 +142,7 @@ trait HasArchive
     {
         $this->authorize($this->archivePermission);
 
-        $this->ask('restore', $id, __('platform::table.dialog.restore.description'));
+        $this->ask('restore', $id, true, fn (): string => __('platform::table.dialog.restore.description'));
     }
 
     public function restore(string|int $id): void
@@ -160,20 +160,14 @@ trait HasArchive
     {
         $this->authorize($this->deletePermission);
 
-        $model = $this->findInScope($id, archived: true);
+        $this->ask('delete', $id, true, function (Model $model): string {
+            $usage = app(RecordUsage::class);
+            $uses = $usage->of($model);
 
-        if ($model === null) {
-            $this->rowNotFound();
-
-            return;
-        }
-
-        $usage = app(RecordUsage::class);
-        $uses = $usage->of($model);
-
-        $this->ask('delete', $id, $uses === []
-            ? __('platform::table.dialog.delete.unused')
-            : __('platform::table.dialog.delete.in_use', ['uses' => $usage->describe($uses)]));
+            return $uses === []
+                ? __('platform::table.dialog.delete.unused')
+                : __('platform::table.dialog.delete.in_use', ['uses' => $usage->describe($uses)]);
+        });
     }
 
     public function delete(string|int $id): void
@@ -186,11 +180,33 @@ trait HasArchive
         });
     }
 
-    /** @param  'archive'|'restore'|'delete'  $action  La acción y la clave de sus textos. */
-    private function ask(string $action, string|int $id, string $description): void
+    /**
+     * Pregunta antes de hacerlo. Lo que la Policy no permite se dice aquí, con su motivo:
+     * confirmar algo para que después se niegue es hacer perder el paso.
+     *
+     * @param  'archive'|'restore'|'delete'  $action  La acción y la clave de sus textos.
+     * @param  callable(Model): string  $description
+     */
+    private function ask(string $action, string|int $id, bool $archived, callable $description): void
     {
+        $model = $this->findInScope($id, $archived);
+
+        if ($model === null) {
+            $this->rowNotFound();
+
+            return;
+        }
+
+        $decision = $this->decideOn($action, $model);
+
+        if ($decision->denied()) {
+            $this->toast()->error(__('platform::app.error'), $decision->message() ?? __('platform::app.not_allowed'))->send();
+
+            return;
+        }
+
         $this->dialog()
-            ->question(__("platform::table.dialog.{$action}.title", ['model' => __($this->modelLabel)]), $description)
+            ->question(__("platform::table.dialog.{$action}.title", ['model' => __($this->modelLabel)]), $description($model))
             ->confirm(__("platform::table.dialog.{$action}.confirm"), $action, $id)
             ->cancel(__('platform::table.dialog.cancel'))
             ->send();
@@ -213,9 +229,7 @@ trait HasArchive
             return;
         }
 
-        if (! $this->recordAllows($action, $model)) {
-            throw new AuthorizationException;
-        }
+        $this->decideOn($action, $model)->authorize();
 
         $change($model);
         $this->forgetSelected($id);
@@ -236,14 +250,14 @@ trait HasArchive
      * qué puede hacer alguien, y ella, si también con este registro. Restaurar deshace un
      * archivado, así que lo decide `archive`.
      *
-     * @param  'archive'|'restore'|'delete'  $action
+     * @param  string  $action  `archive`, `restore`, `delete` u otra que la Policy decida.
      */
-    protected function recordAllows(string $action, Model $model): bool
+    protected function decideOn(string $action, Model $model): Response
     {
         $ability = $action === 'restore' ? 'archive' : $action;
         $policy = Gate::getPolicyFor($model);
 
-        return ! is_object($policy) || ! method_exists($policy, $ability) || Gate::allows($ability, $model);
+        return is_object($policy) && method_exists($policy, $ability) ? Gate::inspect($ability, $model) : Response::allow();
     }
 
     private function rowNotFound(): void

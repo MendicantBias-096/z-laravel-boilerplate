@@ -48,6 +48,43 @@ trait HasBulkActions
      */
     protected function afterBulk(string $done, int $count): void {}
 
+    /**
+     * El motivo para no hacerlo con ninguna. Sin él, la fila que la Policy niegue se
+     * queda como está y las demás siguen.
+     *
+     * @param  string  $ability  Lo que se le va a preguntar a la Policy.
+     * @param  Collection<int, covariant Model>  $models  Las que la acción alcanza.
+     */
+    protected function refusedBySelection(string $ability, Collection $models): ?string
+    {
+        return null;
+    }
+
+    /** @param  Collection<int, covariant Model>  $models */
+    private function stopsAt(string $ability, Collection $models): bool
+    {
+        $refused = $this->refusedBySelection($ability, $models);
+
+        if ($refused !== null) {
+            $this->toast()->error(__('platform::app.error'), $refused)->send();
+        }
+
+        return $refused !== null;
+    }
+
+    /**
+     * Las elegidas de un lado del archivo. En «Todos» se marcan de los dos, y cada
+     * acción toca solo las del suyo.
+     *
+     * @return Collection<int, covariant Model>
+     */
+    protected function selectedWhere(bool $archived): Collection
+    {
+        return $this->hasSelection()
+            ? $this->whereArchived($this->selectedQuery($this->listedQuery()), $archived)->get()
+            : new Collection;
+    }
+
     /** Baja lo seleccionado. «Todo» es seleccionar las que coinciden. */
     public function exportSelected(): StreamedResponse
     {
@@ -60,7 +97,11 @@ trait HasBulkActions
     {
         $this->authorize($this->archivePermission);
 
-        $this->askBulk('archive', $this->currentSelectedCount(), $this->archiveWarning());
+        $chosen = $this->selectedWhere(archived: false);
+
+        if (! $this->stopsAt('archive', $chosen)) {
+            $this->askBulk('archive', $chosen->count(), $this->archiveWarning());
+        }
     }
 
     public function archiveSelected(): void
@@ -87,9 +128,12 @@ trait HasBulkActions
     {
         $this->authorize($this->deletePermission);
 
-        $chosen = $this->hasSelection()
-            ? $this->whereArchived($this->selectedQuery($this->listedQuery()), true)->get()
-            : new Collection;
+        $chosen = $this->selectedWhere(archived: true);
+
+        if ($this->stopsAt('delete', $chosen)) {
+            return;
+        }
+
         $used = app(RecordUsage::class)->among($chosen)->count();
 
         $this->askBulk('delete', $chosen->count(), __('platform::table.dialog.delete.bulk')
@@ -130,13 +174,19 @@ trait HasBulkActions
      * @param  Closure(Model): mixed  $change
      * @param  string  $done  Clave de `bulkTexts()`.
      * @param  bool  $archived  De qué lado del archivo están las que cambia.
-     * @param  'archive'|'restore'|'delete'|null  $ability  Lo que se pregunta a la Policy: la fila que niegue se queda como está.
+     * @param  string|null  $ability  Lo que se pregunta a la Policy por cada fila.
      */
     protected function applyToSelected(Closure $change, string $done, bool $archived = false, ?string $ability = null): void
     {
-        $models = $this->selectedModels($this->listedQuery())
-            ->filter(fn (Model $model): bool => ($model->getAttribute('archived_at') !== null) === $archived)
-            ->filter(fn (Model $model): bool => $ability === null || $this->recordAllows($ability, $model));
+        $models = $this->selectedWhere($archived);
+
+        if ($ability !== null) {
+            if ($this->stopsAt($ability, $models)) {
+                return;
+            }
+
+            $models = $models->filter(fn (Model $model): bool => $this->decideOn($ability, $model)->allowed());
+        }
 
         DB::transaction(fn () => $models->each(function (Model $model) use ($change): void {
             $change($model);
