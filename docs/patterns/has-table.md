@@ -118,8 +118,14 @@ pieza comprueba también que su control esté en el HTML.
 Una acción masiva parte de `selectedModels()` sobre lo que la tabla lista, nunca
 de `$selected`: la selección llega del navegador. Y pide el mismo permiso que la
 acción de una sola fila. Si la Policy del modelo tiene `archive` o `delete`,
-decide además sobre cada fila (R39): sola, la acción se niega; entre varias, la
-fila se queda como está.
+decide además sobre cada fila (R39):
+
+- **Sola**, la acción se niega, y se dice al pedirla, en vez de preguntar. El motivo
+  es el mensaje de la Policy: `Response::deny('…')`. Con `false` sale uno genérico.
+- **Entre varias**, la fila se queda como está y las demás siguen. Si es mejor no
+  cambiar ninguna, la tabla escribe `refusedBySelection()` y devuelve el motivo, como
+  en Usuarios. Otra acción masiva entra en lo mismo con `ability:` en
+  `applyToSelected()`.
 
 Si alguna fila no admite la acción, el diálogo dice cuántas se quedan y por qué:
 en Roles, `deletableQuery()` deja fuera los de plataforma y los que tienen

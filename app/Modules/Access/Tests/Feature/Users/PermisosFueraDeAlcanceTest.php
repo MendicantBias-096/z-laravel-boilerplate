@@ -19,12 +19,13 @@ use DOMXPath;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 /**
- * Nadie asigna ni quita lo que no puede repartir, y la pantalla lo dice (ZBLP-81).
+ * Nadie asigna ni quita lo que no puede repartir, y la pantalla lo dice (ZBLP-81 y 83).
  *
  * Marta supervisa: edita usuarios y roles, y no tiene la configuración.
  */
@@ -175,6 +176,74 @@ class PermisosFueraDeAlcanceTest extends TestCase
 
         $this->assertTrue($admin->fresh()?->is_active);
         $this->assertFalse($this->ana->fresh()?->is_active);
+    }
+
+    /** Archivarla también la deja fuera, y eliminarla no tiene vuelta. */
+    public function test_archiving_restoring_or_deleting_someone_beyond_reach_says_why(): void
+    {
+        $this->marta->roles->sole()->givePermissionTo('access.users.archive', 'access.users.delete');
+        $this->ana->givePermissionTo(self::BEYOND);
+        $table = fn (): Testable => Livewire::actingAs($this->marta->fresh())->test(Table::class);
+        $saysWhy = fn (string $event, array $params): bool => $params['description'] === trans_choice('access::users.table.bulk.beyond', 1, ['names' => 'Ana Ruiz']);
+
+        $table()->call('confirmArchive', $this->ana->id)->assertDispatched('ts-ui:toast', $saysWhy)->assertNotDispatched('ts-ui:dialog');
+        $table()->call('archive', $this->ana->id)->assertForbidden();
+        $this->assertFalse($this->ana->refresh()->isArchived());
+
+        $this->ana->archive();
+        foreach (['confirmRestore', 'confirmDelete'] as $question) {
+            $table()->call($question, $this->ana->id)->assertDispatched('ts-ui:toast', $saysWhy)->assertNotDispatched('ts-ui:dialog');
+        }
+        $table()->call('restore', $this->ana->id)->assertForbidden();
+        $table()->call('delete', $this->ana->id)->assertForbidden();
+        $this->assertTrue($this->ana->fresh()?->isArchived());
+    }
+
+    public function test_archiving_restoring_or_deleting_several_stops_and_names_who(): void
+    {
+        $this->marta->roles->sole()->givePermissionTo('access.users.archive', 'access.users.delete');
+        $admin = $this->createAdmin();
+        $admin->profile()->update(['first_name' => 'Rosa', 'last_name' => 'Medina']);
+        $both = [(string) $this->ana->id, (string) $admin->id];
+        $table = fn (string $status, array $selected): Testable => Livewire::actingAs($this->marta->fresh())->test(Table::class)
+            ->set('status', $status)->set('selected', $selected);
+        $namesRosa = fn (string $event, array $params): bool => str_contains((string) $params['description'], 'Rosa Medina');
+
+        foreach (['confirmArchiveSelected', 'archiveSelected'] as $action) {
+            $table('activos', $both)->call($action)
+                ->assertDispatched('ts-ui:toast', $namesRosa)->assertNotDispatched('ts-ui:dialog')->assertNotDispatched('bulk-done');
+        }
+        $this->assertFalse($this->ana->refresh()->isArchived());
+
+        $table('activos', [$both[0]])->call('confirmArchiveSelected')->assertDispatched('ts-ui:dialog')->call('archiveSelected');
+        $this->assertTrue($this->ana->refresh()->isArchived());
+
+        $admin->archive();
+        foreach (['restoreSelected', 'confirmDeleteSelected', 'deleteSelected'] as $action) {
+            $table('archivados', $both)->call($action)
+                ->assertDispatched('ts-ui:toast', $namesRosa)->assertNotDispatched('ts-ui:dialog')->assertNotDispatched('bulk-done');
+        }
+        $this->assertTrue($this->ana->refresh()->isArchived());
+        $this->assertTrue($admin->refresh()->isArchived());
+
+        $table('archivados', [$both[0]])->call('deleteSelected')->assertDispatched('bulk-done');
+        $this->assertModelMissing($this->ana);
+    }
+
+    /** En «Todos», un archivado entre los elegidos no detiene lo que no le toca. */
+    public function test_only_those_the_action_reaches_can_stop_it(): void
+    {
+        $this->marta->roles->sole()->givePermissionTo('access.users.archive');
+        $admin = $this->createAdmin();
+        $admin->archive();
+
+        Livewire::actingAs($this->marta->fresh())->test(Table::class)
+            ->set('status', 'todos')
+            ->set('selected', [(string) $this->ana->id, (string) $admin->id])
+            ->call('archiveSelected')
+            ->assertDispatched('bulk-done');
+
+        $this->assertTrue($this->ana->fresh()?->isArchived());
     }
 
     /** La pantalla avisa; la puerta está aquí. */

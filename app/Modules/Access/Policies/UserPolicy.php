@@ -63,8 +63,34 @@ class UserPolicy
     {
         $update = $this->update($actor, $user);
 
-        return $update->allowed() && $actor->beyondReach($user) !== []
-            ? Response::deny(__('access::users.form.beyond'))
-            : $update;
+        return $update->allowed() ? $this->withinReach($actor, $user) : $update;
+    }
+
+    /** Archivarlo y restaurarlo: fuera del sistema tampoco puede lo que podía. */
+    public function archive(User $actor, User $user): Response
+    {
+        return $this->withdraw($actor, $user, 'access.users.archive');
+    }
+
+    public function delete(User $actor, User $user): Response
+    {
+        return $this->withdraw($actor, $user, 'access.users.delete');
+    }
+
+    private function withdraw(User $actor, User $user, string $permission): Response
+    {
+        return match (true) {
+            ! $actor->can($permission), $actor->id === $user->id => Response::deny(),
+            $user->is_protected => Response::denyAsNotFound(),
+            default => $this->withinReach($actor, $user),
+        };
+    }
+
+    /** Quitarle a alguien lo que uno no puede repartir también es repartirlo. */
+    private function withinReach(User $actor, User $user): Response
+    {
+        return $actor->beyondReach($user) === []
+            ? Response::allow()
+            : Response::deny(trans_choice('access::users.table.bulk.beyond', 1, ['names' => $user->name]));
     }
 }
