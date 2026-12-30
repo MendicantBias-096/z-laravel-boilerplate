@@ -206,12 +206,18 @@ class Form extends Component
             return;
         }
 
+        $assigned = $this->assignedNow();
+
         // Antes de validar: lo que se revisa y se guarda ya trae lo de la otra persona.
         if (! $this->joinsChanges()) {
             return;
         }
 
         unset($this->chosenRole, $this->lockedPermissions);
+
+        if ($this->roleTookOver($assigned)) {
+            return;
+        }
 
         $this->saveShowingErrors(function (): void {
             $this->validate(['photo' => ['nullable', 'image', 'max:2048']]);

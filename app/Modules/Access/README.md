@@ -60,8 +60,9 @@ traer esto: antes, guardar a alguien le copiaba los permisos de su rol.
 **Dos personas pueden tener abierta la misma ficha, o el mismo rol.** Al guardar se
 comparan tres valores de cada campo: el que había al abrir, el guardado ahora y el
 escrito. Lo que cambió cada una se junta; si las dos cambiaron lo mismo y quedó distinto,
-no se guarda nada y se pregunta cuál se queda, un campo a la vez. La foto y la contraseña
-no se comparan: se queda la última. Vive en `HasSharedEditing`, `FieldMerge` y
+no se guarda nada y se pregunta cuál se queda, un campo a la vez. Si mientras tanto el rol
+empezó a dar algo que se acaba de asignar, lo dice antes de guardar. La foto y la
+contraseña no se comparan: se queda la última. Vive en `HasSharedEditing`, `FieldMerge` y
 `RecordSnapshot`.
 
 Además, cada una ve en el encabezado quién más la tiene abierta, y una franja cuando esa

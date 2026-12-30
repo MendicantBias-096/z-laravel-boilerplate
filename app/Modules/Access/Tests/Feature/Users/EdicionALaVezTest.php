@@ -14,6 +14,7 @@ use App\Modules\Access\Livewire\Roles\Form as RoleForm;
 use App\Modules\Access\Livewire\Users\Form as UserForm;
 use App\Modules\Access\Models\Role;
 use App\Modules\Access\Models\User;
+use App\Modules\Access\Services\PermissionCatalog;
 use App\Modules\Access\Services\RecordSnapshot;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
@@ -165,6 +166,44 @@ class EdicionALaVezTest extends TestCase
 
         $form->set('form.first_name', 'Anabel')->call('save')->assertNoRedirect()->assertSee(__('access::users.form.beyond'));
         $this->assertSame('Ana', $this->ana->fresh()?->profile?->first_name);
+    }
+
+    /** Lo que da el rol no lleva vencimiento: a Marta se le dice que su fecha no va. */
+    public function test_an_end_date_the_new_role_leaves_out_is_said_before_saving(): void
+    {
+        Role::create(['name' => 'ventas', 'display_name' => 'Ventas'])->givePermissionTo('access.users.view');
+        $this->rosaSaves(['permissions' => ['access.users.view' => null]]);
+        $form = $this->open();
+        $this->rosaSaves(['role' => 'ventas', 'permissions' => ['access.users.view' => null]]);
+
+        $form->set('expirations.access:users:view', today()->addWeek()->toDateString())->call('save')
+            ->assertNoRedirect()->assertSet('clash', null)->assertSet('section', 'access')->assertSet('form.role', 'ventas')
+            ->assertDispatched('ts-ui:toast', fn (string $event, array $params): bool => str_contains(
+                (string) json_encode($params, JSON_UNESCAPED_UNICODE), PermissionCatalog::label('access.users.view'),
+            ))
+            ->call('save')->assertRedirect();
+    }
+
+    /** Aquí no cambió la ficha, sino el rol que tiene, y además Rosa guardó otra cosa. */
+    public function test_a_permission_the_role_starts_giving_is_said_before_saving(): void
+    {
+        $role = Role::create(['name' => 'ventas', 'display_name' => 'Ventas']);
+        $this->rosaSaves(['role' => 'ventas']);
+        $form = $this->open()->set('permissionList', ['access.users.view', 'access.roles.view']);
+        $role->givePermissionTo('access.users.view');
+        $this->rosaSaves(['role' => 'ventas', 'last_name' => 'Ruiz Peña']);
+
+        $form->call('save')->assertNoRedirect()->assertSet('section', 'access')->call('save')->assertRedirect();
+
+        $this->assertSame(['access.roles.view'], $this->ana->fresh()?->permissions->pluck('name')->all());
+    }
+
+    /** Elegir uno mismo ese rol ya lo dice en la ficha: no se pregunta otra vez. */
+    public function test_choosing_the_role_oneself_saves_at_once(): void
+    {
+        Role::create(['name' => 'ventas', 'display_name' => 'Ventas'])->givePermissionTo('access.users.view');
+
+        $this->open()->set('permissionList', ['access.users.view'])->set('form.role', 'ventas')->call('save')->assertRedirect();
     }
 
     public function test_a_role_joins_what_each_one_changed(): void

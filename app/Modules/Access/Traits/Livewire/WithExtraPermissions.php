@@ -6,10 +6,12 @@ namespace App\Modules\Access\Traits\Livewire;
 
 use App\Modules\Access\Models\Role;
 use App\Modules\Access\Models\User;
+use App\Modules\Access\Services\PermissionCatalog;
 use App\Modules\Access\Services\RecordSnapshot;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Support\Carbon;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Spatie\Permission\Models\Permission;
 
 /**
@@ -31,6 +33,18 @@ trait WithExtraPermissions
     public ?string $lendRole = null;
 
     public ?string $lendUntil = null;
+
+    /** @var list<string> Lo que daba el rol la última vez que se vio la ficha. */
+    #[Locked]
+    public array $seenFromRole = [];
+
+    public function dehydrateWithExtraPermissions(): void
+    {
+        // Con la pregunta abierta la ficha queda detrás: eso no es haberlo visto.
+        if ($this->clash === null) {
+            $this->seenFromRole = $this->lockedPermissions;
+        }
+    }
 
     /** Deja los adicionales como estaban al abrir la ficha. */
     public function restorePermissions(): void
@@ -78,6 +92,49 @@ trait WithExtraPermissions
         }
 
         return $extras;
+    }
+
+    /** @return array<string, string|null> Lo asignado sin guardar: nombre => último día. */
+    protected function assignedNow(): array
+    {
+        $original = $this->originalPermissions();
+        $assigned = [];
+
+        foreach ($this->permissionList as $name) {
+            $until = ($this->expirations[$this->expiryKey($name)] ?? null) ?: null;
+
+            if (! array_key_exists($name, $original) || $original[$name] !== $until) {
+                $assigned[$name] = $until;
+            }
+        }
+
+        return $assigned;
+    }
+
+    /**
+     * Con la ficha abierta, el rol empezó a dar algo que se acaba de asignar: no se
+     * guarda aparte ni con su fecha. Se dice una vez; al volver a guardar ya se vio.
+     *
+     * @param  array<string, string|null>  $assigned  De `assignedNow()`, antes de juntar.
+     */
+    protected function roleTookOver(array $assigned): bool
+    {
+        $extras = $this->extras();
+        $lost = array_filter(
+            array_diff(array_intersect(array_keys($assigned), $this->lockedPermissions), $this->seenFromRole),
+            fn (string $name): bool => ! array_key_exists($name, $extras) || $extras[$name] !== $assigned[$name],
+        );
+
+        if ($lost === []) {
+            return false;
+        }
+
+        $this->section = 'access';
+        $this->toast()->warning(__('access::users.form.role_took_over'), trans_choice('access::users.form.role_took_over_desc', count($lost), [
+            'permissions' => PermissionCatalog::summary(array_values($lost)),
+        ]))->send();
+
+        return true;
     }
 
     /** @return array<string, string> Quién dio cada uno y cuándo, de los que ya estaban. */
