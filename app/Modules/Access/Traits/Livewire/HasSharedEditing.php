@@ -69,7 +69,7 @@ trait HasSharedEditing
     /** Trae lo que guardó la otra persona sin tocar lo que uno lleva escrito. */
     public function bringChanges(): void
     {
-        $this->authorize('update', $this->record);
+        $this->authorize('change', $this->record);
         [$stored, $merged] = $this->merge();
 
         $this->fillWith($merged['values']);
@@ -97,7 +97,7 @@ trait HasSharedEditing
     public function sharedEditing(): array
     {
         return [
-            'channel' => $this->record !== null && $this->currentUser()->can('update', $this->record) ? RecordEdits::channel($this->record) : null,
+            'channel' => $this->record !== null && $this->currentUser()->can('change', $this->record) ? RecordEdits::channel($this->record) : null,
             'me' => $this->currentUser()->id,
             'locale' => app()->getLocale(),
             'texts' => ['here' => __('access::editing.here'), 'saved' => __('access::editing.saved'), 'saved_by_me' => __('access::editing.saved_by_me')],
@@ -168,7 +168,7 @@ trait HasSharedEditing
     protected function saveAgain(): void
     {
         $this->record?->refresh();
-        unset($this->beyondReach);
+        unset($this->beyondReach, $this->canChange);
         app()->call([$this, 'save']);
     }
 

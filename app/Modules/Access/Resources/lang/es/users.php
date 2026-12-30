@@ -94,7 +94,7 @@ return [
         'bulk' => [
             'activate' => 'Activar',
             'deactivate' => 'Desactivar',
-            'beyond' => 'No puedes cambiarle el rol a :names: tiene permisos que tú no puedes quitar.|No puedes cambiarles el rol a :count de las personas elegidas (:names): tienen permisos que tú no puedes quitar.',
+            'beyond' => 'No puedes cambiar a :names: tiene permisos que tú no puedes asignar ni quitar.|No puedes cambiar a :count de las personas elegidas (:names): tienen permisos que tú no puedes asignar ni quitar.',
             'change_role' => 'Cambiar rol',
             'change_role_scope' => 'Vas a cambiar el rol de :count usuario. Conserva sus permisos adicionales.|Vas a cambiar el rol de :count usuarios. Conservan sus permisos adicionales.',
             'change_role_placeholder' => 'Elige un rol',

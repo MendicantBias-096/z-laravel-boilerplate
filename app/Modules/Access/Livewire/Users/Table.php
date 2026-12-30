@@ -218,10 +218,29 @@ class Table extends Component
     {
         $this->authorize('access.users.update');
 
+        if (($refused = $this->refusedBySelection()) !== null) {
+            $this->toast()->error(__('platform::app.error'), $refused)->send();
+
+            return;
+        }
+
         $this->applyToSelected(
             fn (Model $user): bool => $user->update(['is_active' => $active]),
             $active ? 'activated' : 'deactivated',
         );
+    }
+
+    /** Con uno que no se puede cambiar no se cambia a ninguno: se dice quién es. */
+    private function refusedBySelection(): ?string
+    {
+        $refused = $this->selectedModels($this->listedQuery())
+            ->loadMissing(['roles.permissions', 'permissions', 'profile'])
+            // A los archivados no les toca ninguna de estas acciones.
+            ->reject(fn (Model $user): bool => $user->getAttribute('archived_at') !== null || $this->currentUser()->can('change', $user));
+
+        return $refused->isEmpty() ? null : trans_choice('access::users.table.bulk.beyond', $refused->count(), [
+            'names' => $refused->take(3)->pluck('name')->join(', '),
+        ]);
     }
 
     /** Pierde lo que daba el rol anterior y conserva lo que tiene aparte. */
@@ -234,15 +253,8 @@ class Table extends Component
             attributes: ['bulkRole' => __('access::users.table.headers.role')],
         );
 
-        // El rol que tienen se les quita, y eso también es repartir.
-        $beyond = $this->selectedModels($this->listedQuery())
-            ->loadMissing(['roles.permissions', 'permissions', 'profile'])
-            ->filter(fn (Model $user): bool => $user instanceof User && $this->currentUser()->beyondReach($user) !== []);
-
-        if ($beyond->isNotEmpty()) {
-            $this->addError('bulkRole', trans_choice('access::users.table.bulk.beyond', $beyond->count(), [
-                'names' => $beyond->take(3)->pluck('name')->join(', '),
-            ]));
+        if (($refused = $this->refusedBySelection()) !== null) {
+            $this->addError('bulkRole', $refused);
 
             return;
         }

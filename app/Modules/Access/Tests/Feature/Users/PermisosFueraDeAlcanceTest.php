@@ -158,6 +158,25 @@ class PermisosFueraDeAlcanceTest extends TestCase
         $this->assertFalse($this->ana->fresh()?->hasRole('supervisor'));
     }
 
+    /** Desactivarla la deja fuera igual que quitarle los permisos. */
+    public function test_activating_or_deactivating_several_stops_and_names_who(): void
+    {
+        $admin = $this->createAdmin();
+        $admin->profile()->update(['first_name' => 'Rosa', 'last_name' => 'Medina']);
+
+        Livewire::actingAs($this->marta)->test(Table::class)
+            ->set('selected', [(string) $this->ana->id, (string) $admin->id])
+            ->call('deactivateSelected')
+            ->assertDispatched('ts-ui:toast', fn (string $event, array $params): bool => str_contains((string) json_encode($params), 'Rosa Medina'))
+            ->assertNotDispatched('bulk-done')
+            ->set('selected', [(string) $this->ana->id])
+            ->call('deactivateSelected')
+            ->assertDispatched('bulk-done');
+
+        $this->assertTrue($admin->fresh()?->is_active);
+        $this->assertFalse($this->ana->fresh()?->is_active);
+    }
+
     /** La pantalla avisa; la puerta está aquí. */
     public function test_the_actions_refuse_it_too(): void
     {

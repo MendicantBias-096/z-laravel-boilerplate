@@ -12,7 +12,6 @@ use App\Modules\Access\Notifications\RoleUpdatedNotification;
 use App\Modules\Access\Services\RecordEdits;
 use App\Modules\Access\Services\RecordSnapshot;
 use App\Modules\Platform\Services\NotificationsService;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Spatie\Permission\PermissionRegistrar;
@@ -30,8 +29,7 @@ final class SaveRole
     /** @param  array<string, string|bool>|null  $seen  Cómo estaba para quien guarda: si ya no, no se escribe. */
     public function handle(User $actor, RoleData $data, ?Role $record = null, ?array $seen = null): Role
     {
-        Gate::forUser($actor)->authorize($record === null ? 'create' : 'update', $record ?? Role::class);
-        throw_if($record !== null && $actor->beyondReach($record) !== [], AuthorizationException::class);
+        Gate::forUser($actor)->authorize($record === null ? 'create' : 'change', $record ?? Role::class);
 
         return DB::transaction(function () use ($actor, $data, $record, $seen): Role {
             $before = $record === null ? null : RecordSnapshot::lock($record, $seen);

@@ -73,7 +73,7 @@ final class RecordEdits
      */
     public static function join(User $user, User|Role $record): array|false
     {
-        return $user->can('update', $record) ? self::person($user) : false;
+        return $user->can('change', $record) ? self::person($user) : false;
     }
 
     public static function channel(User|Role $record): string

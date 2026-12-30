@@ -15,13 +15,21 @@ use Livewire\Attributes\Computed;
  * El componente declara `public User|Role|null $record`.
  *
  * @property-read list<string> $beyondReach
+ * @property-read bool $canChange
  * @property-read list<string> $deniedPermissions
  */
 trait LimitsPermissions
 {
     abstract protected function currentUser(): User;
 
-    /** @return list<string> Lo que ya hay y quien edita no puede tocar. Con uno, no se guarda. */
+    /** Lo decide la Policy. En un alta no hay a quién preguntar. */
+    #[Computed]
+    public function canChange(): bool
+    {
+        return $this->record === null || $this->currentUser()->can('change', $this->record);
+    }
+
+    /** @return list<string> Lo que ya hay y quien edita no puede tocar: el aviso los nombra. */
     #[Computed]
     public function beyondReach(): array
     {
