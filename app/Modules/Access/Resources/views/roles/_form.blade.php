@@ -14,7 +14,7 @@
         <x-access::beyond-reach :title="__('access::roles.form.beyond')" :permissions="$this->beyondReach" />
     @endunless
 
-    <fieldset @disabled(! $this->isProtected && $this->beyondReach !== []) class="form-card flex min-h-0 min-w-0 flex-1 flex-col rounded-lg border border-line">
+    <fieldset @disabled(! $this->isProtected && ! $this->canChange) class="form-card flex min-h-0 min-w-0 flex-1 flex-col rounded-lg border border-line">
 
         <x-ui.form-shell
             action="save"

@@ -94,7 +94,7 @@ return [
         'bulk' => [
             'activate' => 'Activate',
             'deactivate' => 'Deactivate',
-            'beyond' => 'You cannot change the role of :names: they have permissions you cannot remove.|You cannot change the role of :count of the selected people (:names): they have permissions you cannot remove.',
+            'beyond' => 'You cannot change :names: they have permissions you cannot grant or remove.|You cannot change :count of the selected people (:names): they have permissions you cannot grant or remove.',
             'change_role' => 'Change role',
             'change_role_scope' => 'You are about to change the role of :count user. They keep their extra permissions.|You are about to change the role of :count users. They keep their extra permissions.',
             'change_role_placeholder' => 'Choose a role',

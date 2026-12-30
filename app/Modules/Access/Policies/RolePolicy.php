@@ -20,4 +20,10 @@ class RolePolicy
     {
         return ! $role->is_protected && $actor->can('access.roles.update');
     }
+
+    /** Guardarlo. `update` lo abre, y ahí se explica por qué no se puede. */
+    public function change(User $actor, Role $role): bool
+    {
+        return $this->update($actor, $role) && $actor->beyondReach($role) === [];
+    }
 }

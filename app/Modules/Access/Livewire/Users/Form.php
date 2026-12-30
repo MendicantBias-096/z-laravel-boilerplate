@@ -200,7 +200,7 @@ class Form extends Component
         $this->authorize($isEdit ? 'update' : 'create', $this->record ?? User::class);
 
         // La acción también lo niega: aquí se explica por qué.
-        if ($this->beyondReach !== []) {
+        if (! $this->canChange) {
             $this->toast()->error(__('access::users.form.beyond'))->send();
 
             return;

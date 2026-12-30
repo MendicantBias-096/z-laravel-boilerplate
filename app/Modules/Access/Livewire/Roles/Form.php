@@ -102,7 +102,7 @@ class Form extends Component
         $isEdit = $this->record instanceof Role;
         $this->authorize($isEdit ? 'update' : 'create', $this->record ?? Role::class);
 
-        if ($this->beyondReach !== []) {
+        if (! $this->canChange) {
             $this->toast()->error(__('access::roles.form.beyond'))->send();
 
             return;

@@ -79,6 +79,18 @@ class EnVivoTest extends TestCase
         $this->assertFalse(RecordEdits::join($this->ana, $role));
     }
 
+    /** Quien abre la ficha y no puede guardarla no sale como alguien que la edita. */
+    public function test_who_cannot_change_it_does_not_join(): void
+    {
+        Role::create(['name' => 'supervisor'])->givePermissionTo('access.users.view', 'access.users.update', 'access.roles.update');
+        $marta = User::factory()->create()->assignRole('supervisor');
+        $role = Role::create(['name' => 'gerente'])->givePermissionTo('platform.settings.manage');
+
+        $this->assertNotFalse(RecordEdits::join($marta, $this->ana));
+        $this->assertFalse(RecordEdits::join($marta, $this->rosa));
+        $this->assertFalse(RecordEdits::join($marta, $role));
+    }
+
     /** @param  array<string, string|null>  $permissions */
     private function rosaSaves(string $email, array $permissions = []): void
     {

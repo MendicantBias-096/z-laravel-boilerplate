@@ -54,4 +54,17 @@ class UserPolicy
 
         return Response::allow();
     }
+
+    /**
+     * Guardar su ficha, activarlo, desactivarlo o cambiarle el rol. `update` la abre, y
+     * ahí se explica por qué no; esto decide si se escribe.
+     */
+    public function change(User $actor, User $user): Response
+    {
+        $update = $this->update($actor, $user);
+
+        return $update->allowed() && $actor->beyondReach($user) !== []
+            ? Response::deny(__('access::users.form.beyond'))
+            : $update;
+    }
 }

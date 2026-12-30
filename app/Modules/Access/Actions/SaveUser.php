@@ -11,7 +11,6 @@ use App\Modules\Access\Notifications\UserUpdatedNotification;
 use App\Modules\Access\Services\RecordEdits;
 use App\Modules\Access\Services\RecordSnapshot;
 use App\Modules\Platform\Services\NotificationsService;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Spatie\Permission\Events\PermissionAttachedEvent;
@@ -29,8 +28,7 @@ final class SaveUser
     /** @param  array<string, string|bool>|null  $seen  Cómo estaba para quien guarda: si ya no, no se escribe. */
     public function handle(User $actor, UserData $data, ?User $record = null, ?array $seen = null): User
     {
-        Gate::forUser($actor)->authorize($record === null ? 'create' : 'update', $record ?? User::class);
-        throw_if($record !== null && $actor->beyondReach($record) !== [], AuthorizationException::class);
+        Gate::forUser($actor)->authorize($record === null ? 'create' : 'change', $record ?? User::class);
 
         return DB::transaction(function () use ($actor, $data, $record, $seen): User {
             $before = $record === null ? null : RecordSnapshot::lock($record, $seen);

@@ -34,7 +34,7 @@
             @endif
         </x-ui.form-rail>
 
-        <fieldset @disabled($this->beyondReach !== []) wire:key="section-{{ $section }}" class="section-panel flex min-h-0 min-w-0 flex-1 flex-col">
+        <fieldset @disabled(! $this->canChange) wire:key="section-{{ $section }}" class="section-panel flex min-h-0 min-w-0 flex-1 flex-col">
         <x-ui.form-shell
             action="save"
             :title="$record ? $record->username : __('access::users.form.btn_create')"
