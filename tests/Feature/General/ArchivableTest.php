@@ -14,6 +14,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use RuntimeException;
 use Tests\TestCase;
 
 /** Los tres niveles para retirar un registro: archivar, eliminar y borrar (R59). */
@@ -99,6 +100,17 @@ class ArchivableTest extends TestCase
             Schema::drop('platform_probe_uses');
             Schema::drop('platform_probes');
         }
+    }
+
+    /** Soltar su rol o auditarla entra junto con la marca, o no entra nada. */
+    public function test_a_failure_while_deleting_leaves_the_row_as_it_was(): void
+    {
+        $user = $this->usedUser();
+        User::deleted(fn () => throw new RuntimeException('Falla al avisar.'));
+
+        $this->assertThrows(fn () => $user->delete(), RuntimeException::class);
+
+        $this->assertNotSoftDeleted($user);
     }
 
     /** Lo que se declara sin llave solo tiene este bloqueo: se toma antes de contar. */
