@@ -61,7 +61,8 @@ historial de git, con el nombre de base que diga `.ddev/config.yaml`.
 
 Paquetes de la casa que no todo producto necesita. `make setup` pregunta por cada
 uno, lo agrega con Composer y al final te dice dónde está su guía, porque
-configurarlo pide decisiones tuyas.
+configurarlo pide decisiones tuyas. Con trazabilidad también reconoce el sistema:
+qué historial hay, qué modelos se registran y qué impide seguir.
 
 | Clave | Paquete | Cuándo conviene |
 |---|---|---|
@@ -76,6 +77,17 @@ un proyecto con datos no corras ese paso: sigue [«Si `audits` ya tiene filas»]
 que copia el historial con la aplicación en mantenimiento. Aquí sus dos migraciones van
 en `app/Modules/Platform/Database/Migrations`, no en `database/migrations` (R26).
 
+Los modelos que trae la base ya están decididos: se registran los usuarios, los perfiles
+y los roles, y se excluyen los avisos y la configuración. Con la guía terminada,
+`make:crud` pregunta si registrar los cambios de cada modelo nuevo. Antes solo puede dejarlo
+fuera, con `--untraced="el motivo"`; los demás quedan sin decidir, y el paso 12 los señala.
+
+En MySQL y MariaDB, cada tabla nueva pide repetir el bloque de permisos del paso 7: sin él,
+la aplicación no la lee.
+
+Al terminar la guía corre `ddev artisan module:sync-docs`: el paso 4 quita una migración
+que el README de `Platform` menciona, y `arch:check` lo nota.
+
 [guia-trace]: https://github.com/Zagashi-SS/zygma-trace/blob/trunk/INSTALL.md
 [con-filas]: https://github.com/Zagashi-SS/zygma-trace/blob/trunk/INSTALL.md#si-audits-ya-tiene-filas
 
@@ -84,6 +96,7 @@ Para agregar uno después:
 ```bash
 ddev composer config repositories.zygma-trace vcs https://github.com/Zagashi-SS/zygma-trace
 ddev composer require zygma/trace
+ddev artisan activity:survey     # reconoce el sistema; solo lee
 ```
 
 Y sigue su `INSTALL.md`, dentro de `vendor/`, desde el paso 2. Un complemento nuevo se

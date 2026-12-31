@@ -9,10 +9,11 @@
 #   bash setup.sh --help
 set -euo pipefail
 
-# Los complementos, uno por línea: clave|paquete|repositorio|qué agrega.
+# Los complementos, uno por línea: clave|paquete|repositorio|qué agrega|comando de Artisan
+# que reconoce el sistema, si trae uno.
 # Cada paquete trae su INSTALL.md, con Composer en el paso 1. Cuándo conviene cada
 # uno: docs/INSTALACION.md.
-ADDONS='trace|zygma/trace|https://github.com/Zagashi-SS/zygma-trace|Trazabilidad: quién cambió qué y desde dónde, sin que nadie pueda alterar el registro'
+ADDONS='trace|zygma/trace|https://github.com/Zagashi-SS/zygma-trace|Trazabilidad: quién cambió qué y desde dónde, sin que nadie pueda alterar el registro|activity:survey'
 
 BOLD='\033[1m' GREEN='\033[0;32m' CYAN='\033[0;36m' YELLOW='\033[0;33m' RED='\033[0;31m' DIM='\033[2m' RESET='\033[0m'
 
@@ -143,7 +144,7 @@ ENGINE=${ENGINE:-postgres}
 if ((ASK && ASK_ADDONS)); then
     echo
     say "Complementos. Después también se puede, pero con datos cuesta más."
-    while IFS='|' read -r key package _ label <&3; do
+    while IFS='|' read -r key package _ label _ <&3; do
         ask ANSWER "$label ($package). ¿Lo agrego? s/n" n
         [[ ! "$ANSWER" =~ ^[SsYy] ]] || WANTED="$WANTED $key"
     done 3<<<"$ADDONS"
@@ -237,11 +238,13 @@ trap - ERR
 FAILED=''
 GUIDES=''
 for key in $WANTED; do
-    IFS='|' read -r _ package repository _ < <(grep "^$key|" <<<"$ADDONS")
+    IFS='|' read -r _ package repository _ survey < <(grep "^$key|" <<<"$ADDONS")
     step "Complemento $package"
     if ddev composer config "repositories.${package/\//-}" vcs "$repository" &&
         ddev composer require "$package" --no-interaction; then
         GUIDES="$GUIDES vendor/$package/INSTALL.md"
+        [[ -z "$survey" ]] || ddev artisan "$survey" --no-interaction ||
+            warn "Resuelve lo que marca como BLOQUEO antes del paso 2 de su guía."
     else
         FAILED="$FAILED $package"
     fi
