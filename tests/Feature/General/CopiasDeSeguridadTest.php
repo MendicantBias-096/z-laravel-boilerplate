@@ -4,28 +4,28 @@ declare(strict_types=1);
 
 namespace Tests\Feature\General;
 
+use Illuminate\Support\Facades\Storage;
 use Spatie\Backup\Notifications\Notifications\BackupHasFailedNotification;
 use Spatie\Backup\Notifications\Notifications\BackupWasSuccessfulNotification;
 use Spatie\Backup\Notifications\Notifications\CleanupWasSuccessfulNotification;
 use Spatie\Backup\Notifications\Notifications\HealthyBackupWasFoundNotification;
 use Tests\TestCase;
+use ZipArchive;
 
 /**
  * Un backup configurado y un backup que funciona no son lo mismo, y el que
  * falla lo hace en silencio hasta el día que hace falta.
  *
  * Lo que estos casos cubren es la configuración, que es lo que se degrada solo
- * cuando alguien reactiva un aviso o cambia un destino sin mirar el otro.
+ * cuando alguien reactiva un aviso o cambia un destino sin mirar el otro, y el
+ * empaquetado, con clave y sin ella.
  *
- * **Lo que no cubren, dicho para que nadie lo dé por hecho:** ejecutar el
- * backup de verdad. Se probó a mano y entero —`backup:run --only-db`, y el
- * dump restaurado en una base vacía devolvió los usuarios y los roles—, pero
- * no está automatizado: el dump necesita que `pg_dump` pueda autenticarse, y
- * eso cambia por máquina (en DDEV hace falta `PGPASSWORD` porque el cliente de
- * esa imagen ignora `PGPASSFILE`). El empaquetado de ficheros sí se intentó
- * automatizar y se retiró: pasa en local y falla en el runner del CI con
- * `ZipArchive::close(): Invalid argument`, y un caso que solo es rojo en un
- * sitio enseña a ignorar el rojo.
+ * **Lo que no cubren, dicho para que nadie lo dé por hecho:** el dump de la
+ * base. Se probó a mano y entero —`backup:run --only-db`, y el dump restaurado
+ * en una base vacía devolvió los usuarios y los roles—, pero no está
+ * automatizado: necesita que `pg_dump` pueda autenticarse, y eso cambia por
+ * máquina (en DDEV hace falta `PGPASSWORD` porque el cliente de esa imagen
+ * ignora `PGPASSFILE`).
  */
 class CopiasDeSeguridadTest extends TestCase
 {
@@ -83,5 +83,46 @@ class CopiasDeSeguridadTest extends TestCase
 
         $this->assertIsString($destinatario);
         $this->assertNotSame('', $destinatario);
+    }
+
+    /**
+     * `.env.example` trae la clave vacía, y `env()` la devuelve como `''`, no
+     * como `null`. Hasta la 10.3.2, laravel-backup cifraba con esa clave vacía
+     * y el respaldo fallaba con `ZipArchive::close(): Invalid argument`.
+     */
+    public function test_an_empty_password_leaves_the_backup_unencrypted(): void
+    {
+        $zip = $this->backUp(password: '');
+
+        $this->assertStringEqualsFile(base_path('composer.json'), (string) $zip->getFromIndex(0));
+    }
+
+    public function test_a_password_encrypts_the_backup(): void
+    {
+        $zip = $this->backUp(password: 'secret');
+
+        $this->assertFalse($zip->getFromIndex(0), 'El zip se abre sin la clave.');
+
+        $zip->setPassword('secret');
+        $this->assertStringEqualsFile(base_path('composer.json'), (string) $zip->getFromIndex(0));
+    }
+
+    /** Respalda de verdad un solo archivo y abre el zip que quedó en el disco. */
+    private function backUp(string $password): ZipArchive
+    {
+        $disk = Storage::fake('local');
+
+        config([
+            'backup.backup.password' => $password,
+            'backup.backup.source.files.include' => [base_path('composer.json')],
+            'backup.backup.destination.disks' => ['local'],
+        ]);
+
+        $this->artisan('backup:run', ['--only-files' => true])->assertSuccessful();
+
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($disk->path($disk->allFiles()[0])));
+
+        return $zip;
     }
 }
