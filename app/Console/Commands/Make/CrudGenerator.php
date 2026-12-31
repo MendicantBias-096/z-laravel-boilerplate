@@ -19,7 +19,10 @@ use InvalidArgumentException;
 final class CrudGenerator
 {
     /** Los que usa el código generado y no se leen en los `use` de las plantillas. */
-    private const TAKEN = ['Breadcrumbs', 'BreadcrumbTrail', 'Form', 'Route', 'Rule', 'Table'];
+    private const TAKEN = [
+        'ActivityCatalog', 'Auditable', 'AuditableContract', 'Breadcrumbs', 'BreadcrumbTrail', 'Form', 'Route', 'Rule',
+        'SoftDeletesWithItsAudit', 'Table',
+    ];
 
     private readonly string $resource;
 
@@ -29,7 +32,11 @@ final class CrudGenerator
     /** @var list<FieldCode> */
     private readonly array $code;
 
-    /** @param  list<CrudField>  $fields */
+    /**
+     * @param  list<CrudField>  $fields
+     * @param  bool  $recorded  Si trazabilidad registra sus cambios.
+     * @param  string|null  $untraced  Por qué no los registra. Sin trazabilidad no hay nada que decidir.
+     */
     public function __construct(
         private readonly ModuleGenerator $module,
         private readonly string $model,
@@ -37,6 +44,8 @@ final class CrudGenerator
         private readonly string $plural,
         private readonly array $fields,
         private readonly string $icon,
+        private readonly bool $recorded = false,
+        private readonly ?string $untraced = null,
     ) {
         self::checkModel($model);
         ModuleGenerator::checkIcon($icon);
@@ -196,6 +205,10 @@ final class CrudGenerator
             "            '{$this->module->context}_".Str::snake($this->model)."' => Models\\{$this->model}::class,",
         );
 
+        if ($this->untraced !== null) {
+            $this->leaveOutOfTrace($draft, $this->untraced);
+        }
+
         $draft->append("{$folder}/Routes/breadcrumbs.php", 'crud/breadcrumbs', $this->values);
         $draft->import("{$folder}/Routes/breadcrumbs.php", $class);
         $draft->append("{$folder}/Routes/web.php", 'crud/routes', $this->values);
@@ -212,6 +225,20 @@ final class CrudGenerator
         }
 
         $draft->addToList($menu, [$group, "'items' => ["], '            ],', rtrim(Draft::render('crud/menu-item', $this->values)));
+    }
+
+    /** En el provider del módulo: es él quien sabe por qué sus cambios no importan. */
+    private function leaveOutOfTrace(Draft $draft, string $reason): void
+    {
+        $provider = "{$this->module->folder}/{$this->module->name}ServiceProvider.php";
+        $list = 'ActivityCatalog::exclude([';
+
+        if (! str_contains($draft->read($provider), $list)) {
+            $draft->import($provider, 'Zygma\Trace\ActivityCatalog');
+            $draft->addToList($provider, ['public function boot(): void'], '        Relation::morphMap([', "        {$list}\n        ]);\n");
+        }
+
+        $draft->addToList($provider, [$list], '        ]);', "            Models\\{$this->model}::class => ".var_export($reason, true).',');
     }
 
     /** @return array<string, string> */
@@ -261,6 +288,21 @@ final class CrudGenerator
             ]),
             'enumImports' => implode("\n", array_map(fn (FieldCode $code): string => "use {$enumImport($code)};", $enums)),
             'enumUses' => implode('', array_map(fn (FieldCode $code): string => "@use('{$enumImport($code)}')\n", $enums)),
+            'traceImports' => $this->recorded ? implode("\n", [
+                'use OwenIt\Auditing\Auditable;',
+                'use OwenIt\Auditing\Contracts\Auditable as AuditableContract;',
+                'use Zygma\Trace\Models\Concerns\SoftDeletesWithItsAudit;',
+            ]) : '',
+            'traceContract' => $this->recorded ? ' implements AuditableContract' : '',
+            // Los dos traits traen `delete()` y `restore()`: sin elegir, PHP se detiene.
+            'traits' => $this->recorded
+                ? implode("\n", [
+                    'Archivable, Auditable, HasFactory, HasUuids, SoftDeletesWithItsAudit {',
+                    '        Archivable::delete insteadof SoftDeletesWithItsAudit;',
+                    '        SoftDeletesWithItsAudit::restore insteadof Archivable;',
+                    '    }',
+                ])
+                : 'Archivable, HasFactory, HasUuids;',
             'ruleImport' => $enums !== [] ? 'use Illuminate\Validation\Rule;' : '',
         ];
     }

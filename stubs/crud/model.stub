@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+[[traceImports]]
 
 /**
  * @property string $id
@@ -18,10 +19,10 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $archived_at
  * @property Carbon|null $deleted_at
  */
-class [[Model]] extends Model
+class [[Model]] extends Model[[traceContract]]
 {
     /** @use HasFactory<[[Model]]Factory> */
-    use Archivable, HasFactory, HasUuids;
+    use [[traits]]
 
     protected $table = '[[table]]';
 
