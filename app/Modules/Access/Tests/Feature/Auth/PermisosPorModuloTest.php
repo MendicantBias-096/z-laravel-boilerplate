@@ -217,9 +217,12 @@ class BillingDePrueba extends ServiceProvider
 
     public function boot(): void
     {
-        Lang::addLines([
-            'permissions.group' => 'Facturación',
-            'permissions.resources.invoices' => 'Facturas',
-        ], 'es', 'billing');
+        // En los dos: un producto con su módulo Billing ya trae los suyos en inglés.
+        foreach (['es', 'en'] as $locale) {
+            Lang::addLines([
+                'permissions.group' => 'Facturación',
+                'permissions.resources.invoices' => 'Facturas',
+            ], $locale, 'billing');
+        }
     }
 }
