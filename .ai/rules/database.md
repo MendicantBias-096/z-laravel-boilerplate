@@ -41,7 +41,13 @@ public ?string $id = null;       // Form object
 `HasUlids` when the id is read aloud, typed by hand or copied in a URL.
 
 `audits.auditable_id` and `media.model_id` are integers: before auditing a UUID
-model or giving it media, migrate them to `uuidMorphs`.
+model or giving it media, migrate them to `uuidMorphs`. The `audits` of `zygma/trace`
+already takes both kinds of id.
+
+An audited model with `Archivable` also takes `SoftDeletesWithItsAudit` of that package,
+which saves the change and its audit together. Both bring `delete()` and `restore()`, so
+the `use` says which one wins: `Archivable::delete`, `SoftDeletesWithItsAudit::restore`.
+`make:crud` writes it.
 
 ## Archive, delete, erase (R59)
 

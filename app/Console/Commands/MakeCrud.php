@@ -31,6 +31,7 @@ class MakeCrud extends Command implements PromptsForMissingInput
         {--fields= : Los campos, nombre:tipo?=Rótulo, separados por comas}
         {--module-es= : Si el módulo es nuevo, su nombre en pantalla: Facturación}
         {--icon= : Un icono de lucide.dev: lucide-receipt}
+        {--untraced= : Con trazabilidad, por qué no se registran sus cambios. Sin motivo, se registran}
         {--migrate : Al terminar, crea la tabla y reparte los permisos}';
 
     protected $description = 'Crea un CRUD completo: tabla, formulario, permisos, rutas, menú, textos y prueba';
@@ -59,37 +60,94 @@ class MakeCrud extends Command implements PromptsForMissingInput
             $names = $this->askFor('es', "¿Cómo se llama {$model} en español, singular/plural?", 'factura/facturas', check: CrudGenerator::parseNames(...));
             [$singular, $plural] = CrudGenerator::parseNames($names);
             $fields = $this->fields();
+            $untraced = $this->reasonNotToRecord($model);
 
             if ($isNew) {
                 $module->generate($draft, $title, $icon);
             }
 
-            new CrudGenerator($module, $model, $singular, $plural, $fields, $icon)->generate($draft);
+            new CrudGenerator($module, $model, $singular, $plural, $fields, $icon, $untraced === null && $this->traceRecords(), $untraced)->generate($draft);
         });
 
         if (! $written) {
             return self::FAILURE;
         }
 
+        $this->tellIfRecorded();
+
         return $this->finish();
+    }
+
+    /** Desde que se instala `zygma/trace` se puede dejar un modelo fuera. */
+    private function hasTrace(): bool
+    {
+        return config('activity.chain') !== null;
+    }
+
+    /**
+     * Registrarlo pide además que el paquete ya guarde la auditoría: antes de seguir su
+     * guía, `audits` es la de la base, y ahí no cabe el UUID de estos modelos.
+     */
+    private function traceRecords(): bool
+    {
+        return $this->hasTrace() && is_a((string) config('audit.implementation'), 'Zygma\Trace\Models\Audit', true);
+    }
+
+    /** `null` si nadie dio un motivo: sus cambios se registran, si se puede. */
+    private function reasonNotToRecord(string $model): ?string
+    {
+        $given = $this->option('untraced');
+
+        if ($given !== null && ! $this->hasTrace()) {
+            throw new InvalidArgumentException('--untraced es para un proyecto con trazabilidad, y este no la tiene.');
+        }
+
+        $asks = $given === null && $this->traceRecords() && $this->input->isInteractive()
+            && ! confirm("¿Registrar cada cambio de {$model}?", yes: 'Sí', no: 'No', hint: 'Lo que se registra ya no se puede borrar.');
+
+        if ($given === null && ! $asks) {
+            return null;
+        }
+
+        return $this->askFor('untraced', '¿Por qué no? El motivo queda escrito en el módulo')
+            ?: throw new InvalidArgumentException('--untraced lleva el motivo: --untraced="Es un catálogo que nadie edita."');
+    }
+
+    /** Que se sepa qué quedó decidido: lo registrado ya no se borra. */
+    private function tellIfRecorded(): void
+    {
+        if (! $this->hasTrace() || $this->option('untraced') !== null) {
+            return;
+        }
+
+        if (! $this->traceRecords()) {
+            $this->components->warn('Falta decidir si sus cambios se registran: termina la guía de trazabilidad, o déjalo fuera con --untraced="el motivo".');
+        } elseif (! $this->input->isInteractive()) {
+            $this->components->info('Cada cambio se registra, y lo registrado ya no se puede borrar. Para dejarlo fuera: --untraced="el motivo".');
+        }
     }
 
     /** La tabla y los permisos piden la base: se pregunta, o se dice cómo. */
     private function finish(): int
     {
+        // Con dos cuentas en la base, la de la aplicación no crea tablas. Y solo Postgres
+        // deja dar permisos sobre las que todavía no existen.
+        $owner = config('database.connections.migra');
+        $migrate = $owner === null ? 'migrate' : 'migrate --database=migra';
+        $grant = $owner === null || $owner['driver'] === 'pgsql' ? [] : ['Dale permisos sobre la tabla nueva a la cuenta de la aplicación: hasta entonces no la lee'];
         $now = $this->option('migrate')
-            || ($this->input->isInteractive() && confirm('¿Crear la tabla y repartir los permisos ahora?'));
+            || ($this->input->isInteractive() && confirm('¿Crear la tabla y repartir los permisos ahora?', yes: 'Sí', no: 'No'));
 
         if (! $now) {
             $this->components->info('Falta crear la tabla y repartir los permisos:');
-            $this->components->bulletList(['php artisan migrate', 'php artisan roles:sync']);
+            $this->components->bulletList(["php artisan {$migrate}", 'php artisan roles:sync', ...$grant]);
 
             return self::SUCCESS;
         }
 
         // En otro proceso: este arrancó sin el provider que se acaba de escribir.
-        foreach (['config:clear', 'migrate', 'roles:sync'] as $command) {
-            $result = Process::path(base_path())->forever()->run([PHP_BINARY, 'artisan', $command, '--no-interaction']);
+        foreach (['config:clear', $migrate, 'roles:sync'] as $command) {
+            $result = Process::path(base_path())->forever()->run([PHP_BINARY, 'artisan', ...explode(' ', $command), '--no-interaction']);
 
             if ($result->failed()) {
                 $this->components->error("{$command} falló. Los archivos ya están escritos.");
@@ -100,6 +158,8 @@ class MakeCrud extends Command implements PromptsForMissingInput
 
             $this->components->twoColumnDetail($command, '<fg=green>listo</>');
         }
+
+        array_map($this->components->warn(...), $grant);
 
         return self::SUCCESS;
     }
@@ -141,7 +201,7 @@ class MakeCrud extends Command implements PromptsForMissingInput
         $type = (string) select('Tipo', $types, scroll: 9);
         $options = $type === 'enum' ? text('Valores, valor=Rótulo separados por /', 'draft=Borrador/paid=Pagada', required: true) : '';
         $label = text('Rótulo en español', default: CrudField::humanize($name), required: true);
-        $required = $isFirst || $type === 'boolean' || confirm('¿Es obligatorio?');
+        $required = $isFirst || $type === 'boolean' || confirm('¿Es obligatorio?', yes: 'Sí', no: 'No');
 
         try {
             return new CrudField($name, $type, $required, trim($label), CrudField::parseOptions($options));

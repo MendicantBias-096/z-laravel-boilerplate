@@ -36,6 +36,9 @@ class GeneradorDeCrudTest extends TestCase
         }
 
         $this->app->bind(Draft::class, fn (): Draft => new Draft($this->root));
+
+        // Un producto con trazabilidad corre esta misma suite, y ahí pregunta algo más.
+        config(['activity' => null]);
     }
 
     protected function tearDown(): void
@@ -114,6 +117,23 @@ class GeneradorDeCrudTest extends TestCase
             ->assertFailed();
     }
 
+    /** Con dos cuentas en la base, la de la aplicación no crea tablas. */
+    public function test_the_table_is_created_with_the_account_that_migrates(): void
+    {
+        config(['database.connections.migra' => config('database.connections.pgsql')]);
+
+        $this->generate('Invoice', 'factura/facturas', 'folio:string')
+            ->expectsOutputToContain('php artisan migrate --database=migra')
+            ->doesntExpectOutputToContain('Dale permisos')
+            ->assertSuccessful();
+
+        config(['database.connections.migra' => config('database.connections.mysql')]);
+
+        $this->generate('CreditNote', 'nota/notas', 'folio:string')
+            ->expectsOutputToContain('Dale permisos sobre la tabla nueva')
+            ->assertSuccessful();
+    }
+
     public function test_a_second_crud_joins_the_module_without_touching_the_first(): void
     {
         $this->generate('Invoice', 'factura/facturas', 'folio:string')->assertSuccessful();
@@ -129,8 +149,8 @@ class GeneradorDeCrudTest extends TestCase
             $this->config('app/Modules/Billing/Resources/lang/es/permissions.php')['resources'],
         );
 
-        $providers = array_count_values($this->config('bootstrap/providers.php'));
-        $this->assertSame(1, $providers['App\Modules\Billing\BillingServiceProvider']);
+        $timesRegistered = fn (array $providers): int => count(array_keys($providers, 'App\Modules\Billing\BillingServiceProvider', true));
+        $this->assertSame(1, $timesRegistered($this->config('bootstrap/providers.php')) - $timesRegistered(require base_path('bootstrap/providers.php')));
 
         $routes = File::get("{$this->root}/app/Modules/Billing/Routes/web.php");
         $this->assertStringContainsString("name('billing.invoices.')", $routes);
@@ -213,6 +233,7 @@ class GeneradorDeCrudTest extends TestCase
             'enum con un valor que no es palabra' => [['--fields' => 'folio:string,status:enum(1a)'], '1a'],
             'primer campo que no identifica' => [['--fields' => 'total:money'], 'primer campo'],
             'primer campo opcional' => [['--fields' => 'folio:string?'], 'primer campo'],
+            'motivo sin trazabilidad' => [['--untraced' => 'Es un catálogo.'], 'trazabilidad'],
         ];
     }
 
@@ -254,12 +275,19 @@ class GeneradorDeCrudTest extends TestCase
         return require "{$this->root}/{$file}";
     }
 
-    /** @return list<string> */
+    /**
+     * Las que agregó el comando: el menú de partida es el del producto, que ya puede
+     * tener un módulo con este nombre.
+     *
+     * @return list<string>
+     */
     private function menuRoutes(): array
     {
-        $group = collect($this->config('config/menu.php')['menu'])->firstWhere('active_route', 'billing.*');
+        [$before, $after] = array_map(fn (array $config): array => array_column(
+            collect($config['menu'])->firstWhere('active_route', 'billing.*')['items'] ?? [], 'route',
+        ), [require base_path('config/menu.php'), $this->config('config/menu.php')]);
 
-        return array_column($group['items'], 'route');
+        return array_slice($after, count($before));
     }
 
     /** @return array<string, string> */

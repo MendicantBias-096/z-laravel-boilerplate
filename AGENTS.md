@@ -108,6 +108,9 @@ the Spanish name in singular and plural, and the fields.
   required `string` or `email`.
 - `--migrate` creates the table and hands out the permissions. Without it, run
   `migrate` and `roles:sync`.
+- With `zygma/trace` configured, every change of the model is recorded, and a record can
+  never be erased. Ask the user; `--untraced="why not"` leaves it out and writes the reason
+  in the provider. One or the other: the acceptance battery goes red on an undecided model.
 - It never overwrites. `make:module` creates an empty module.
 
 By hand, when the resource needs it:
@@ -124,7 +127,8 @@ By hand, when the resource needs it:
 - **A unique field**: the index and the rule, ignoring what was deleted
   (`.ai/rules/database.md`). The generated test of the action saves the same data twice, so give it another value.
 - **English texts** of the fields: they are derived from the column names.
-- **Auditing or media**: see `.ai/rules/database.md` first, the ids do not fit.
+- **Auditing without `zygma/trace`, or media**: see `.ai/rules/database.md` first, the ids
+  do not fit.
 
 ## Tools
 
