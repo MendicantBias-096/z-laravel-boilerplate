@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Los tres niveles para retirar un registro (R59).
@@ -59,15 +58,19 @@ trait Archivable
         $query->whereNull($query->qualifyColumn('archived_at'));
     }
 
+    /** Con lo que corre al eliminar, como auditarla: se guarda todo o nada. */
     public function delete(): ?bool
     {
-        // `forceDelete()` llega aquí con su marca puesta.
-        if ($this->isForceDeleting()) {
-            return parent::delete();
-        }
+        return $this->getConnection()->transaction(
+            // `forceDelete()` llega aquí con su marca puesta.
+            fn (): ?bool => $this->isForceDeleting() ? parent::delete() : $this->eraseOrMark(),
+        );
+    }
 
+    private function eraseOrMark(): ?bool
+    {
         try {
-            return DB::transaction(fn (): ?bool => $this->forceDelete());
+            return $this->getConnection()->transaction(fn (): ?bool => $this->forceDelete());
         } catch (RecordInUseException) {
             // Se queda marcada.
         } catch (QueryException $refused) {
