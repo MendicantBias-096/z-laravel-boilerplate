@@ -46,6 +46,22 @@ jobs:
           php-version: "8.5"
           extensions: pgsql, pdo_pgsql, zip, gd, bcmath
 
+      # Composer ya tiene el token del CI: se lo da setup-php. No evita el 429,
+      # porque solo lo manda a api.github.com y los paquetes bajan de
+      # codeload.github.com. Lo evita no descargarlos otra vez.
+      - &composer-cache-dir
+        name: Get Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - &composer-cache
+        name: Cache Composer downloads
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('composer.lock') }}
+          restore-keys: ${{ runner.os }}-composer-
+
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist
 
@@ -132,6 +148,9 @@ jobs:
           extensions: pgsql, pdo_pgsql, pdo_mysql, zip, gd, bcmath
           coverage: none
 
+      - *composer-cache-dir
+      - *composer-cache
+
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist
 
@@ -165,6 +184,9 @@ jobs:
           php-version: "8.5"
           extensions: zip, gd, bcmath
           coverage: none
+
+      - *composer-cache-dir
+      - *composer-cache
 
       - name: Install Composer packages
         run: composer install --no-interaction --prefer-dist --no-scripts
