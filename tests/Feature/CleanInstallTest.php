@@ -107,6 +107,22 @@ class CleanInstallTest extends TestCase
         $this->assertStringContainsString('composer require zygma/trace', $log);
     }
 
+    /** Termina diciendo qué historial hay y qué modelos se registran. */
+    public function test_setup_surveys_the_system_after_adding_trace(): void
+    {
+        $setup = $this->runSetup('--nombre=tienda --con=trace --no-interaction');
+
+        $this->assertSetupSucceeds($setup);
+        $this->assertMatchesRegularExpression('/composer require zygma\/trace.*artisan activity:survey/s', $setup->output());
+
+        // Un bloqueo se resuelve siguiendo la guía: la aplicación ya quedó instalada.
+        $blocked = $this->runSetup('--nombre=tienda --con=trace --no-interaction', failing: 'artisan activity:survey');
+
+        $this->assertSetupSucceeds($blocked);
+        $this->assertStringContainsString('antes del paso 2', $blocked->output());
+        $this->assertStringContainsString('vendor/zygma/trace/INSTALL.md', $blocked->output());
+    }
+
     public function test_setup_installs_mariadb(): void
     {
         $this->assertSetupSucceeds($this->runSetup(input: "tienda\n3\ns\ns\n"));
@@ -232,7 +248,7 @@ class CleanInstallTest extends TestCase
             File::put($this->setupPath('.ddev/docker-compose.db.yaml'), "      - POSTGRES_DB=laravel_boilerplate_db\n");
         }
 
-        File::put($this->setupPath('bin/ddev'), "#!/bin/sh\necho \"\$*\" >> ddev.log\ncase \"\$*\" in \"{$failing} \"*) exit 1 ;; esac\n");
+        File::put($this->setupPath('bin/ddev'), "#!/bin/sh\necho \"\$*\" | tee -a ddev.log\ncase \"\$*\" in \"{$failing} \"*) exit 1 ;; esac\n");
         File::put($this->setupPath('bin/docker'), "#!/bin/sh\necho \"{$router}/tcp -> 127.0.0.1:{$router}\"\n");
         File::chmod($this->setupPath('bin/ddev'), 0755);
         File::chmod($this->setupPath('bin/docker'), 0755);

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
+use Zygma\Trace\ActivityCatalog;
 
 /**
  * Registra lo que Laravel encontraría solo si el módulo viviera en la raíz.
@@ -33,6 +34,14 @@ class PlatformServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Trazabilidad es un complemento: sin él no hay a quién decirle.
+        if (class_exists(ActivityCatalog::class)) {
+            ActivityCatalog::exclude([
+                Models\DatabaseNotification::class => 'Es el aviso que recibe cada persona, no un dato del sistema.',
+                Models\Setting::class => 'Solo guarda el nombre y las imágenes del sistema.',
+            ]);
+        }
+
         Relation::morphMap([
             'setting' => Models\Setting::class,
         ]);
